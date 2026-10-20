@@ -1,0 +1,532 @@
+import type { BookingStatus, Prisma, PrismaClient } from "@prisma/client";
+import {
+  ACTIVE_BOOKING_STATUSES,
+  BOOKING_HORIZON_DAYS,
+  SESSION_MINUTES,
+  TIMEZONE,
+} from "@/config/booking";
+import { DateTime } from "luxon";
+import { ApiError } from "@/lib/api";
+import {
+  generateSlots,
+  type BookingSlot,
+} from "@/lib/slots";
+import {
+  generateBookingCode,
+  holdExpiryFrom,
+  isHoldExpired,
+  sessionFeeFor,
+} from "@/lib/booking";
+import { prisma } from "@/lib/db";
+import {
+  isUniqueConstraintError,
+  uniqueTargetIncludes,
+} from "@/lib/prisma-errors";
+import type { CreateBookingInput } from "@/lib/validation/booking";
+import { eligibleTutorWhere } from "@/server/services/search-service";
+import { getMediaUrl } from "@/server/storage";
+
+export type DbClient = PrismaClient;
+
+export type BookableTutor = {
+  id: string;
+  userId: string;
+  slug: string;
+  name: string;
+  photoUrl: string | null;
+  university: string | null;
+  hourlyRate: number;
+  courses: Array<{
+    id: string;
+    courseName: string;
+    universityCode: string | null;
+  }>;
+};
+
+export const bookingViewSelect = {
+  id: true,
+  code: true,
+  status: true,
+  startAt: true,
+  endAt: true,
+  durationMinutes: true,
+  hourlyRate: true,
+  sessionFee: true,
+  holdExpiresAt: true,
+  cancelledAt: true,
+  courseName: true,
+  university: true,
+  createdAt: true,
+  student: { select: { id: true, name: true } },
+  tutor: {
+    select: {
+      slug: true,
+      user: { select: { name: true } },
+    },
+  },
+  payment: {
+    select: { status: true, amount: true, amountDue: true },
+  },
+} satisfies Prisma.BookingSelect;
+
+export type BookingView = Prisma.BookingGetPayload<{
+  select: typeof bookingViewSelect;
+}>;
+
+export const bookingListSelect = {
+  id: true,
+  code: true,
+  status: true,
+  startAt: true,
+  endAt: true,
+  courseName: true,
+  sessionFee: true,
+  holdExpiresAt: true,
+  tutor: { select: { user: { select: { name: true } } } },
+} satisfies Prisma.BookingSelect;
+
+export type BookingListRow = Prisma.BookingGetPayload<{
+  select: typeof bookingListSelect;
+}>;
+
+function horizonEnd(now: Date): Date {
+  return DateTime.fromJSDate(now, { zone: TIMEZONE })
+    .plus({ days: BOOKING_HORIZON_DAYS })
+    .toJSDate();
+}
+
+/**
+ * Bookings that reserve this tutor's time. An unpaid hold whose timer has run
+ * out is ignored here so the slot reappears immediately; creation also sweeps
+ * expired holds before inserting so the partial unique index is free (D009).
+ */
+export function activeBookingWhere(
+  tutorId: string,
+  now: Date,
+): Prisma.BookingWhereInput {
+  const withoutPending = ACTIVE_BOOKING_STATUSES.filter(
+    (status) => status !== "PENDING_PAYMENT",
+  ) as BookingStatus[];
+
+  return {
+    tutorId,
+    startAt: { gte: now, lte: horizonEnd(now) },
+    OR: [
+      { status: { in: withoutPending } },
+      {
+        status: "PENDING_PAYMENT",
+        OR: [{ holdExpiresAt: null }, { holdExpiresAt: { gt: now } }],
+      },
+    ],
+  };
+}
+
+export async function getBookableTutorBySlug(
+  slug: string,
+  now: Date = new Date(),
+  client: DbClient = prisma,
+): Promise<BookableTutor | null> {
+  if (!slug) return null;
+
+  const row = await client.tutorProfile.findFirst({
+    where: { ...eligibleTutorWhere(now), slug },
+    select: {
+      id: true,
+      userId: true,
+      slug: true,
+      hourlyRate: true,
+      user: {
+        select: { name: true, avatarKey: true, university: true },
+      },
+      courses: {
+        select: { id: true, courseName: true, universityCode: true },
+        orderBy: { courseName: "asc" },
+      },
+    },
+  });
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    slug: row.slug,
+    name: row.user.name,
+    photoUrl: getMediaUrl(row.user.avatarKey),
+    university: row.user.university,
+    hourlyRate: row.hourlyRate,
+    courses: row.courses,
+  };
+}
+
+export async function getTutorSlots(
+  tutorId: string,
+  now: Date = new Date(),
+  client: DbClient = prisma,
+): Promise<BookingSlot[]> {
+  const [windows, busy] = await Promise.all([
+    client.availabilityWindow.findMany({
+      where: { tutorId },
+      select: { dayOfWeek: true, startMinute: true, endMinute: true },
+    }),
+    client.booking.findMany({
+      where: activeBookingWhere(tutorId, now),
+      select: { startAt: true, endAt: true },
+    }),
+  ]);
+
+  return generateSlots({ now, windows, busy });
+}
+
+export type TutorSlotSummary = {
+  slots: BookingSlot[];
+  nextSlot: BookingSlot | null;
+};
+
+export async function getTutorSlotSummary(
+  tutorId: string,
+  now: Date = new Date(),
+  client: DbClient = prisma,
+): Promise<TutorSlotSummary> {
+  const slots = await getTutorSlots(tutorId, now, client);
+  return { slots, nextSlot: slots[0] ?? null };
+}
+
+/**
+ * Expires unpaid holds. The guarded updateMany makes repeated runs safe: the
+ * second run finds nothing and returns `expired: 0` (D008, cron rules).
+ */
+export async function expireHolds(
+  options: { now?: Date; tutorId?: string } = {},
+  client: DbClient = prisma,
+): Promise<{ expired: number }> {
+  const now = options.now ?? new Date();
+
+  const due = await client.booking.findMany({
+    where: {
+      ...(options.tutorId ? { tutorId: options.tutorId } : {}),
+      status: "PENDING_PAYMENT",
+      holdExpiresAt: { lte: now },
+    },
+    select: { id: true },
+    take: 500,
+  });
+
+  if (due.length === 0) return { expired: 0 };
+
+  const ids = due.map((booking) => booking.id);
+
+  const expired = await client.booking.updateMany({
+    where: {
+      id: { in: ids },
+      status: "PENDING_PAYMENT",
+      holdExpiresAt: { lte: now },
+    },
+    data: {
+      status: "EXPIRED",
+      cancelledAt: now,
+      cancellationReason: "HOLD_EXPIRED",
+    },
+  });
+
+  if (expired.count > 0) {
+    await client.payment.updateMany({
+      where: { bookingId: { in: ids }, status: "PENDING" },
+      data: { status: "FAILED" },
+    });
+  }
+
+  return { expired: expired.count };
+}
+
+export type CreatedBooking = {
+  id: string;
+  code: string;
+  status: BookingStatus;
+  startAt: Date;
+  endAt: Date;
+  holdExpiresAt: Date | null;
+  sessionFee: number;
+};
+
+export async function createBooking(
+  studentId: string,
+  input: CreateBookingInput,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CreatedBooking> {
+  const now = options.now ?? new Date();
+
+  const student = await client.user.findUnique({
+    where: { id: studentId },
+    select: {
+      id: true,
+      role: true,
+      emailVerifiedAt: true,
+      isBanned: true,
+      suspendedUntil: true,
+    },
+  });
+
+  if (!student) {
+    throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
+  }
+
+  if (student.role !== "STUDENT") {
+    throw new ApiError(
+      "STUDENT_ONLY",
+      "Only student accounts can book sessions. Tutor accounts teach here.",
+      403,
+    );
+  }
+
+  if (!student.emailVerifiedAt) {
+    throw new ApiError(
+      "EMAIL_NOT_VERIFIED",
+      "Please verify your email first — it keeps the marketplace safe for everyone.",
+      403,
+    );
+  }
+
+  if (
+    student.isBanned ||
+    (student.suspendedUntil && student.suspendedUntil.getTime() > now.getTime())
+  ) {
+    throw new ApiError(
+      "ACCOUNT_RESTRICTED",
+      "This account can't make bookings right now. Please contact support and we'll sort it out together.",
+      403,
+    );
+  }
+
+  const tutor = await getBookableTutorBySlug(input.tutorSlug, now, client);
+
+  if (!tutor) {
+    throw new ApiError(
+      "TUTOR_UNAVAILABLE",
+      "This tutor isn't taking bookings right now. Their profile may be under review.",
+      404,
+    );
+  }
+
+  if (tutor.userId === studentId) {
+    throw new ApiError(
+      "SELF_BOOKING",
+      "That's your own profile — you can't book a session with yourself.",
+      422,
+    );
+  }
+
+  const course = tutor.courses.find((row) => row.id === input.courseId);
+  if (!course) {
+    throw new ApiError(
+      "COURSE_NOT_OFFERED",
+      "That course isn't on this tutor's profile. Please pick one of their courses.",
+      422,
+    );
+  }
+
+  const requested = new Date(input.startAt);
+  if (Number.isNaN(requested.getTime())) {
+    throw new ApiError(
+      "INVALID_START",
+      "That time didn't look right. Please pick a slot again.",
+      400,
+    );
+  }
+
+  // Release any hold that ran out but has not been swept by cron yet, so the
+  // requested slot is genuinely bookable at request time.
+  await expireHolds({ now, tutorId: tutor.id }, client);
+
+  const slots = await getTutorSlots(tutor.id, now, client);
+  const match = slots.find(
+    (slot) => slot.startAt.getTime() === requested.getTime(),
+  );
+
+  if (!match) {
+    throw new ApiError(
+      "SLOT_UNAVAILABLE",
+      "That time isn't open any more. Please pick another slot — nothing has been charged.",
+      409,
+    );
+  }
+
+  const durationMinutes = SESSION_MINUTES;
+  const hourlyRate = tutor.hourlyRate;
+  const sessionFee = sessionFeeFor(hourlyRate, durationMinutes);
+  const holdExpiresAt = holdExpiryFrom(now);
+  const code = generateBookingCode();
+
+  try {
+    const created = await client.$transaction(
+      async (tx) => {
+        const booking = await tx.booking.create({
+          data: {
+            code,
+            studentId,
+            tutorId: tutor.id,
+            courseId: course.id,
+            courseName: course.courseName,
+            university: tutor.university,
+            startAt: match.startAt,
+            endAt: match.endAt,
+            durationMinutes,
+            hourlyRate,
+            sessionFee,
+            status: "PENDING_PAYMENT",
+            holdExpiresAt,
+          },
+          select: {
+            id: true,
+            code: true,
+            status: true,
+            startAt: true,
+            endAt: true,
+            holdExpiresAt: true,
+            sessionFee: true,
+          },
+        });
+
+        // Commission and tutor payout are provisional until M5 confirms the
+        // payment; nothing is released before then.
+        await tx.payment.create({
+          data: {
+            bookingId: booking.id,
+            provider: "MANUAL",
+            status: "PENDING",
+            amount: sessionFee,
+            amountDue: sessionFee,
+            commission: 0,
+            tutorPayout: sessionFee,
+          },
+        });
+
+        return booking;
+      },
+      { maxWait: 5_000, timeout: 20_000 },
+    );
+
+    return created;
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      if (uniqueTargetIncludes(error, "code")) {
+        throw new ApiError(
+          "BOOKING_CONFLICT",
+          "We couldn't create that booking cleanly. Please try once more.",
+          409,
+        );
+      }
+
+      throw new ApiError(
+        "SLOT_TAKEN",
+        "That slot was just taken. Please pick another time — nothing has been charged.",
+        409,
+      );
+    }
+
+    throw error;
+  }
+}
+
+export async function cancelUnpaidBooking(
+  bookingId: string,
+  studentId: string,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<{ id: string; status: "CANCELLED" }> {
+  const now = options.now ?? new Date();
+
+  const result = await client.$transaction(
+    async (tx) => {
+      const updated = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          studentId,
+          status: "PENDING_PAYMENT",
+          holdExpiresAt: { gt: now },
+        },
+        data: {
+          status: "CANCELLED",
+          cancelledAt: now,
+          // No money moved; the M5 cancellation table applies to confirmed
+          // bookings only.
+          cancellationReason: "STUDENT_EARLY",
+        },
+      });
+
+      if (updated.count === 0) return { count: 0 };
+
+      await tx.payment.updateMany({
+        where: { bookingId, status: "PENDING" },
+        data: { status: "FAILED" },
+      });
+
+      return { count: updated.count };
+    },
+    { maxWait: 5_000, timeout: 20_000 },
+  );
+
+  if (result.count === 0) {
+    const booking = await client.booking.findFirst({
+      where: { id: bookingId, studentId },
+      select: { status: true, holdExpiresAt: true },
+    });
+
+    if (!booking) {
+      throw new ApiError(
+        "BOOKING_NOT_FOUND",
+        "We couldn't find that booking. It may belong to another account.",
+        404,
+      );
+    }
+
+    if (
+      booking.status === "PENDING_PAYMENT" &&
+      isHoldExpired(booking.holdExpiresAt, now)
+    ) {
+      throw new ApiError(
+        "HOLD_EXPIRED",
+        "This hold has already ended, so the time was released. Nothing was charged.",
+        409,
+      );
+    }
+
+    throw new ApiError(
+      "CANNOT_CANCEL",
+      "This booking can't be cancelled here. Please contact support and we'll help.",
+      409,
+    );
+  }
+
+  return { id: bookingId, status: "CANCELLED" };
+}
+
+export async function getBookingForParticipant(
+  bookingId: string,
+  userId: string,
+  client: DbClient = prisma,
+): Promise<BookingView | null> {
+  return client.booking.findFirst({
+    where: {
+      id: bookingId,
+      OR: [{ studentId: userId }, { tutor: { userId } }],
+    },
+    select: bookingViewSelect,
+  });
+}
+
+export async function listStudentBookings(
+  studentId: string,
+  client: DbClient = prisma,
+  take = 5,
+): Promise<BookingListRow[]> {
+  return client.booking.findMany({
+    where: { studentId },
+    select: bookingListSelect,
+    orderBy: [{ createdAt: "desc" }],
+    take,
+  });
+}
+
+

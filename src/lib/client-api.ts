@@ -7,15 +7,16 @@ export type ApiResult<T> =
       error: { code: string; message: string; fields?: ApiFieldErrors };
     };
 
-export async function postJson<T>(
+async function sendJson<T>(
+  method: "POST" | "PATCH" | "DELETE",
   url: string,
-  body: unknown,
+  body?: unknown,
 ): Promise<ApiResult<T>> {
   try {
     const response = await fetch(url, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
 
     const payload = (await response.json().catch(() => null)) as
@@ -43,4 +44,16 @@ export async function postJson<T>(
       },
     };
   }
+}
+
+export function postJson<T>(url: string, body: unknown): Promise<ApiResult<T>> {
+  return sendJson<T>("POST", url, body);
+}
+
+export function patchJson<T>(url: string, body: unknown): Promise<ApiResult<T>> {
+  return sendJson<T>("PATCH", url, body);
+}
+
+export function deleteJson<T>(url: string): Promise<ApiResult<T>> {
+  return sendJson<T>("DELETE", url);
 }

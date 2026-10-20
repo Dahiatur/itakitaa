@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicTutorProfileView } from "@/components/tutors/PublicTutorProfileView";
 import { getAppUrl } from "@/lib/env";
+import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
+import { getTutorSlotSummary } from "@/server/services/booking-service";
 import { getPublicTutorBySlug } from "@/server/services/search-service";
 
 export const dynamic = "force-dynamic";
@@ -84,5 +86,20 @@ export default async function TutorProfilePage({
   const tutor = await getTutor(params.slug);
   if (!tutor) notFound();
 
-  return <PublicTutorProfileView tutor={tutor} />;
+  const summary = await getTutorSlotSummary(tutor.id);
+  const nextSlotLabel = summary.nextSlot
+    ? `${dhakaDateLabel(summary.nextSlot.startAt)} at ${dhakaTimeLabel(
+        summary.nextSlot.startAt,
+      )}`
+    : null;
+
+  return (
+    <PublicTutorProfileView
+      tutor={tutor}
+      booking={{
+        href: summary.nextSlot ? `/book/${tutor.slug}` : null,
+        nextSlotLabel,
+      }}
+    />
+  );
 }

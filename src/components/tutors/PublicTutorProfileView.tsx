@@ -1,11 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { SESSION_MINUTES } from "@/config/booking";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 
 export function PublicTutorProfileView({
   tutor,
+  booking,
 }: {
   tutor: PublicTutorProfile;
+  booking: { href: string | null; nextSlotLabel: string | null };
 }) {
   const studyLine = [tutor.department, tutor.university]
     .filter(Boolean)
@@ -70,20 +73,32 @@ export function PublicTutorProfileView({
             </div>
 
             <div className="mt-5 border-t border-line pt-4">
-              <button
-                type="button"
-                disabled
-                aria-describedby="booking-note"
-                className="btn-primary w-full sm:w-auto"
-              >
-                Book a session
-              </button>
+              {booking.href ? (
+                <Link
+                  href={booking.href}
+                  className="btn-primary w-full sm:w-auto"
+                >
+                  Book a session
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-describedby="booking-note"
+                  className="btn-primary w-full sm:w-auto"
+                >
+                  Book a session
+                </button>
+              )}
               <p
                 id="booking-note"
                 className="mt-2 text-sm leading-6 text-muted"
               >
-                Booking opens soon. We&apos;re finishing weekly availability and
-                the payment flow first, so there&apos;s nothing to pay today.
+                {booking.href
+                  ? booking.nextSlotLabel
+                    ? `Next open time: ${booking.nextSlotLabel} (Dhaka time). Sessions are ${SESSION_MINUTES} minutes.`
+                    : `Pick a ${SESSION_MINUTES}-minute time that works for you.`
+                  : `${firstName} hasn't published open times yet, so there's nothing to book today. Check back soon — we never show made-up slots.`}
               </p>
             </div>
           </header>
@@ -170,9 +185,11 @@ export function PublicTutorProfileView({
               Weekly availability
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Booking opens in the next milestone. {firstName}&apos;s weekly
-              hours will appear here once scheduling is live — we won&apos;t
-              show made-up slots in the meantime.
+              {booking.href
+                ? booking.nextSlotLabel
+                  ? `${firstName}'s next open time is ${booking.nextSlotLabel} (Dhaka time). All sessions are ${SESSION_MINUTES} minutes, and you pick a time on the booking page.`
+                  : `Open a booking to pick a ${SESSION_MINUTES}-minute session.`
+                : `${firstName} hasn't published open times yet. When weekly hours are added, you'll see the next available session here — we won't show made-up slots in the meantime.`}
             </p>
           </section>
         </article>

@@ -33,12 +33,20 @@ export async function Header() {
                 </Link>
               ) : null}
               {user.role === "TUTOR" ? (
-                <Link
-                  href="/tutor/profile"
-                  className="text-sm font-medium text-muted hover:text-ink"
-                >
-                  Profile
-                </Link>
+                <>
+                  <Link
+                    href="/tutor/profile"
+                    className="text-sm font-medium text-muted hover:text-ink"
+                  >
+                    Profile
+                  </Link>
+                  <Link
+                    href="/tutor/availability"
+                    className="text-sm font-medium text-muted hover:text-ink"
+                  >
+                    Availability
+                  </Link>
+                </>
               ) : null}
               <SignOutButton />
             </>

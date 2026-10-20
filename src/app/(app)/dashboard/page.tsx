@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { HOLD_MINUTES } from "@/config/booking";
+import { listStudentBookings } from "@/server/services/booking-service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -12,6 +14,23 @@ const roleLabel: Record<string, string> = {
   STUDENT: "Student",
   TUTOR: "Tutor",
   ADMIN: "Admin",
+};
+
+const bookingDate = new Intl.DateTimeFormat("en-BD", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+const bookingStatusLabel: Record<string, string> = {
+  PENDING_PAYMENT: "Hold active",
+  PAYMENT_SUBMITTED: "Payment in review",
+  CONFIRMED: "Confirmed",
+  COMPLETION_PENDING: "Finished — confirm",
+  COMPLETED: "Completed",
+  DISPUTED: "In review",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Hold ended",
 };
 
 export default async function DashboardPage() {
@@ -46,6 +65,9 @@ export default async function DashboardPage() {
       </div>
     );
   }
+
+  const bookings =
+    user.role === "STUDENT" ? await listStudentBookings(user.id) : [];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -95,8 +117,9 @@ export default async function DashboardPage() {
           <h2 className="text-base font-bold">What&apos;s next</h2>
           {user.role === "TUTOR" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
-              Add your bio, courses, hourly rate, photo, and demo video. A human
-              reviews your profile before it goes live.
+              Add your bio, courses, hourly rate, photo, and demo video. Once a
+              human approves your profile, publish the weekly hours students can
+              book.
             </p>
           ) : user.role === "ADMIN" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
@@ -105,19 +128,36 @@ export default async function DashboardPage() {
             </p>
           ) : (
             <p className="mt-3 text-sm leading-6 text-muted">
-              Next up: search for a tutor by course and university, pick a slot,
-              and pay through bKash. Tutor profiles are being reviewed now.
+              Search approved tutors by course and university, then hold an open
+              time for {HOLD_MINUTES} minutes. Payment isn&apos;t open yet, so
+              there&apos;s nothing to send today.
             </p>
           )}
           {user.role === "TUTOR" ? (
-            <Link href="/tutor/profile" className="btn-primary mt-4 w-full">
-              Open your tutor profile
-            </Link>
+            <>
+              <Link href="/tutor/profile" className="btn-primary mt-4 w-full">
+                Open your tutor profile
+              </Link>
+              <Link
+                href="/tutor/availability"
+                className="btn-secondary mt-2 w-full"
+              >
+                Edit weekly availability
+              </Link>
+            </>
           ) : null}
           {user.role === "STUDENT" ? (
-            <Link href="/tutor/profile" className="btn-secondary mt-4 w-full">
-              Want to tutor? Start here
-            </Link>
+            <>
+              <Link href="/search" className="btn-primary mt-4 w-full">
+                Find a tutor
+              </Link>
+              <Link
+                href="/tutor/profile"
+                className="btn-secondary mt-2 w-full"
+              >
+                Want to tutor? Start here
+              </Link>
+            </>
           ) : null}
           {user.role === "ADMIN" ? (
             <Link href="/admin" className="btn-primary mt-4 w-full">
@@ -126,6 +166,51 @@ export default async function DashboardPage() {
           ) : null}
         </div>
       </div>
+
+      {user.role === "STUDENT" ? (
+        <div className="card mt-4 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold">Your sessions</h2>
+            <Link
+              href="/search"
+              className="text-sm font-semibold text-brand hover:text-brand-dark"
+            >
+              Find a tutor
+            </Link>
+          </div>
+
+          {bookings.length === 0 ? (
+            <p className="mt-2 text-sm leading-6 text-muted">
+              No bookings yet. When you hold a time with a tutor, it shows up
+              here with its countdown.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {bookings.map((booking) => (
+                <li key={booking.id}>
+                  <Link
+                    href={`/bookings/${booking.id}`}
+                    className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">
+                        {booking.courseName}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {booking.tutor.user.name} ·{" "}
+                        {bookingDate.format(booking.startAt)} (Dhaka)
+                      </span>
+                    </span>
+                    <span className="pill w-fit bg-cream text-muted">
+                      {bookingStatusLabel[booking.status] ?? booking.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-paper px-4 py-3 text-sm">
         <span className="text-muted">

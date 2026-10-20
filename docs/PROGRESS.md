@@ -9,14 +9,15 @@ Last updated: 2026-10-20
 - Milestone 1: **done — applied to Supabase; login/admin smoke passed**
 - Milestone 2: **done — verified locally and against the connected Supabase dev database**
 - Milestone 3: **done — verified locally and against the connected Supabase dev database**
+- Milestone 4: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
 
 - [x] M1 — Foundation, schema, auth, email verification, CI
 - [x] M2 — Tutor profile, courses, media upload, admin approval
-- [ ] M3 — Search, filters, public tutor profile
-- [ ] M4 — Availability, slots, booking, hold expiry
+- [x] M3 — Search, filters, public tutor profile
+- [x] M4 — Availability, slots, booking, hold expiry
 - [ ] M5 — Manual payments, escrow, refunds, payouts
 - [ ] M6 — Chat, keyword flags, harassment report
 - [ ] M7 — Completion, cron jobs, reminders, auto-release
@@ -27,7 +28,7 @@ Last updated: 2026-10-20
 
 ## Now
 
-M1, M2, and M3 are complete. The app now has:
+M1–M4 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -35,21 +36,26 @@ M1, M2, and M3 are complete. The app now has:
 - an owner preview that hides the Meet link, and an admin verification queue with readiness checks;
 - local-disk media uploads in dev and hand-signed R2 presigned POST uploads when configured;
 - public search at `/search` with course/name query, exact university filter, female-only safety filter, optional price range, score-based ranking, and 20-per-page pagination;
-- server-rendered public tutor profiles at `/tutors/[slug]` that never expose the Meet link or email, with honest rating/session labels and a disabled booking CTA until M4;
+- server-rendered public tutor profiles at `/tutors/[slug]` that never expose the Meet link or email, with honest rating/session labels;
+- weekly availability editing at `/tutor/availability` for approved tutors, with 30-minute increments, 60-minute minimum windows, overlap rejection, and ownership/role guards;
+- pure Dhaka-time slot generation (60-minute sessions on the hour, 2-hour lead, 30-day horizon, booked slots excluded, expired holds released immediately);
+- student booking at `/book/[slug]` with a 15-minute hold, server-computed fees, snapshot rate/fee, and the warm `P2002` “slot was just taken” message;
+- a participant-only booking detail page with a live countdown, honest payment placeholder, and cancel-unpaid;
+- a secret-protected `/api/cron/tick` that expires unpaid holds idempotently;
 - `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing.
 
-M2 and M3 needed **no schema migration**: the existing `User` and `TutorProfile` fields covered both. The tutor photo reuses `User.avatarKey`.
+M2, M3, and M4 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all three. M4 did not add any environment variables.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M3 is ready to commit. Then start **M4 — availability, slots, booking, and hold expiry**:
+M4 is ready to commit. Then start **M5 — manual payments, escrow, refunds, and payouts**:
 
-1. Add weekly availability CRUD with overlap validation.
-2. Generate Dhaka-time slots (60 minutes, 2-hour lead, 30-day horizon) and exclude booked slots.
-3. Create bookings in a transaction with a 15-minute hold and the warm `P2002` conflict message.
-4. Add the cron skeleton that expires holds, then re-run the full verification gate and the 390px smoke.
+1. Build the student payment-submission form (bKash/Nagad sender number, trx ID, note) against the provisional `Payment` row M4 creates.
+2. Add admin verification of submitted payments with guarded transitions and `AuditLog` rows.
+3. Compute the platform commission and tutor payout on confirmation, and issue join details only after confirmation.
+4. Add payment review expiry and the refund/cancellation rules from `docs/PAYMENTS_SPEC.md`.
 
 Optional before launch: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
@@ -234,11 +240,65 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 **Notes**
 
 - No new environment variables. `NEXT_PUBLIC_APP_URL` already existed and now also drives canonical URLs, Open Graph URLs, robots, and the sitemap.
-- Booking is intentionally disabled until M4.
+- Booking was intentionally disabled until M4.
+
+### 2026-10-20 — Milestone 4
+
+**Built**
+
+- One config source, `src/config/booking.ts`: `Asia/Dhaka`, 60-minute sessions, 30-minute slot/availability increments, 2-hour minimum lead, 30-day horizon, 15-minute hold, 60-minute minimum window, 40-window cap, 200-slot display cap. `ACTIVE_BOOKING_STATUSES` mirrors the raw partial unique index.
+- Weekly availability:
+  - `GET`/`POST /api/tutor/availability` and `PATCH`/`DELETE /api/tutor/availability/[id]`, all Zod-validated with same-origin checks and a per-user rate limit;
+  - tutor-only and ownership checks; mutations require an `APPROVED` profile (`AVAILABILITY_LOCKED` otherwise) while the owner can still read saved hours;
+  - 30-minute steps, 60-minute minimum, overlap and duplicate-start rejection with warm messages;
+  - `/tutor/availability` with an editor grouped by day, inline add/edit/remove, and a saved-hours explainer for unapproved profiles.
+- Pure scheduling library (`src/lib/slots.ts`, `src/lib/availability.ts`):
+  - `generateSlots()` takes injected `now`, explicit `Asia/Dhaka`, windows and busy ranges; no database access;
+  - sessions start on the Dhaka wall-clock hour even when a window starts or ends on `:30`;
+  - lead and horizon boundaries are inclusive; overlapping/duplicate windows never duplicate slots; busy overlaps are excluded;
+  - server-side Dhaka date/time labels and grouping so client hydration matches, including a `Midnight` label for `1440`.
+- Booking:
+  - `/book/[slug]` loads an eligible, complete, approved tutor and offers course selection plus real Dhaka-time slot buttons; honest empty state when nothing is open;
+  - `POST /api/bookings` requires a verified `STUDENT` account (banned/suspended → `ACCOUNT_RESTRICTED`, tutor/admin → `STUDENT_ONLY`), blocks self-booking, validates course ownership, and re-generates slots at request time so only genuinely offered times are accepted;
+  - creates `Booking` + `Payment` in one transaction with a 15-minute hold, `PENDING_PAYMENT`, server-computed `sessionFee`, and snapshotted `hourlyRate`/`sessionFee`; client price and duration are ignored;
+  - catches `P2002` on the partial index and returns the warm “That slot was just taken” message; expired holds for that tutor are swept first so the index is free;
+  - provisional payment row: `provider MANUAL`, `status PENDING`, `amount = amountDue = sessionFee`, `commission 0`, `tutorPayout = sessionFee` until M5.
+  - `/bookings/[id]` is participant-only (student or tutor), shows status copy, a live hold countdown, the booking code, Dhaka date/time, and fee; no Meet link or email is selected;
+  - unpaid cancel is guarded to the owning student while the hold is live; it sets `CANCELLED` + `STUDENT_EARLY` and the payment to `FAILED` (no money moved);
+  - dashboard shows recent student bookings with links; `/book` is behind the auth middleware; the tutor header links to availability.
+- Public profile CTA now links to `/book/[slug]` with the next open time only when a real slot exists. With no slots it keeps a disabled “Book a session” button and honest copy.
+- `/api/cron/tick`:
+  - accepts `Authorization: Bearer <CRON_SECRET>` or `?secret=<CRON_SECRET>`, compared with `timingSafeEqual`;
+  - returns 503 when the secret is unset and 401 for a missing/wrong secret;
+  - expires `PENDING_PAYMENT` holds whose `holdExpiresAt <= now` with a guarded `updateMany`, marks pending payments `FAILED`, and is safe to run repeatedly (second run returns `expired: 0`).
+- No schema migration and no new environment variables. The existing `AvailabilityWindow`, `Booking`, `Payment`, and `Booking_active_tutor_start_key` index were sufficient.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 108 unit tests passing (30 new): Dhaka day rollover, on-the-hour starts, `:30` window boundaries, lead/horizon edges, busy overlaps, duplicates, window shape/overlap rules, fee math, hold expiry/cutoff, booking codes.
+- `npm run test:integration` — 19 tests passing against `TEST_DATABASE_URL` (8 new): two concurrent bookings for the same slot produce exactly one winner, an expired hold frees the slot, unpaid cancel frees the slot, invalid/unoffered slots are rejected, wrong course is rejected, non-approved tutors cannot be booked, banned/suspended students are blocked, and non-participants cannot read or cancel a booking.
+- `npx next build` — succeeds with `/tutor/availability`, `/book/[slug]`, `/bookings/[id]`, the availability and booking APIs, and `/api/cron/tick`. (`npm run build` would still hit the documented Windows Prisma `EPERM` while a dev server holds the engine DLL; there were no schema changes.)
+- Cron smoke: no secret → 401, wrong query secret → 401, valid Bearer secret → 200 `{"expiredHolds":0}`.
+- True 390×844 viewport via headless Edge + CDP:
+  - `/tutor/availability` reported `innerWidth: 390`, `scrollWidth: 390`, and no overflowing elements;
+  - added a Wednesday 1:00 PM–5:00 PM window, edited it to 2:00 PM–6:00 PM, saw the warm overlap error for a 5:00 PM–7:00 PM attempt, then removed it; the database matched each step;
+  - the tutor with slots showed a real “Book a session” link; an approved tutor with no windows showed the disabled fallback;
+  - `/book/m4-smoke-tutor` rendered real Dhaka slots; holding the first slot created a `PENDING_PAYMENT` booking, the detail page showed a live 14:51 countdown, the booked time disappeared from the list, no Meet link appeared in the HTML;
+  - cancelling turned the booking into `CANCELLED`, the payment into `failed`, and the slot returned immediately.
+- Removed the temporary tutor/student accounts, availability rows, booking and payment, uploaded photo, screenshots, CDP script, and Edge profile after verification.
+
+**Notes**
+
+- The pre-existing dev server on port 3000 returned 500 for `/login` and `/tutors/[slug]` after hot-reloading M4; a fresh `npm run dev` on 3001 rendered everything correctly. Restart dev after a large change rather than trusting a long-lived hot-reload session.
+- Tutors do not yet have a bookings list page; the booking detail is reachable by direct link (M5 notifications will make this natural). This is an intentional M4 gap.
+- Payment submission is deliberately not built. The detail page says payment instructions are not open and nothing has been charged.
+- `vercel.json` was not added because there is no Vercel project yet. The cron schedule and setup are documented in `docs/HANDOFF.md`.
 
 ## Known bugs
 
-- None known. M1–M3 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M4 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -252,7 +312,8 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Booking, payments, chat, and reviews (M4 onward).
+- Payments, chat, and reviews (M5 onward).
+- A tutor bookings list page; M4 booking detail is link-only until M5 notifications.
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
