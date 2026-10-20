@@ -1,0 +1,254 @@
+import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
+import { ApiError } from "@/lib/api";
+import { prisma } from "@/lib/db";
+import { getAppUrl } from "@/lib/env";
+import { logger } from "@/lib/logger";
+import {
+  generateToken,
+  hashToken,
+  RESET_TOKEN_HOURS,
+  tokenExpiry,
+  VERIFICATION_TOKEN_HOURS,
+} from "@/lib/tokens";
+import { suggestUniversityFromEmail } from "@/config/universities";
+import type { RegisterInput } from "@/lib/validation/auth";
+import {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "@/lib/email/auth-emails";
+
+const RESEND_COOLDOWN_MS = 60_000;
+
+async function createVerificationToken(userId: string): Promise<string> {
+  const token = generateToken();
+  const tokenHash = hashToken(token);
+  const expiresAt = tokenExpiry(VERIFICATION_TOKEN_HOURS);
+
+  await prisma.$transaction([
+    prisma.emailVerificationToken.deleteMany({
+      where: { userId, usedAt: null },
+    }),
+    prisma.emailVerificationToken.create({
+      data: { userId, tokenHash, expiresAt },
+    }),
+    prisma.user.update({
+      where: { id: userId },
+      data: { verificationSentAt: new Date() },
+    }),
+  ]);
+
+  return token;
+}
+
+export async function registerUser(input: RegisterInput): Promise<{
+  user: { id: string; email: string; name: string; role: string };
+  verificationSent: boolean;
+}> {
+  const existing = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true },
+  });
+
+  if (existing) {
+    throw new ApiError(
+      "EMAIL_IN_USE",
+      "An account with that email already exists. Try logging in instead.",
+      409,
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, 10);
+  const university =
+    input.role === "TUTOR"
+      ? input.university || suggestUniversityFromEmail(input.email) || null
+      : input.university || null;
+
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        name: input.name,
+        email: input.email,
+        passwordHash,
+        phone: input.phone,
+        role: input.role,
+        gender: input.gender ?? null,
+        university,
+        department: input.department || null,
+        year: input.year ?? null,
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new ApiError(
+        "EMAIL_IN_USE",
+        "An account with that email already exists. Try logging in instead.",
+        409,
+      );
+    }
+    throw error;
+  }
+
+  let verificationSent = false;
+  try {
+    const token = await createVerificationToken(user.id);
+    const url = `${getAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+    await sendVerificationEmail({ to: user.email, name: user.name, url });
+    verificationSent = true;
+  } catch (error) {
+    logger.error("Could not send verification email", error, {
+      userId: user.id,
+    });
+  }
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    },
+    verificationSent,
+  };
+}
+
+export async function verifyEmailToken(token: string): Promise<string> {
+  const record = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { user: true },
+  });
+
+  if (
+    !record ||
+    record.usedAt ||
+    record.expiresAt.getTime() <= Date.now()
+  ) {
+    throw new ApiError(
+      "INVALID_VERIFICATION_TOKEN",
+      "That verification link has expired or was already used. Request a fresh one and we'll send it right away.",
+      400,
+    );
+  }
+
+  await prisma.$transaction([
+    prisma.emailVerificationToken.update({
+      where: { id: record.id },
+      data: { usedAt: new Date() },
+    }),
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { emailVerifiedAt: record.user.emailVerifiedAt ?? new Date() },
+    }),
+  ]);
+
+  return record.user.email;
+}
+
+export async function resendVerificationEmail(
+  email: string,
+): Promise<{ sent: boolean; cooldown: boolean }> {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || user.emailVerifiedAt) {
+    return { sent: false, cooldown: false };
+  }
+
+  if (
+    user.verificationSentAt &&
+    Date.now() - user.verificationSentAt.getTime() < RESEND_COOLDOWN_MS
+  ) {
+    return { sent: false, cooldown: true };
+  }
+
+  const token = await createVerificationToken(user.id);
+  const url = `${getAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+
+  try {
+    await sendVerificationEmail({ to: user.email, name: user.name, url });
+  } catch (error) {
+    logger.error("Could not resend verification email", error, {
+      userId: user.id,
+    });
+    throw new ApiError(
+      "EMAIL_SEND_FAILED",
+      "We couldn't send that email just now. Please try again in a minute.",
+      502,
+    );
+  }
+
+  return { sent: true, cooldown: false };
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) return;
+
+  const token = generateToken();
+  const tokenHash = hashToken(token);
+  const expiresAt = tokenExpiry(RESET_TOKEN_HOURS);
+
+  await prisma.$transaction([
+    prisma.passwordResetToken.deleteMany({
+      where: { userId: user.id, usedAt: null },
+    }),
+    prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash, expiresAt },
+    }),
+  ]);
+
+  const url = `${getAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+
+  try {
+    await sendPasswordResetEmail({ to: user.email, name: user.name, url });
+  } catch (error) {
+    logger.error("Could not send password reset email", error, {
+      userId: user.id,
+    });
+  }
+}
+
+export async function resetPasswordWithToken(
+  token: string,
+  password: string,
+): Promise<void> {
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash: hashToken(token) },
+  });
+
+  if (
+    !record ||
+    record.usedAt ||
+    record.expiresAt.getTime() <= Date.now()
+  ) {
+    throw new ApiError(
+      "INVALID_RESET_TOKEN",
+      "That reset link has expired or was already used. Request a new one and we'll send it right away.",
+      400,
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: {
+        passwordHash,
+        sessionInvalidBefore: now,
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
+    }),
+    prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: { usedAt: now },
+    }),
+    prisma.passwordResetToken.deleteMany({
+      where: { userId: record.userId, usedAt: null, id: { not: record.id } },
+    }),
+  ]);
+}

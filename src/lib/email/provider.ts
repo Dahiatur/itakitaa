@@ -1,0 +1,76 @@
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
+import { getEmailFrom, getEmailProviderName, isProduction } from "@/lib/env";
+import { logger } from "@/lib/logger";
+
+export type EmailMessage = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  dedupeKey?: string;
+};
+
+async function sendWithConsole(message: EmailMessage): Promise<void> {
+  if (isProduction) {
+    throw new Error("Console email provider must never run in production.");
+  }
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = path.join(process.cwd(), ".emails");
+  const file = path.join(
+    dir,
+    `${stamp}-${message.to.replace(/[^a-z0-9@.-]/gi, "_")}.html`,
+  );
+
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(file, message.html, "utf8");
+  } catch (error) {
+    logger.warn("Could not save dev email to disk", { error: String(error) });
+  }
+
+  console.log("\n================ itakitaa email ================");
+  console.log(`To:      ${message.to}`);
+  console.log(`Subject: ${message.subject}`);
+  console.log(message.text);
+  console.log(`Saved:   ${file}`);
+  console.log("================================================\n");
+}
+
+async function sendWithResend(message: EmailMessage): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY is missing.");
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: getEmailFrom(),
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Resend rejected the email (${response.status}): ${body}`);
+  }
+}
+
+export async function sendEmail(message: EmailMessage): Promise<void> {
+  const provider = getEmailProviderName();
+  if (provider === "console") {
+    await sendWithConsole(message);
+    return;
+  }
+  await sendWithResend(message);
+}

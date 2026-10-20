@@ -1,0 +1,154 @@
+# Decisions
+
+Decisions made during planning/build. Newest last. Format: ID, decision, why, impact.
+
+## D001 — Single Next.js app, no separate API server
+**Decision:** All pages and API route handlers live in one Next.js 14 app.
+**Why:** Locked; fewer moving parts on Vercel.
+**Impact:** Domain logic must stay in importable services, not inside HTTP handlers.
+
+## D002 — JWT sessions with a database check on protected actions
+**Decision:** NextAuth Credentials provider, JWT session (7d). `getCurrentUser()` reloads the user and rejects banned/suspended users on app pages and mutations.
+**Why:** Credentials provider in NextAuth v4 requires JWT sessions; DB checks still let us revoke safety-sensitive access immediately.
+**Impact:** Reads by a just-banned user may briefly work; all writes, chat, booking, admin, and dashboards are blocked.
+
+## D003 — Email + password only at launch
+**Decision:** No Google OAuth until after launch.
+**Why:** One auth path to test; avoids Google Cloud setup and account-linking edge cases.
+**Impact:** Revisit after launch if signup friction is high.
+
+## D004 — Tutor accounts must use a university email domain
+**Decision:** Tutors register with an email ending in an allowlisted BD university domain (`*.edu.bd`, `*.ac.bd`, plus explicit domains). Students can use any email. Admin approves every tutor anyway.
+**Why:** Locked university-email requirement; verification + manual approval gives two checks.
+**Impact:** Tutors without a university email cannot join at launch. Admin cannot bypass this in v1.
+
+## D005 — One-hour sessions only
+**Decision:** Every booking is 60 minutes. Slots start on the hour. Price is hourly.
+**Why:** Blueprint prices per hour; shorter/longer sessions add pricing, conflict, and refund complexity.
+**Impact:** Schema keeps `durationMinutes` for later, but the UI and slot generator only offer 60.
+
+## D006 — 2-hour minimum lead time, 30-day booking horizon
+**Decision:** A slot must start at least 2 hours from now and at most 30 days out.
+**Why:** Prevents instant bookings nobody can prepare for; keeps slot computation bounded.
+**Impact:** Config values; easy to change.
+
+## D007 — No separate tutor acceptance step
+**Decision:** Admin payment confirmation is the only approval gate. Tutors can raise a problem in chat/support; they cannot accept/decline a request in-app.
+**Why:** Simplifies the booking/payment state machine; every tutor is pre-approved and sets their own availability.
+**Impact:** Female tutors' "decline within 2 hours" from the blueprint is deferred. Revisit if safety feedback requires it.
+
+## D008 — 15-minute hold, then a 12-hour payment-review reservation
+**Decision:** Student has 15 minutes to submit a bKash transaction ID. After submission the slot stays reserved (unbookable) for up to 12 hours while admin verifies. If review expires, booking expires and a refund task is created if money was received.
+**Why:** Manual admin review cannot reliably happen inside 15 minutes; releasing a paid student's slot would be worse.
+**Impact:** Unique active-booking index includes `PAYMENT_SUBMITTED`. Admin is alerted at submission and again before review expiry.
+
+## D009 — Partial unique index for active bookings
+**Decision:** Raw SQL unique index on `("tutorId", "startAt")` where status is one of `PENDING_PAYMENT`, `PAYMENT_SUBMITTED`, `CONFIRMED`, `COMPLETION_PENDING`, `DISPUTED`.
+**Why:** Cancelled/expired bookings must free the slot; Prisma cannot express partial unique indexes.
+**Impact:** Index is added in a SQL migration. Never auto-format/reset it away.
+
+## D010 — Integer money, floor rounding
+**Decision:** All amounts are integer taka. Commission and percentage refunds use `Math.floor`. Boundary rule: `>= 24h` is full refund; `>= 4h` is 90%; `>= 1h` is 70%; `< 1h` is 50%.
+**Why:** No floats, deterministic payouts, no over-refunding.
+**Impact:** Rounding tables are covered by unit tests. `PAYMENTS_SPEC.md` is authoritative.
+
+## D011 — Refunds and payouts are manual bKash transfers
+**Decision:** Admin sends money via bKash and records the transaction ID. The app tracks `PENDING` → `PAID`; it does not move money at launch.
+**Why:** Locked manual-first payment flow; no merchant API yet.
+**Impact:** Ops runbook required. Every manual action is audit-logged.
+
+## D012 — ৳20 tutor-no-show goodwill is paid as cash, not stored credit
+**Decision:** Tutor no-show gives a 100% refund plus a separate ৳20 goodwill refund row. No reusable credit ledger at launch.
+**Why:** A credit balance would complicate every booking/refund path; cash is simpler and better for the student.
+**Impact:** Slight deviation from the blueprint's "৳20 credit"; flagged for approval. Can become a ledger later.
+
+## D013 — Rescheduling deferred
+**Decision:** No in-app reschedule at launch. Student cancels under policy and rebooks, or support/admin handles an exception.
+**Why:** Reschedule touches holds, unique constraints, reminders, and payment state. Not required for the first 50 sessions.
+**Impact:** Blueprint's 2-reschedule rule is deferred. Recorded in PROGRESS.
+
+## D014 — Admin declares no-shows
+**Decision:** No automatic no-show detection. Admin uses join logs, chat, and reports to mark student/tutor no-show.
+**Why:** No duration tracking and no Calendar API; automated judgement would be unsafe.
+**Impact:** No-show buttons live in the admin booking screen and apply the cancellation table.
+
+## D015 — Resend + console email provider
+**Decision:** Use Resend in production; `EMAIL_PROVIDER=console` writes emails to the terminal/files in dev.
+**Why:** Resend has a small, reliable HTTP API. Console mode unblocks development before the account exists.
+**Impact:** Production refuses the console driver.
+
+## D016 — R2 with a local storage fallback
+**Decision:** `STORAGE_DRIVER=local|r2`. Local writes to `.uploads/` and serves through a dev route. Production requires R2.
+**Why:** R2 is not provisioned yet; tutor onboarding must be testable now.
+**Impact:** Local driver never runs on Vercel.
+
+## D017 — Pusher with a polling fallback
+**Decision:** Chat persists every message first, then triggers Pusher. If Pusher env is missing, the client polls every 8s.
+**Why:** Chat must work before Pusher is provisioned; persistence-first also protects against realtime failures.
+**Impact:** Slightly more client code; no message loss.
+
+## D018 — Rank in application code at launch
+**Decision:** Fetch up to 200 matching approved tutors, score in TypeScript, then paginate. Move scoring into SQL if the tutor count exceeds that.
+**Why:** Simple, testable, and plenty for launch density (one university/subject).
+**Impact:** Hard limit documented; revisit before multi-university expansion.
+
+## D019 — No reusable credit system
+**Decision:** No `CreditLedger` table at launch. Goodwill is cash (D012).
+**Why:** Keeps money and refund states unambiguous.
+**Impact:** Revisit only if promotions/referrals are approved.
+
+## D020 — Vercel Cron with external fallback
+**Decision:** One `/api/cron/tick` route every 5 minutes, protected by `CRON_SECRET`. If the Vercel plan only allows daily cron, point cron-job.org (or similar) at the same route.
+**Why:** Hobby plan cron frequency is insufficient; one idempotent route is easier to operate than several.
+**Impact:** Every task must be safe to run repeatedly.
+
+## D021 — Single role per account
+**Decision:** A user is STUDENT, TUTOR, or ADMIN. Tutors cannot book sessions as students.
+**Why:** Avoids dual dashboards and self-booking edge cases.
+**Impact:** Tutors who need tutoring use a separate student account (same phone allowed, email must differ).
+
+## D022 — Tutor cancellation is a full refund + admin strike review
+**Decision:** If a tutor cancels a confirmed session, student gets 100% refund; no automatic payout; admin decides on a strike.
+**Why:** The blueprint's table only covers tutor no-show. Cancelling is equally disruptive; full refund is the safe default.
+**Impact:** Tutor no-show additionally creates an automatic `NO_SHOW` strike.
+
+## D023 — Admin accounts are created by script, never seeded with a password in code
+**Decision:** `npm run seed:admin` reads `ADMIN_EMAIL` and creates/promotes that user. Password is set through the normal reset flow or env-provided initial password in dev only.
+**Why:** No secrets in code; no public admin signup.
+**Impact:** Run once after first deploy.
+
+## D024 — UTC storage, Dhaka rendering
+**Decision:** All timestamps are `timestamptz`; all user-facing times use `Asia/Dhaka`.
+**Why:** Bangladesh has no DST, but UTC storage avoids ambiguity and eases future expansion.
+**Impact:** Slot generation and tests use Luxon with an explicit zone.
+
+## D025 — One review per completed booking, no edits
+**Decision:** Only the student can review, only after `COMPLETED`, exactly once. Admin can hide a review; hiding recomputes the tutor aggregate.
+**Why:** Prevents review gaming and keeps the rating calculation trustworthy.
+**Impact:** No tutor replies at launch.
+
+## D026 — No fake data, ever
+**Decision:** Production pages query real counts. Dev seed is opt-in and every seeded account uses `@example.test`.
+**Why:** Locked; one discovered fake review damages trust permanently.
+**Impact:** Landing page must look honest when counts are zero.
+
+## D027 — Login lockout and session invalidation
+**Decision:** After 10 failed password attempts, lock the account for 15 minutes. A successful password reset sets `sessionInvalidBefore`, and `getCurrentUser()` rejects JWTs issued before that moment.
+**Why:** Credentials auth needs basic brute-force protection, and a reset must actually remove an attacker's existing session.
+**Impact:** Lockout failures show the same generic login error, so the page does not reveal whether an email exists. The JWT itself remains valid at `/api/auth/session`; app pages and mutations reject it.
+
+## D028 — Verification and reset tokens are stored hashed
+**Decision:** Email verification tokens are random 32-byte values, stored as SHA-256 hashes. Verification links last 24 hours; reset links last 1 hour. Resend has a 60-second cooldown.
+**Why:** A database leak should not hand over working account-takeover links. Short reset lifetimes limit damage.
+**Impact:** Raw tokens exist only in the email. Expired/used tokens return a warm “request a fresh link” message.
+
+## D029 — Registration auto-signs in, then gates on verification
+**Decision:** After registration, the app signs the user in and sends them to a dashboard verification wall. Unverified users can log in but cannot perform protected write actions.
+**Why:** Fewer steps than a separate login round-trip, while still keeping unverified accounts out of bookings, chat, and payouts.
+**Impact:** `requireVerifiedUser()` guards future mutations. Verification links require an explicit button click (POST), so email scanners do not verify accounts by accident.
+
+## D030 — Stay on Next.js 14 for now; upgrade before public launch
+**Decision:** Keep the locked Next.js 14 stack through the build milestones. Record the known Next 14 security advisories as pre-launch debt and plan a Next 16/React 19 upgrade before launch.
+**Why:** Changing major versions mid-build would invalidate the approved stack and add migration risk. The current app avoids the highest-risk features (`next/image` optimizer, rewrites, Server Actions, custom server, CSP nonces), and production is Vercel/Linux, not Windows.
+**Impact:** `npm audit` still reports a critical framework advisory. This must be resolved before public traffic, not treated as accepted risk.
+
