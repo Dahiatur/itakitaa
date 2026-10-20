@@ -4,7 +4,7 @@ Last updated: 2026-10-20
 
 ## Current status
 
-Milestones 1 and 2 are complete in code and verified locally. The workspace contains a working Next.js app with:
+Milestones 1, 2, and 3 are complete in code and verified locally. The workspace contains a working Next.js app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -16,41 +16,50 @@ Milestones 1 and 2 are complete in code and verified locally. The workspace cont
 - local-disk uploads in dev and R2 presigned POST uploads when configured;
 - guarded draft → review → approve/reject transitions with emails and audit rows;
 - owner preview and an admin verification queue;
+- public search at `/search` with query, university, female-only, and price filters;
+- score-based ranking, 20-per-page pagination, and honest empty states;
+- server-rendered public tutor profiles at `/tutors/[slug]` with the Meet link and email kept private;
+- `robots.txt`, a dynamic sitemap, and an opt-in `npm run seed:dev`;
 - full Prisma schema and initial migration, including the raw partial unique index;
 - admin seed script;
 - unit and database integration tests;
 - GitHub Actions CI.
 
-M2 required **no schema migration**. The tutor photo reuses `User.avatarKey`.
+M2 and M3 required **no schema migration**. The tutor photo reuses `User.avatarKey`.
 
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
 
-- Built M2: tutor profile editor, course rows, photo/video uploads, submission, owner preview, admin queue and review detail, approve/reject with warm emails and `AuditLog` rows.
-- Added shared readiness and upload rules, slug generation, local and R2 storage drivers, and the dev-only media route.
-- Added 34 new unit tests and 2 integration tests covering the full lifecycle.
-- Ran lint, typecheck, 55 unit tests, 4 integration tests, the production build, the manual tutor/admin flow, and a true 390px viewport check.
-- Removed all temporary manual-test accounts, profiles, uploads, and helper scripts.
+- Built M3: search service, quality ranking, `/search`, public `/tutors/[slug]`, robots, sitemap, and a dev seed.
+- Added 23 unit tests and 7 integration tests covering score math, newcomer boost, tie-breaks, query matching, university/female/price filters, pagination, eligibility, profile visibility, and privacy.
+- Ran lint, typecheck, 78 unit tests, 11 integration tests, `npx next build`, the public search/profile manual smoke, and a true 390px viewport check.
+- Removed the seeded accounts, generated media, screenshots, CDP helper, and Edge profile after verification.
 
 ## Exact next step
 
-### 1. Commit M2
+### 1. Commit M3
 
-The working tree also contains the earlier M1 pooler/performance changes. If you want separate history, commit those first; otherwise one M2 commit is fine. Suggested message:
+M1 and M2 are already committed (`1bb8d51` and `f06f52d`). The current working tree contains M3 only, plus the documentation updates. There is **no migration** in M3, so no `prisma migrate deploy` is needed.
+
+Suggested message:
 
 ```text
-feat: add tutor profiles, media upload, and admin approval
+feat: add tutor search, filters, and public profiles
 ```
 
-### 2. Start M3
+### 2. Start M4
 
-M3 is **search, filters, and the public tutor profile**. Build it on the approved-profile data from M2:
+M4 is **availability, slots, booking, and hold expiry**. Build on the approved profiles and public pages from M2/M3:
 
-1. Server-side search over `APPROVED` tutors, filtered by course, rate, university, and gender.
-2. Public tutor profile page using the same summary component, with the Meet link still hidden until payment.
-3. Pagination and honest empty states. No invented ratings or activity.
-4. Re-run the full verification gate and the 390px smoke.
+1. Weekly availability CRUD with overlap validation (Dhaka local time, 30-minute increments).
+2. Pure slot generator: 60-minute sessions, on the hour, 2-hour lead, 30-day horizon, booked slots excluded.
+3. Booking creation transaction with a 15-minute hold and the warm Prisma `P2002` conflict message.
+4. `/api/cron/tick` skeleton with `CRON_SECRET`, starting with hold expiry.
+5. Replace the disabled profile CTA with a real `/book/[slug]` flow only when slots and holds work.
+6. Re-run the full verification gate and the 390px smoke.
+
+Do not move search scoring into SQL until the eligible tutor count regularly exceeds 200 (D018/D035).
 
 ### 3. Optional: real R2 smoke
 
@@ -67,6 +76,14 @@ npm run seed:admin
 npm run dev
 ```
 
+Optional local search data:
+
+```bash
+npm run seed:dev
+```
+
+`seed:dev` refuses production, uses `@example.test`, labels every tutor “(dev seed)”, and is idempotent. It can log in with the printed dev password. Remove the seeded rows (`dev-seed-*@example.test`) after manual testing if you want a clean database.
+
 Verification:
 
 ```bash
@@ -77,7 +94,7 @@ npm run test:integration   # needs TEST_DATABASE_URL
 npm run build
 ```
 
-On Windows, stop `npm run dev` before `npm run build`; otherwise Prisma's engine DLL is locked and `prisma generate` fails with `EPERM`.
+On Windows, stop `npm run dev` before `npm run build`; otherwise Prisma's engine DLL is locked and `prisma generate` fails with `EPERM`. If a stale dev server cannot be stopped, `npx next build` still validates the app as long as the generated Prisma client is current and no schema changed.
 
 ## Files
 
@@ -91,13 +108,19 @@ On Windows, stop `npm run dev` before `npm run build`; otherwise Prisma's engine
 - `prisma/schema.prisma` — full schema.
 - `prisma/migrations/20261020000000_init/` — initial migration + custom SQL.
 - `prisma/seed-admin.ts` — admin bootstrap.
+- `prisma/seed-dev.ts` — opt-in labelled local search data.
 - `src/app/` — pages and API routes.
-- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules.
+- `src/app/(public)/search/page.tsx` — public search.
+- `src/app/(public)/tutors/[slug]/page.tsx` — public tutor profile + metadata.
+- `src/app/robots.ts`, `src/app/sitemap.ts` — discovery.
+- `src/config/quality.ts` — ranking weights, page size, 200-row cap.
+- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules, search helpers.
 - `src/server/services/auth-service.ts` — registration, verification, reset.
 - `src/server/services/tutor-service.ts` — tutor save/submit/list/approve/reject, slug choice, audit rows, emails.
+- `src/server/services/search-service.ts` — eligible-tutor queries, ranking, pagination, public profile reads.
 - `src/server/storage/` — local and R2 storage drivers, magic-byte checks, public media URLs.
 - `tests/unit/` and `tests/integration/` — tests.
-- `docs/DECISIONS.md` — decision log (D001–D034).
+- `docs/DECISIONS.md` — decision log (D001–D035).
 
 ## Environment setup still needed
 
@@ -135,7 +158,16 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - Photos are max 5 MB (JPG/PNG/WebP); videos are max 50 MB (MP4/WebM/MOV). HTML and other documents are rejected.
 - `STORAGE_DRIVER=local` writes to `.uploads` and is dev-only. Production requires `r2` and every `R2_*` variable, including `R2_PUBLIC_BASE_URL`.
 - M2 added no schema migration. The tutor photo is `User.avatarKey`; do not add a duplicate profile-photo column without a migration.
-- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2) instead of iframe or `window.open` sizing.
+- Search eligibility is centralized in `eligibleTutorWhere()` (`src/server/services/search-service.ts`). Add future visibility rules there, not in a page.
+- Public search/profile selects deliberately omit `meetLink` and `user.email`. Do not reuse `TutorProfileSummary` on a public page — it renders the owner's email and Meet state.
+- Search fetches at most 200 eligible tutors, scores in TypeScript, and paginates in memory. Revisit above 200 eligible tutors.
+- Female-only is a safety filter; there is no general gender filter and gender is not exposed in public results.
+- Sorting is score first: never cheapest-first. Price is only a filter.
+- `/tutors/[slug]` returns 404 for pending, rejected, suspended, banned, incomplete, or missing profiles. Do not soften this to a “private profile” page.
+- `sitemap.ts` is `force-dynamic` so the build does not need a database. `robots.ts` bakes `NEXT_PUBLIC_APP_URL` at build time.
+- The Book CTA on the public profile is intentionally disabled until M4. Do not add a `/book` link before the route exists.
+- `npm run seed:dev` is local-only and labelled. Never run it against production or remove its production guard.
+- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2/M3) instead of iframe or `window.open` sizing.
 
 ## Security debt
 
@@ -143,15 +175,15 @@ Next.js 14 is the locked stack, but `npm audit` reports critical advisories fixe
 
 ## Git
 
-The local repository is initialized and the M1 baseline is committed on `main`. The working tree currently contains:
+The local repository is initialized. `main` contains:
 
-- the earlier M1 pooler/performance changes;
-- all of M2 (tutor profiles, media upload, admin approval).
+- `1bb8d51` — initial commit;
+- `f06f52d` — M2 tutor profiles, media upload, and admin approval.
 
-If you want separate history, commit the pooler changes first. Otherwise one M2 commit is fine. Suggested message:
+The working tree currently contains all of M3 (search, public profiles, SEO, dev seed, tests) plus the documentation updates. Suggested message:
 
 ```text
-feat: add tutor profiles, media upload, and admin approval
+feat: add tutor search, filters, and public profiles
 ```
 
-No database migration is included in M2, so no `prisma migrate deploy` is needed for this milestone. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.
+No database migration is included in M3, so no `prisma migrate deploy` is needed for this milestone. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.

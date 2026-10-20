@@ -1,0 +1,52 @@
+import type { MetadataRoute } from "next";
+import { getAppUrl } from "@/lib/env";
+import { logger } from "@/lib/logger";
+import { listApprovedTutorSlugs } from "@/server/services/search-service";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Public pages plus one entry per approved tutor. The query only selects slugs
+ * and timestamps, so no names, emails, media keys, or Meet links reach the
+ * generated sitemap.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = getAppUrl();
+  const now = new Date();
+
+  const staticEntries: MetadataRoute.Sitemap = [
+    {
+      url: baseUrl,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/search`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+  ];
+
+  try {
+    const tutors = await listApprovedTutorSlugs();
+
+    return [
+      ...staticEntries,
+      ...tutors.map((tutor) => ({
+        url: `${baseUrl}/tutors/${tutor.slug}`,
+        lastModified: tutor.updatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+    ];
+  } catch (error) {
+    // A database hiccup should never take the whole sitemap down. Static pages
+    // still go out; the next request will try the profiles again.
+    logger.warn("Could not list tutor profiles for the sitemap", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return staticEntries;
+  }
+}

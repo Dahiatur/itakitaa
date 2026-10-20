@@ -2,7 +2,7 @@
 
 Peer tutoring for Bangladeshi university students. One-on-one sessions with verified seniors, paid through bKash, held by the platform until the session is confirmed.
 
-**Current status:** Milestone 2 — accounts, tutor profiles, courses, media upload, and human admin approval. Search and public tutor pages come next.
+**Current status:** Milestone 3 — public tutor search with filters and quality ranking, plus server-rendered tutor profiles and sitemap/robots discovery. Availability and booking come next.
 
 ## Requirements
 
@@ -109,6 +109,20 @@ Check the database connection at <http://localhost:3000/api/health>.
 8. Log in as the admin and open `/admin/tutors`. Approve the profile, or reject it with a note and watch the tutor resubmit.
 9. Open `/admin` and confirm the queue counts reflect the pending or approved profile.
 10. Request a password reset. The old session should be signed out after the reset.
+11. Open `/search` and try the text box, university filter, female-only toggle, and price range. Confirm only approved, complete profiles appear and that the page never shows an email address or a Meet link.
+12. Open a tutor profile from the results. The booking button should be disabled and say booking opens soon. A pending or rejected profile should return the 404 page.
+
+### Optional: generate local search data
+
+An empty database makes `/search` hard to evaluate. The opt-in dev seed creates labelled test tutors:
+
+```bash
+npm run seed:dev
+```
+
+It refuses to run when `NODE_ENV` or `VERCEL_ENV` is `production`, uses `@example.test` emails, labels every name with “(dev seed)”, and is safe to run repeatedly. With `STORAGE_DRIVER="local"` it also writes tiny placeholder photos and demo videos to `.uploads`. Seeded accounts share the password `dev-seed-only-123`.
+
+To remove the seeded rows and their media, delete the users whose emails start with `dev-seed-` and their `tutor-media/<userId>` folders under `.uploads`. Never run this against a database that holds real users.
 
 ## Scripts
 
@@ -126,6 +140,7 @@ Check the database connection at <http://localhost:3000/api/health>.
 | `npm run prisma:migrate` | Create/apply a dev migration |
 | `npm run prisma:studio` | Open Prisma Studio |
 | `npm run seed:admin` | Create or promote the admin account |
+| `npm run seed:dev` | Create labelled local search data (refuses production) |
 
 ## Common problems
 

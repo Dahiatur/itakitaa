@@ -8,6 +8,9 @@ export function Footer() {
           itakitaa — peer tutoring, made human. Built for students in Bangladesh.
         </p>
         <div className="flex items-center gap-4">
+          <Link href="/search" className="hover:text-ink">
+            Find a tutor
+          </Link>
           <Link href="/login" className="hover:text-ink">
             Log in
           </Link>

@@ -30,6 +30,15 @@ export default function HomePage() {
           <p className="mt-4 text-sm text-muted">
             No fake numbers here. We&apos;re onboarding our first tutors now.
           </p>
+          <p className="mt-2 text-sm">
+            Already know the course?{" "}
+            <Link
+              href="/search"
+              className="font-semibold text-brand hover:text-brand-dark"
+            >
+              Browse verified tutors →
+            </Link>
+          </p>
         </div>
       </section>
 

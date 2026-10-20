@@ -8,6 +8,7 @@ Last updated: 2026-10-20
 - Phase 1 (plan): **done — approved 2026-10-20**
 - Milestone 1: **done — applied to Supabase; login/admin smoke passed**
 - Milestone 2: **done — verified locally and against the connected Supabase dev database**
+- Milestone 3: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -26,26 +27,29 @@ Last updated: 2026-10-20
 
 ## Now
 
-M1 and M2 are complete. The app now has:
+M1, M2, and M3 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
 - guarded submit → review → approve/reject transitions, with warm emails and `AuditLog` rows;
 - an owner preview that hides the Meet link, and an admin verification queue with readiness checks;
-- local-disk media uploads in dev and hand-signed R2 presigned POST uploads when configured.
+- local-disk media uploads in dev and hand-signed R2 presigned POST uploads when configured;
+- public search at `/search` with course/name query, exact university filter, female-only safety filter, optional price range, score-based ranking, and 20-per-page pagination;
+- server-rendered public tutor profiles at `/tutors/[slug]` that never expose the Meet link or email, with honest rating/session labels and a disabled booking CTA until M4;
+- `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing.
 
-M2 needed **no schema migration**: the existing `User` and `TutorProfile` fields covered it. The tutor photo reuses `User.avatarKey`.
+M2 and M3 needed **no schema migration**: the existing `User` and `TutorProfile` fields covered both. The tutor photo reuses `User.avatarKey`.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M2 is ready to commit. Then start **M3 — search, filters, and the public tutor profile**:
+M3 is ready to commit. Then start **M4 — availability, slots, booking, and hold expiry**:
 
-1. Add server-side search over approved tutors with course, rate, university, gender, and availability-aware filters.
-2. Build the public tutor profile page from the approved profile data, keeping the Meet link hidden until payment.
-3. Add pagination and empty states with real data only.
-4. Re-run the full verification gate and the 390px smoke.
+1. Add weekly availability CRUD with overlap validation.
+2. Generate Dhaka-time slots (60 minutes, 2-hour lead, 30-day horizon) and exclude booked slots.
+3. Create bookings in a transaction with a 15-minute hold and the warm `P2002` conflict message.
+4. Add the cron skeleton that expires holds, then re-run the full verification gate and the 390px smoke.
 
 Optional before launch: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
@@ -178,9 +182,63 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 - `STORAGE_DRIVER=local` is dev-only; production requires R2 and all `R2_*` variables. A live R2 upload smoke is still pending real credentials.
 - The Meet link stays hidden from students until payment is confirmed.
 
+### 2026-10-20 — Milestone 3
+
+**Built**
+
+- Server-side search service (`src/server/services/search-service.ts`):
+  - eligible tutors are `APPROVED`, complete, priced ৳150–৳350, and attached to a user who is not banned or currently suspended;
+  - filters: `q` (name, course name, university code), exact university, female-only, and optional min/max price;
+  - fetches at most 200 eligible rows, scores in TypeScript, sorts, and paginates 20 per page in memory (D018/D035);
+  - the public select never reads `meetLink`, `user.email`, or moderation fields.
+- Ranking helpers in `src/lib/search.ts`, weights in `src/config/quality.ts`:
+  - rating ×6, completed sessions capped at 50 ×0.5, completion rate ×20, demo +10, newcomer +5;
+  - tie-break: review count desc, then newest profile; price is never a ranking signal.
+- `/search`:
+  - server-rendered GET filter form (query, university, female-only, optional price range);
+  - mobile-first tutor cards with photo, name, university/department, first three courses, rate, and a rating or honest “New tutor” label;
+  - result count, pagination that preserves filters, and a warm zero-result state.
+- `/tutors/[slug]`:
+  - server-rendered public profile for approved tutors only; pending, rejected, suspended, banned, incomplete, and missing profiles return `notFound()`;
+  - photo, name, studies, bio, courses, rate, honest rating/session values, demo video, reviews placeholder, and an honest availability note;
+  - disabled “Book a session” CTA with “Booking opens soon” copy; no `/book` route was created;
+  - `generateMetadata` with title, description, canonical URL, Open Graph, and Twitter tags;
+  - the Meet link and email are never selected or rendered.
+- SEO/discovery: `robots.ts` disallows private routes; dynamic `sitemap.ts` lists the public pages plus approved tutor slugs only.
+- Opt-in `npm run seed:dev`:
+  - refuses to run in production, uses `@example.test` emails, labels every profile “(dev seed)”, and is idempotent;
+  - creates 24 varied approved profiles (universities, departments, genders, rates, ratings, session counts) plus one pending and one rejected profile;
+  - writes tiny generated placeholder photos and demo videos to `.uploads` for the local driver.
+- Added 23 unit tests and 7 integration tests.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 78 unit tests passing (23 new).
+- `npm run test:integration` — 11 tests passing with `TEST_DATABASE_URL`, covering eligibility, score order, university/female/price/query filters, result privacy, profile visibility, and sitemap slugs.
+- `npx next build` — succeeds. `/search` and `/tutors/[slug]` are dynamic, `/robots.txt` is static, and `/sitemap.xml` is dynamic. No Prisma in `.next/static`; the only Meet-link string in a client chunk is the M2 profile-form validator.
+  - `npm run build`’s `prisma generate` step hit the documented Windows `EPERM` because a pre-existing dev server on port 3000 held the Prisma engine DLL. That process could not be stopped (`Access is denied`), and there were no schema changes, so the existing generated client was used for the build.
+- Manual smoke with `seed:dev` against the connected dev database:
+  - 25 approved tutors total (24 seeded + 1 existing) → page 1 showed 20, page 2 showed 5;
+  - university, female-only, price, and query filters returned the right subsets; pagination links kept the filters;
+  - zero-result search showed the warm, useful state;
+  - a profile opened from search; a newcomer showed “New tutor” and “No sessions yet”;
+  - raw HTML of search, profile, and sitemap contained no `meet.google.com` or `@example.test`;
+  - pending and rejected seeded profiles returned 404;
+  - the disabled CTA read “Booking opens soon…” and was not a link;
+  - `robots.txt` disallowed private routes; `sitemap.xml` listed public pages and approved slugs only.
+- True 390×844 viewport via headless Edge + CDP: `/search`, filtered search, zero results, page 2, and a profile all reported `innerWidth: 390`, `scrollWidth: 390`, and no overflowing elements; screenshots reviewed.
+- Removed the seeded accounts, generated media, screenshots, CDP script, and Edge profile after verification.
+
+**Notes**
+
+- No new environment variables. `NEXT_PUBLIC_APP_URL` already existed and now also drives canonical URLs, Open Graph URLs, robots, and the sitemap.
+- Booking is intentionally disabled until M4.
+
 ## Known bugs
 
-- None known. M1 and M2 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M3 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -194,7 +252,7 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Public search, public tutor profile, booking, payments, chat, and reviews (M3 onward).
+- Booking, payments, chat, and reviews (M4 onward).
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
