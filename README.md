@@ -2,7 +2,7 @@
 
 Peer tutoring for Bangladeshi university students. One-on-one sessions with verified seniors, paid through bKash, held by the platform until the session is confirmed.
 
-**Current status:** Milestone 1 — accounts, email verification, roles, database schema, and CI. Tutor profiles and search come next.
+**Current status:** Milestone 2 — accounts, tutor profiles, courses, media upload, and human admin approval. Search and public tutor pages come next.
 
 ## Requirements
 
@@ -18,9 +18,11 @@ In Supabase: **Project Settings → Database → Connection string**.
 
 You need two URLs:
 
-- **Runtime (`DATABASE_URL`)** — the transaction pooler on port `6543`. Append:
-  `?pgbouncer=true&connection_limit=1`
-- **Migrations (`DIRECT_URL`)** — the direct connection on port `5432` (or the session pooler on `5432` if your network cannot use the direct IPv6 host).
+- **Runtime (`DATABASE_URL`)** — the **session pooler** on port `5432`. Append:
+  `?connection_limit=1&connect_timeout=15&pool_timeout=20`
+- **Migrations (`DIRECT_URL`)** — the direct connection on port `5432`, or the same session pooler.
+
+The transaction pooler on `6543` also works, but it was about **5x slower** per query in testing and caused prepared-statement errors. Use it only if your host needs serverless connection pooling. If you do, append `?pgbouncer=true&connection_limit=1&connect_timeout=15&pool_timeout=20`.
 
 If your database password contains characters like `@`, `#`, or `:`, URL-encode them. For example, `p@ss` becomes `p%40ss`.
 
@@ -28,11 +30,11 @@ Never commit these URLs.
 
 ### 2. Fill `.env`
 
-A local `.env` already exists with placeholder database URLs and generated secrets. Replace at least:
+Copy `.env.example` to `.env` (or edit your existing `.env`), then fill at least:
 
 ```env
-DATABASE_URL="postgresql://...pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
-DIRECT_URL="postgresql://...supabase.co:5432/postgres"
+DATABASE_URL="postgresql://...pooler.supabase.com:5432/postgres?connection_limit=1&connect_timeout=15&pool_timeout=20"
+DIRECT_URL="postgresql://...pooler.supabase.com:5432/postgres"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 NEXTAUTH_URL="http://localhost:3000"
 ```
@@ -46,6 +48,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 Use a **different** value for `NEXTAUTH_SECRET` and `CRON_SECRET`.
 
 Leave `EMAIL_PROVIDER="console"` for local development. Verification and reset links will print in the terminal and save to `.emails/`.
+
+Tutor photos and demo videos use local disk by default:
+
+```env
+STORAGE_DRIVER="local"
+```
+
+Files are written to `.uploads` (gitignored) and served by a dev-only media route. Production requires `STORAGE_DRIVER="r2"` plus `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_PUBLIC_BASE_URL`. The app refuses the local driver in production.
 
 ### 3. Generate the client and apply the database migration
 
@@ -93,8 +103,12 @@ Check the database connection at <http://localhost:3000/api/health>.
 2. Open the verification link printed in the terminal.
 3. Log in and confirm the dashboard says the email is verified.
 4. Register a tutor with a university email (for example `you@student.sust.edu`). Free email providers are rejected for tutors.
-5. Log in as the admin and open `/admin`.
-6. Request a password reset. The old session should be signed out after the reset.
+5. Verify the tutor email, then open `/tutor/profile`.
+6. Add a photo (under 5 MB), bio, one course, a demo video (under 50 MB), a rate from ৳150–৳350, and a `https://meet.google.com/…` link. Save a draft, then submit for review.
+7. Check `/tutor/preview`: the Meet link should stay private.
+8. Log in as the admin and open `/admin/tutors`. Approve the profile, or reject it with a note and watch the tutor resubmit.
+9. Open `/admin` and confirm the queue counts reflect the pending or approved profile.
+10. Request a password reset. The old session should be signed out after the reset.
 
 ## Scripts
 
@@ -106,6 +120,7 @@ Check the database connection at <http://localhost:3000/api/health>.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run test` | Unit tests |
+| `npm run test:integration` | Database integration tests (needs `TEST_DATABASE_URL`) |
 | `npm run prisma:generate` | Regenerate Prisma client |
 | `npm run prisma:deploy` | Apply committed migrations |
 | `npm run prisma:migrate` | Create/apply a dev migration |
@@ -122,6 +137,18 @@ You are pointing at a database that already has tables. For a fresh Supabase pro
 
 **No verification email**
 Local email uses the console provider. Check the terminal running `npm run dev` and the `.emails/` folder. Set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` to send real email.
+
+**Login says the password is wrong, but it isn't**
+Check the terminal for Prisma connection errors such as `Can't reach database server` or `prepared statement ... does not exist`. The runtime `DATABASE_URL` should use the session pooler on port `5432` and end with `?connection_limit=1&connect_timeout=15&pool_timeout=20`. Stop and restart `npm run dev` after changing `.env`.
+
+**Pages feel slow on the first load**
+The first request opens a database connection. With the session pooler, later page loads should be around half a second. If every page is slow, confirm `DATABASE_URL` uses port `5432`, not the slower transaction pooler on `6543`. Also check the Supabase project region: Singapore or Mumbai is much closer to Bangladesh than Sydney.
+
+**`/admin` returns the 404 page**
+You are logged in as a student or tutor. Only the account whose email matches `ADMIN_EMAIL` can open `/admin`. Log out and log in with the admin account. Student accounts intentionally get a 404 on admin routes.
+
+**Upload fails or the video is rejected**
+Photos must be JPG, PNG, or WebP under 5 MB. Demo videos must be MP4, WebM, or MOV under 50 MB. HTML and documents are rejected on purpose. In development, confirm `STORAGE_DRIVER="local"` and that `.uploads/` is writable. In production, the R2 bucket must allow the signed POST and `R2_PUBLIC_BASE_URL` must point at the bucket's public host.
 
 **`EPERM ... query_engine-windows.dll.node` during build**
 Stop the dev server before running `npm run build`. Windows locks the Prisma engine while the dev server is running.

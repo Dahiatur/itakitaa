@@ -6,13 +6,14 @@ Last updated: 2026-10-20
 
 - Phase 0 (understand): **done**
 - Phase 1 (plan): **done — approved 2026-10-20**
-- Milestone 1: **done — verified locally, not yet applied to Supabase**
+- Milestone 1: **done — applied to Supabase; login/admin smoke passed**
+- Milestone 2: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
 
 - [x] M1 — Foundation, schema, auth, email verification, CI
-- [ ] M2 — Tutor profile, courses, media upload, admin approval
+- [x] M2 — Tutor profile, courses, media upload, admin approval
 - [ ] M3 — Search, filters, public tutor profile
 - [ ] M4 — Availability, slots, booking, hold expiry
 - [ ] M5 — Manual payments, escrow, refunds, payouts
@@ -25,19 +26,28 @@ Last updated: 2026-10-20
 
 ## Now
 
-M1 is complete. The app has accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full database schema, a committed initial migration, and CI.
+M1 and M2 are complete. The app now has:
 
-Local verification ran against a temporary PGlite Postgres-compatible server on port `55432`. That server is a test aid only and is not part of the app. The real Supabase project has **not** been migrated yet.
+- accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
+- a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
+- guarded submit → review → approve/reject transitions, with warm emails and `AuditLog` rows;
+- an owner preview that hides the Meet link, and an admin verification queue with readiness checks;
+- local-disk media uploads in dev and hand-signed R2 presigned POST uploads when configured.
+
+M2 needed **no schema migration**: the existing `User` and `TutorProfile` fields covered it. The tutor photo reuses `User.avatarKey`.
+
+The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-The user needs to:
+M2 is ready to commit. Then start **M3 — search, filters, and the public tutor profile**:
 
-1. Put the real Supabase `DATABASE_URL` (pooled, port `6543`) and `DIRECT_URL` (direct/session, port `5432`) into `.env`.
-2. Run `npm run prisma:generate` and `npm run prisma:deploy`.
-3. Set `ADMIN_EMAIL` and `ADMIN_INITIAL_PASSWORD`, run `npm run seed:admin`, then remove the password from `.env`.
-4. Run `npm run dev`, test registration + verification + login, and check `/api/health`.
-5. Say “next” to start M2 (tutor profile, courses, media upload, admin approval).
+1. Add server-side search over approved tutors with course, rate, university, gender, and availability-aware filters.
+2. Build the public tutor profile page from the approved profile data, keeping the Meet link hidden until payment.
+3. Add pagination and empty states with real data only.
+4. Re-run the full verification gate and the 390px smoke.
+
+Optional before launch: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
 ## Dated log
 
@@ -101,9 +111,76 @@ The user needs to:
 
 - The reset-session check read `session.user.iat`, but the auth callback stores `iat` on the top-level session. Old sessions survived a password reset during the first smoke test. Fixed to read `session.iat`; retested and confirmed the old session is rejected.
 
+**Supabase and performance pass (2026-10-20)**
+
+- Measured about 1.8–2.0s per Prisma query on the transaction pooler (`6543`) and about 0.38s on the session pooler (`5432`). Switched runtime `DATABASE_URL` to the session pooler with `connection_limit=1&connect_timeout=15&pool_timeout=20`.
+- Admin queue counts now use one raw SQL query instead of six sequential Prisma counts.
+- `getCurrentUser()` is wrapped in React `cache()`, so the header and page share one database lookup. The header uses the JWT for display only; protected pages still do the DB ban/suspension/session check.
+- Login retries the user lookup once. If the database is unreachable, the form says “We couldn't reach the database just now” instead of blaming the password.
+- Warm page timings after the change: dashboard about 0.45s, admin about 0.83s, public pages under 0.1s when no DB query is needed. The first request after a restart is slower because it opens the connection and compiles the route.
+- Verified admin login and `/admin` (HTTP 200, queue counts render) on a second dev server with the corrected env. The original dev server was restarted and the login/admin smoke passed.
+
+### 2026-10-20 — Milestone 2
+
+**Built**
+
+- Tutor profile editor at `/tutor/profile`:
+  - bio, university, department, year, gender;
+  - hourly rate as an integer from ৳150–৳350;
+  - one personal `https://meet.google.com/…` link;
+  - course rows with an optional university code, from a shared course catalogue plus free entry;
+  - profile photo (JPG/PNG/WebP, max 5 MB) and demo video (MP4/WebM/MOV, max 50 MB).
+- Shared rules in `src/lib/tutor-rules.ts` and `src/lib/upload-rules.ts`, reused by the browser, API routes, and admin checks.
+- Upload pipeline:
+  - local disk under `.uploads` in dev, served by a dev-only `/api/media/[...key]` route;
+  - hand-signed Cloudflare R2 presigned POST when `STORAGE_DRIVER=r2`; no AWS SDK added;
+  - server re-checks ownership, key shape, content type, size, and magic bytes; `text/html` is rejected;
+  - keys are scoped as `tutor-media/<userId>/<photo|video>/<uuid>.<ext>`.
+- Submit flow:
+  - `DRAFT`/`REJECTED` → `PENDING_REVIEW` through a guarded `updateMany`;
+  - readiness is the single source of truth: photo, bio, ≥1 course, demo video, Meet link, rate in range, verified university email;
+  - editing pauses during review and after approval.
+- Owner pages: `/tutor/preview` shows the public view, keeps the Meet link private, and never invents ratings or activity.
+- Admin:
+  - `/admin/tutors` queue and `/admin/tutors/[id]` review detail with a readiness checklist;
+  - approve/reject decisions only from `PENDING_REVIEW`;
+  - approve re-checks readiness; reject requires a written reason;
+  - both write `AuditLog` rows (`TUTOR_APPROVED`, `TUTOR_REJECTED`) and send warm emails;
+  - rejected tutors see the reason and can resubmit.
+- Slug generation with collision handling (`src/lib/slug.ts`).
+- No schema migration was needed; the profile photo reuses `User.avatarKey`.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 55 unit tests passing (new: tutor validation, slug, upload rules, readiness).
+- `npm run test:integration` — 4 tests passing, including draft → submit → reject → resubmit → approve with audit rows, and the unverified-email submission block.
+- `npm run build` — succeeds; all new tutor/admin/media routes present.
+- Manual flow against the connected dev database:
+  - uploaded a valid PNG photo and MP4 demo video through the local driver;
+  - `text/html` upload rejected in the browser with a warm message;
+  - a 51 MB video rejected by the server (`INVALID_UPLOAD`, “keep it under 50 MB”);
+  - rate `400` and a Zoom URL rejected before submit;
+  - draft saved, submitted, and shown as `PENDING_REVIEW`;
+  - owner preview hid the Meet link and showed the private note;
+  - admin queue/detail showed every readiness item as “Ready”;
+  - admin rejection stored the reason, sent the email, and wrote `TUTOR_REJECTED`;
+  - tutor saw the reason and resubmitted;
+  - admin approval wrote `TUTOR_APPROVED`, sent the email, and the tutor page showed the approved state.
+- True 390×844 viewport via headless Edge + CDP:
+  - `/tutor/profile` (editor and summary), `/tutor/preview`, `/admin/tutors`, and `/admin/tutors/[id]` all reported `innerWidth: 390`, `scrollWidth: 390`, and no overflowing elements;
+  - screenshots reviewed for the editor, preview, queue, and detail pages.
+- Temporary manual-test accounts, profiles, uploads, and helper scripts were removed after verification.
+
+**Notes**
+
+- `STORAGE_DRIVER=local` is dev-only; production requires R2 and all `R2_*` variables. A live R2 upload smoke is still pending real credentials.
+- The Meet link stays hidden from students until payment is confirmed.
+
 ## Known bugs
 
-- None known in application behaviour.
+- None known. M1 and M2 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -117,11 +194,11 @@ The user needs to:
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Tutor profile creation, courses, upload, search, booking, payments, chat, reviews, policies.
+- Public search, public tutor profile, booking, payments, chat, and reviews (M3 onward).
+- Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
 
-- Supabase connection strings in local `.env` to apply the real migration.
 - Resend, R2, Pusher accounts (fallbacks let us build; needed for M10).
 - Vercel project (needed for M10; cron plan depends on Hobby vs Pro).
 - Platform bKash number and support contact details (needed for M5/M10).

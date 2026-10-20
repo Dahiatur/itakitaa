@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
@@ -11,24 +12,40 @@ export default async function AdminPage() {
   if (!user) redirect("/login?callbackUrl=/admin");
   if (user.role !== "ADMIN") notFound();
 
-  const [
-    pendingTutors,
-    submittedPayments,
-    pendingPayouts,
-    openReports,
-    openFlags,
-    openDisputes,
-  ] = await Promise.all([
-    prisma.tutorProfile.count({ where: { status: "PENDING_REVIEW" } }),
-    prisma.payment.count({ where: { status: "SUBMITTED" } }),
-    prisma.payout.count({ where: { status: "PENDING" } }),
-    prisma.chatReport.count({ where: { status: "OPEN" } }),
-    prisma.fraudFlag.count({ where: { status: "OPEN" } }),
-    prisma.dispute.count({ where: { status: "OPEN" } }),
-  ]);
+  // One round trip instead of six. Supabase's pooler is far away, and every
+  // extra query adds noticeable latency to this page.
+  type AdminQueueCounts = {
+    pendingTutors: bigint;
+    submittedPayments: bigint;
+    pendingPayouts: bigint;
+    openReports: bigint;
+    openFlags: bigint;
+    openDisputes: bigint;
+  };
 
-  const queues = [
-    { label: "Tutor verifications", value: pendingTutors },
+  const [counts] = await prisma.$queryRaw<AdminQueueCounts[]>`
+    SELECT
+      (SELECT COUNT(*) FROM "TutorProfile" WHERE "status" = 'PENDING_REVIEW') AS "pendingTutors",
+      (SELECT COUNT(*) FROM "Payment" WHERE "status" = 'SUBMITTED') AS "submittedPayments",
+      (SELECT COUNT(*) FROM "Payout" WHERE "status" = 'PENDING') AS "pendingPayouts",
+      (SELECT COUNT(*) FROM "ChatReport" WHERE "status" = 'OPEN') AS "openReports",
+      (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
+      (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes"
+  `;
+
+  const pendingTutors = Number(counts?.pendingTutors ?? 0);
+  const submittedPayments = Number(counts?.submittedPayments ?? 0);
+  const pendingPayouts = Number(counts?.pendingPayouts ?? 0);
+  const openReports = Number(counts?.openReports ?? 0);
+  const openFlags = Number(counts?.openFlags ?? 0);
+  const openDisputes = Number(counts?.openDisputes ?? 0);
+
+  const queues: Array<{ label: string; value: number; href?: string }> = [
+    {
+      label: "Tutor verifications",
+      value: pendingTutors,
+      href: "/admin/tutors",
+    },
     { label: "Payments to confirm", value: submittedPayments },
     { label: "Payouts to send", value: pendingPayouts },
     { label: "Open disputes", value: openDisputes },
@@ -43,22 +60,44 @@ export default async function AdminPage() {
         Admin console
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Live queue counts. Action screens arrive in later milestones.
+        Live queue counts. The tutor queue is live now; the rest arrive in later
+        milestones.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {queues.map((queue) => (
-          <div key={queue.label} className="card p-4">
-            <p className="text-3xl font-extrabold">{queue.value}</p>
-            <p className="mt-1 text-sm text-muted">{queue.label}</p>
-          </div>
-        ))}
+        {queues.map((queue) => {
+          const inner = (
+            <>
+              <p className="text-3xl font-extrabold">{queue.value}</p>
+              <p className="mt-1 text-sm text-muted">{queue.label}</p>
+              {queue.href ? (
+                <p className="mt-2 text-sm font-semibold text-brand">
+                  Open queue →
+                </p>
+              ) : null}
+            </>
+          );
+
+          return queue.href ? (
+            <Link
+              key={queue.label}
+              href={queue.href}
+              className="card p-4 transition hover:border-brand/40"
+            >
+              {inner}
+            </Link>
+          ) : (
+            <div key={queue.label} className="card p-4">
+              {inner}
+            </div>
+          );
+        })}
       </div>
 
       <div className="card mt-6 p-5 text-sm leading-6 text-muted">
-        Milestone 1 is in place: accounts, email verification, roles, and the
-        database schema. The action queues are wired to real data as each
-        milestone lands.
+        Tutor profiles, courses, photo and demo-video uploads, and the
+        approve/reject flow are live. Payments, disputes, and safety queues are
+        wired to real data as each milestone lands.
       </div>
     </div>
   );

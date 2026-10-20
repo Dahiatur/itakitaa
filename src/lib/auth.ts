@@ -4,7 +4,25 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import type { AppRole } from "@/types/next-auth";
 import { prisma } from "@/lib/db";
 import { getAuthSecret } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { loginSchema } from "@/lib/validation/auth";
+
+async function findUserForLogin(email: string) {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await prisma.user.findUnique({ where: { email } });
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
+  }
+
+  throw lastError;
+}
 
 async function recordFailedLogin(user: {
   id: string;
@@ -51,7 +69,13 @@ export const authOptions: NextAuthOptions = {
         if (!parsed.success) return null;
 
         const { email, password } = parsed.data;
-        const user = await prisma.user.findUnique({ where: { email } });
+        let user: Awaited<ReturnType<typeof findUserForLogin>>;
+        try {
+          user = await findUserForLogin(email);
+        } catch (error) {
+          logger.error("Could not look up user during login", error);
+          throw new Error("AUTH_DB_UNAVAILABLE");
+        }
         if (!user) return null;
 
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {

@@ -152,3 +152,23 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 **Why:** Changing major versions mid-build would invalidate the approved stack and add migration risk. The current app avoids the highest-risk features (`next/image` optimizer, rewrites, Server Actions, custom server, CSP nonces), and production is Vercel/Linux, not Windows.
 **Impact:** `npm audit` still reports a critical framework advisory. This must be resolved before public traffic, not treated as accepted risk.
 
+## D031 — Session pooler, cached user reads, and batched admin counts
+**Decision:** The runtime `DATABASE_URL` uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`. The transaction pooler on `6543` is a fallback for serverless connection limits only. `getCurrentUser()` is wrapped in React `cache()`; the header reads the JWT for display; admin counts use one raw SQL query.
+**Why:** The transaction pooler measured about 1.8–2.0s per query from this network, versus about 0.38s on the session pooler. It also broke Prisma prepared statements. The header and page were each doing a user lookup, and the admin page ran six sequential counts, multiplying the delay.
+**Impact:** Warm page loads are about 0.45s for the dashboard and 0.83s for admin. The first request after a server restart is slower because it opens the connection and compiles the route. New pages should avoid duplicate auth lookups and keep multi-count queries to one round trip. Re-evaluate the transaction pooler only if a high-concurrency serverless deployment exhausts connection limits.
+
+## D032 — Reuse `User.avatarKey` as the tutor profile photo
+**Decision:** The tutor profile photo is stored in the existing `User.avatarKey` field. M2 adds no schema migration for tutor profiles.
+**Why:** The schema already had every field M2 needs (`bio`, `hourlyRate`, `demoVideoKey`, `meetLink`, `status`, `rejectionReason`, courses, and `avatarKey`). Adding a second photo column would duplicate state and require a migration for no product benefit.
+**Impact:** Both student and tutor avatars use one field. If a tutor later changes role or removes their photo, the same key is updated. A future dedicated profile-photo field would need a migration and backfill.
+
+## D033 — Storage abstraction with local dev disk and hand-signed R2 POST
+**Decision:** Tutor media goes through one storage module with two drivers: local disk under `.uploads` in development, and Cloudflare R2 presigned POST in production. The R2 policy is signed with Node crypto and `fetch`, with no AWS SDK dependency. The server re-validates ownership, key shape, content type, size, and magic bytes after upload.
+**Why:** Local disk keeps development self-contained; R2 is the production target. A presigned POST lets the browser upload large videos directly without routing 50 MB through the Next.js server. Avoiding the AWS SDK keeps the dependency surface small.
+**Impact:** Production refuses `STORAGE_DRIVER=local`; R2 requires all `R2_*` variables, including `R2_PUBLIC_BASE_URL`. Media keys must keep the `tutor-media/<userId>/<photo|video>/<uuid>.<ext>` shape. The R2 driver still needs a live credential smoke test.
+
+## D034 — One readiness rule set and guarded tutor status transitions
+**Decision:** `getTutorApprovalBlockers()` in `src/lib/tutor-rules.ts` is the only readiness check. Submit, the owner page, and admin approval all call it. Status changes use guarded `updateMany` transitions, and only `DRAFT` or `REJECTED` profiles can be edited or submitted.
+**Why:** Duplicated checks drift and let an incomplete profile go live. Guarded updates prevent two reviewers, or a reviewer and a tutor, from racing each other. Pausing edits during review keeps the reviewed content stable.
+**Impact:** Approval re-checks readiness at decision time. Reject requires a written reason. Admin decisions require `PENDING_REVIEW`. New tutor states or fields must update the shared rule set, not add a page-level check.
+

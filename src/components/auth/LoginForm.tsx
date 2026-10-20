@@ -37,7 +37,9 @@ export function LoginForm({
 
     if (!result || result.error) {
       setError(
-        "That email or password didn't match. Try again, or reset your password.",
+        result?.error === "CredentialsSignin"
+          ? "That email or password didn't match. Try again, or reset your password."
+          : "We couldn't reach the database just now. Please try again in a moment.",
       );
       setSubmitting(false);
       return;

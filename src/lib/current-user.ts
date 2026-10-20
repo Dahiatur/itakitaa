@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
@@ -26,32 +27,34 @@ export type CurrentUser = Prisma.UserGetPayload<{
   select: typeof currentUserSelect;
 }>;
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return null;
+export const getCurrentUser = cache(
+  async (): Promise<CurrentUser | null> => {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: currentUserSelect,
-  });
-  if (!user) return null;
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: currentUserSelect,
+    });
+    if (!user) return null;
 
-  if (user.isBanned) return null;
+    if (user.isBanned) return null;
 
-  if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
-    return null;
-  }
+    if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
+      return null;
+    }
 
-  if (
-    user.sessionInvalidBefore &&
-    typeof session.iat === "number" &&
-    session.iat * 1000 < user.sessionInvalidBefore.getTime()
-  ) {
-    return null;
-  }
+    if (
+      user.sessionInvalidBefore &&
+      typeof session.iat === "number" &&
+      session.iat * 1000 < user.sessionInvalidBefore.getTime()
+    ) {
+      return null;
+    }
 
-  return user;
-}
+    return user;
+  },
+);
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

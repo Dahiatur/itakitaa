@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/current-user";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { Logo } from "@/components/ui/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 
 export async function Header() {
-  const user = await getCurrentUser().catch(() => null);
+  // Use the JWT only for display. Protected pages still call getCurrentUser()
+  // for the database ban, suspension, and session-invalidation checks.
+  const session = await getServerSession(authOptions).catch(() => null);
+  const user = session?.user;
 
   return (
     <header className="border-b border-line/80 bg-cream/90 backdrop-blur">
@@ -26,6 +30,14 @@ export async function Header() {
                   className="text-sm font-medium text-muted hover:text-ink"
                 >
                   Admin
+                </Link>
+              ) : null}
+              {user.role === "TUTOR" ? (
+                <Link
+                  href="/tutor/profile"
+                  className="text-sm font-medium text-muted hover:text-ink"
+                >
+                  Profile
                 </Link>
               ) : null}
               <SignOutButton />

@@ -1,0 +1,42 @@
+/**
+ * Course suggestions for the tutor profile form. These are common Bangladeshi
+ * engineering/science course names, offered as autocomplete hints only — the
+ * tutor can type any course they actually teach.
+ */
+export const COURSE_SUGGESTIONS: string[] = [
+  "Electrical Circuits I",
+  "Electrical Circuits II",
+  "Electronic Devices and Circuits",
+  "Digital Logic Design",
+  "Signals and Systems",
+  "Microprocessors and Microcontrollers",
+  "Electromagnetic Fields",
+  "Power System Analysis",
+  "Control Systems",
+  "Communication Engineering",
+  "Electrical Machines",
+  "Engineering Mathematics",
+  "Linear Algebra",
+  "Calculus",
+  "Differential Equations",
+  "Complex Variables",
+  "Statistics and Probability",
+  "Physics",
+  "Chemistry",
+  "Programming in C",
+  "Data Structures",
+  "Algorithms",
+  "Object Oriented Programming",
+  "Database Systems",
+  "Computer Networks",
+  "Operating Systems",
+  "Software Engineering",
+  "Thermodynamics",
+  "Fluid Mechanics",
+  "Engineering Mechanics",
+  "Strength of Materials",
+  "Engineering Drawing",
+  "Economics",
+  "Accounting",
+  "English",
+];

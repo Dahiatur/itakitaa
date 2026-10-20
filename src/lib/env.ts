@@ -41,3 +41,60 @@ export function getAdminEmail(): string | null {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   return email || null;
 }
+
+export type StorageDriverName = "local" | "r2";
+
+export function getStorageDriverName(): StorageDriverName {
+  const value = (process.env.STORAGE_DRIVER || "local").toLowerCase();
+
+  if (value === "r2") return "r2";
+  if (value === "local") {
+    if (isProduction) {
+      throw new Error(
+        "STORAGE_DRIVER=local is not allowed in production. Use r2.",
+      );
+    }
+    return "local";
+  }
+
+  throw new Error(`Unknown STORAGE_DRIVER: ${value}`);
+}
+
+export type R2Config = {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+  publicBaseUrl: string;
+};
+
+export function getR2Config(): R2Config {
+  const config = {
+    accountId: process.env.R2_ACCOUNT_ID?.trim() || "",
+    accessKeyId: process.env.R2_ACCESS_KEY_ID?.trim() || "",
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY?.trim() || "",
+    bucket: process.env.R2_BUCKET?.trim() || "",
+    publicBaseUrl: (process.env.R2_PUBLIC_BASE_URL?.trim() || "").replace(
+      /\/+$/,
+      "",
+    ),
+  };
+
+  const missing = Object.entries({
+    R2_ACCOUNT_ID: config.accountId,
+    R2_ACCESS_KEY_ID: config.accessKeyId,
+    R2_SECRET_ACCESS_KEY: config.secretAccessKey,
+    R2_BUCKET: config.bucket,
+    R2_PUBLIC_BASE_URL: config.publicBaseUrl,
+  })
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  if (missing.length > 0) {
+    throw new Error(
+      `STORAGE_DRIVER=r2 is missing: ${missing.join(", ")}. Add them to .env.`,
+    );
+  }
+
+  return config;
+}

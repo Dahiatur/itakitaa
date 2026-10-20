@@ -95,21 +95,30 @@ export default async function DashboardPage() {
           <h2 className="text-base font-bold">What&apos;s next</h2>
           {user.role === "TUTOR" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
-              Next up: add your bio, courses, hourly rate, photo, and demo
-              video. A human will review your profile before it goes live.
+              Add your bio, courses, hourly rate, photo, and demo video. A human
+              reviews your profile before it goes live.
             </p>
           ) : user.role === "ADMIN" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
-              You&apos;re an admin. The verification, payment, and safety
-              queues are being built milestone by milestone.
+              You&apos;re an admin. The tutor verification queue is live; payment
+              and safety queues are being built milestone by milestone.
             </p>
           ) : (
             <p className="mt-3 text-sm leading-6 text-muted">
               Next up: search for a tutor by course and university, pick a slot,
-              and pay through bKash. We&apos;re onboarding the first SUST EEE
-              tutors now.
+              and pay through bKash. Tutor profiles are being reviewed now.
             </p>
           )}
+          {user.role === "TUTOR" ? (
+            <Link href="/tutor/profile" className="btn-primary mt-4 w-full">
+              Open your tutor profile
+            </Link>
+          ) : null}
+          {user.role === "STUDENT" ? (
+            <Link href="/tutor/profile" className="btn-secondary mt-4 w-full">
+              Want to tutor? Start here
+            </Link>
+          ) : null}
           {user.role === "ADMIN" ? (
             <Link href="/admin" className="btn-primary mt-4 w-full">
               Open admin console
