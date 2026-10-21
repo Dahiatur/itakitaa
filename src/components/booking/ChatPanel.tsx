@@ -1,0 +1,529 @@
+"use client";
+
+import type PusherType from "pusher-js";
+import {
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_POLL_INTERVAL_MS,
+  CHAT_REPORT_MAX_LENGTH,
+  chatReportCategories,
+  chatReportCategoryLabels,
+  type ChatReportCategory,
+} from "@/config/chat";
+import { postJson } from "@/lib/client-api";
+import type { ChatMessageDto } from "@/types/chat";
+
+type MessagesResponse = {
+  messages: ChatMessageDto[];
+  chat: { writable: boolean; closedAt: string | null };
+};
+
+type SendResponse = { message: ChatMessageDto };
+
+type ReportResponse = { reportId: string; message: string };
+
+const messageTime = new Intl.DateTimeFormat("en-BD", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Dhaka",
+});
+
+const closedDate = new Intl.DateTimeFormat("en-BD", {
+  dateStyle: "medium",
+  timeZone: "Asia/Dhaka",
+});
+
+function mergeMessages(
+  current: ChatMessageDto[],
+  incoming: ChatMessageDto[],
+): ChatMessageDto[] {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) {
+    byId.set(message.id, message);
+  }
+
+  return [...byId.values()].sort((a, b) => {
+    const byTime = a.createdAt.localeCompare(b.createdAt);
+    return byTime !== 0 ? byTime : a.id.localeCompare(b.id);
+  });
+}
+
+export function ChatPanel(props: {
+  bookingId: string;
+  channelName: string;
+  currentUserId: string;
+  otherName: string;
+  initialMessages: ChatMessageDto[];
+  initialWritable: boolean;
+  closedAtIso: string | null;
+  pusher: { key: string; cluster: string } | null;
+}) {
+  const [messages, setMessages] = useState(props.initialMessages);
+  const [writable, setWritable] = useState(props.initialWritable);
+  const [content, setContent] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [liveState, setLiveState] = useState<"connecting" | "live" | "polling">(
+    props.pusher ? "connecting" : "polling",
+  );
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] =
+    useState<ChatReportCategory>("HARASSMENT");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSending, setReportSending] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportConfirmation, setReportConfirmation] = useState<string | null>(
+    null,
+  );
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const previousCount = useRef(props.initialMessages.length);
+  const pusherConnected = useRef(false);
+  const pusherKey = props.pusher?.key ?? null;
+  const pusherCluster = props.pusher?.cluster ?? null;
+
+  useEffect(() => {
+    const element = listRef.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, []);
+
+  useEffect(() => {
+    if (messages.length <= previousCount.current) {
+      previousCount.current = messages.length;
+      return;
+    }
+
+    previousCount.current = messages.length;
+    const element = listRef.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [messages.length]);
+
+  useEffect(() => {
+    let disposed = false;
+    let pusherClient: PusherType | null = null;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
+    let reading = false;
+    pusherConnected.current = false;
+
+    async function readMessages() {
+      if (disposed || reading) return;
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
+
+      reading = true;
+      try {
+        const response = await fetch(
+          `/api/bookings/${props.bookingId}/messages`,
+          { cache: "no-store" },
+        );
+        if (disposed || response.status === 410) {
+          if (response.status === 410) setWritable(false);
+          return;
+        }
+        if (!response.ok) return;
+
+        const payload = (await response.json().catch(() => null)) as
+          | { ok: true; data: MessagesResponse }
+          | { ok: false }
+          | null;
+        if (disposed || !payload?.ok) return;
+
+        setMessages((current) =>
+          mergeMessages(current, payload.data.messages),
+        );
+        setWritable(payload.data.chat.writable);
+      } catch {
+        // The next poll or reload will catch up. Messages are already saved.
+      } finally {
+        reading = false;
+      }
+    }
+
+    function schedulePoll() {
+      if (disposed) return;
+      // Poll fast until Pusher actually connects; slow down once live.
+      const delay = pusherConnected.current
+        ? CHAT_POLL_INTERVAL_MS * 4
+        : CHAT_POLL_INTERVAL_MS;
+      pollTimer = setTimeout(async () => {
+        await readMessages();
+        schedulePoll();
+      }, delay);
+    }
+
+    if (pusherKey && pusherCluster) {
+      import("pusher-js")
+        .then(({ default: Pusher }) => {
+          if (disposed) return;
+
+          const client = new Pusher(pusherKey, {
+            cluster: pusherCluster,
+            channelAuthorization: {
+              endpoint: "/api/chat/auth",
+              transport: "ajax",
+            },
+          });
+          pusherClient = client;
+
+          const channel = client.subscribe(props.channelName);
+          channel.bind("new-message", (data: unknown) => {
+            const payload = data as { message?: ChatMessageDto } | null;
+            if (!payload?.message) return;
+            setMessages((current) =>
+              mergeMessages(current, [payload.message as ChatMessageDto]),
+            );
+          });
+
+          client.connection.bind(
+            "state_change",
+            (states: { current: string }) => {
+              if (disposed) return;
+              const connected = states.current === "connected";
+              pusherConnected.current = connected;
+              setLiveState(
+                connected
+                  ? "live"
+                  : states.current === "connecting" ||
+                      states.current === "initialized"
+                    ? "connecting"
+                    : "polling",
+              );
+            },
+          );
+        })
+        .catch(() => {
+          if (!disposed) {
+            pusherConnected.current = false;
+            setLiveState("polling");
+          }
+        });
+    }
+
+    // Pusher gets a slower safety poll. Without it, polling is the transport.
+    schedulePoll();
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void readMessages();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      disposed = true;
+      if (pollTimer) clearTimeout(pollTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      pusherClient?.disconnect();
+    };
+  }, [props.bookingId, props.channelName, pusherKey, pusherCluster]);
+
+  useEffect(() => {
+    if (!reportOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setReportOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [reportOpen]);
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!writable || sending) return;
+
+    const text = content.trim();
+    if (!text) {
+      setError("Write a message first.");
+      return;
+    }
+
+    setSending(true);
+    setError(null);
+
+    const result = await postJson<SendResponse>(
+      `/api/bookings/${props.bookingId}/messages`,
+      { content: text },
+    );
+
+    setSending(false);
+
+    if (!result.ok) {
+      setError(result.error.message);
+      if (
+        result.error.code === "CHAT_READ_ONLY" ||
+        result.error.code === "CHAT_CLOSED"
+      ) {
+        setWritable(false);
+      }
+      return;
+    }
+
+    setMessages((current) => mergeMessages(current, [result.data.message]));
+    setContent("");
+  }
+
+  async function sendReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (reportSending) return;
+
+    setReportSending(true);
+    setReportError(null);
+
+    const result = await postJson<ReportResponse>(
+      `/api/bookings/${props.bookingId}/report`,
+      { category: reportCategory, details: reportDetails },
+    );
+
+    setReportSending(false);
+
+    if (!result.ok) {
+      setReportError(result.error.message);
+      return;
+    }
+
+    setReportOpen(false);
+    setReportDetails("");
+    setReportConfirmation(result.data.message);
+  }
+
+  const otherName = props.otherName || "your tutor";
+  const remaining = CHAT_MESSAGE_MAX_LENGTH - content.length;
+
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
+        <div>
+          <h2 className="text-base font-bold">Chat with {otherName}</h2>
+          <p className="mt-1 text-xs text-muted">
+            Keep it about this session. Messages are saved for safety.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="pill bg-cream text-muted">
+            {liveState === "live"
+              ? "Live"
+              : liveState === "connecting"
+                ? "Connecting"
+                : "Updates every 8s"}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setReportError(null);
+              setReportOpen(true);
+            }}
+            className="text-xs font-semibold text-danger hover:underline"
+          >
+            Report
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={listRef}
+        className="max-h-[26rem] min-h-48 space-y-3 overflow-y-auto bg-cream/40 px-3 py-4 sm:px-4"
+        aria-live="polite"
+      >
+        {messages.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-line bg-paper px-4 py-8 text-center text-sm leading-6 text-muted">
+            No messages yet. Say salam and share what you&apos;d like to cover.
+          </div>
+        ) : (
+          messages.map((message) => {
+            const isOwn = message.sender.id === props.currentUserId;
+            return (
+              <div
+                key={message.id}
+                className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}
+              >
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${
+                    isOwn
+                      ? "rounded-br-md bg-brand text-white"
+                      : "rounded-bl-md border border-line bg-paper text-ink"
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap break-words">
+                    {message.content}
+                  </p>
+                </div>
+                <p className="mt-1 px-1 text-[11px] text-muted">
+                  {isOwn ? "You" : message.sender.name} ·{" "}
+                  {messageTime.format(new Date(message.createdAt))}
+                </p>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="border-t border-line p-3 sm:p-4">
+        {reportConfirmation ? (
+          <div className="success-box mb-3 text-sm">{reportConfirmation}</div>
+        ) : null}
+
+        {!writable ? (
+          <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
+            This chat is read-only because the booking has ended.
+            {props.closedAtIso
+              ? ` You can read it until ${closedDate.format(
+                  new Date(props.closedAtIso),
+                )}, then it closes for privacy.`
+              : ""}
+          </div>
+        ) : (
+          <form onSubmit={sendMessage}>
+            <label htmlFor="chat-message" className="sr-only">
+              Message
+            </label>
+            <textarea
+              id="chat-message"
+              value={content}
+              onChange={(event) => {
+                setContent(event.target.value);
+                if (error) setError(null);
+              }}
+              rows={2}
+              maxLength={CHAT_MESSAGE_MAX_LENGTH}
+              placeholder={`Message ${otherName} about this session…`}
+              className="field min-h-20 resize-y"
+            />
+
+            {error ? (
+              <p className="mt-1.5 text-sm text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span
+                className={`text-xs ${
+                  remaining < 100 ? "text-danger" : "text-muted"
+                }`}
+              >
+                {remaining} characters left
+              </span>
+              <button
+                type="submit"
+                className="btn-primary min-h-10 px-4 py-2 text-sm"
+                disabled={sending || content.trim().length === 0}
+              >
+                {sending ? "Sending…" : "Send"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {reportOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setReportOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-title"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-paper p-5 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="report-title" className="text-lg font-bold">
+                  Report this chat
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-muted">
+                  A human on our team will read the conversation. We won&apos;t
+                  tell the other person who reported.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="min-h-9 rounded-lg px-2 text-lg text-muted hover:text-ink"
+                aria-label="Close report dialog"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={sendReport} className="mt-4 space-y-4">
+              <fieldset>
+                <legend className="text-sm font-semibold">
+                  What happened?
+                </legend>
+                <div className="mt-2 space-y-2">
+                  {chatReportCategories.map((category) => (
+                    <label
+                      key={category}
+                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-sm hover:bg-cream"
+                    >
+                      <input
+                        type="radio"
+                        name="report-category"
+                        value={category}
+                        checked={reportCategory === category}
+                        onChange={() => setReportCategory(category)}
+                        className="mt-1 accent-brand"
+                      />
+                      <span>{chatReportCategoryLabels[category]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div>
+                <label htmlFor="report-details" className="text-sm font-semibold">
+                  Anything else we should know?{" "}
+                  <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <textarea
+                  id="report-details"
+                  value={reportDetails}
+                  onChange={(event) => setReportDetails(event.target.value)}
+                  rows={3}
+                  maxLength={CHAT_REPORT_MAX_LENGTH}
+                  className="field mt-1.5 min-h-20"
+                  placeholder="A sentence is enough."
+                />
+              </div>
+
+              {reportError ? (
+                <p className="text-sm text-danger" role="alert">
+                  {reportError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(false)}
+                  className="btn-secondary min-h-10 px-4 py-2 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary min-h-10 px-4 py-2 text-sm"
+                  disabled={reportSending}
+                >
+                  {reportSending ? "Sending…" : "Send report"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

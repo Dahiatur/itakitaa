@@ -11,6 +11,7 @@ Last updated: 2026-10-21
 - Milestone 3: **done — verified locally and against the connected Supabase dev database**
 - Milestone 4: **done — verified locally and against the connected Supabase dev database**
 - Milestone 5: **done — verified locally and against the connected Supabase dev database**
+- Milestone 6: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -20,7 +21,7 @@ Last updated: 2026-10-21
 - [x] M3 — Search, filters, public tutor profile
 - [x] M4 — Availability, slots, booking, hold expiry
 - [x] M5 — Manual payments, escrow, refunds, payouts
-- [ ] M6 — Chat, keyword flags, harassment report
+- [x] M6 — Chat, keyword flags, harassment report
 - [ ] M7 — Completion, cron jobs, reminders, auto-release
 - [ ] M8 — Reviews, ratings, strikes
 - [ ] M9 — Admin polish: disputes, flags, audit
@@ -29,7 +30,7 @@ Last updated: 2026-10-21
 
 ## Now
 
-M1–M5 are complete. The app now has:
+M1–M6 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -47,22 +48,25 @@ M1–M5 are complete. The app now has:
 - admin queues at `/admin/payments`, `/admin/payments/[id]`, `/admin/refunds`, `/admin/payouts`, and `/admin/bookings/[id]`, with guarded money actions and `AuditLog` rows;
 - refunds paid by real bKash transaction ID update `Payment.refundedAmount` from session refunds only; payouts are paid only from `PENDING` and release the held payment;
 - a secret-protected `/api/cron/tick` that expires unpaid holds and lapsed payment reviews idempotently, with one refund/email per booking;
-- `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing.
+- `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing;
+- persisted participant-only booking chat with a Pusher private channel when configured and an 8-second non-overlapping polling fallback, read-only access after terminal states for seven days, a 20-message/minute limit, and no edit/delete route;
+- advisory keyword flags for BD phone numbers, bKash, and WhatsApp, plus one-tap harassment/inappropriate/academic/spam reports that reach admin queues with booking context and a read-only transcript;
+- a `/tutor/bookings` list and a tutor dashboard sessions card, so tutors can reach the chat without a direct link.
 
-M2–M5 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all four. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions.
+M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M5 is ready to commit. Then start **M6 — chat, keyword flags, and harassment reports**:
+M6 is ready to commit. Then start **M7 — completion, cron jobs, reminders, and auto-release**:
 
-1. Add participant-only booking chat with Pusher and a polling fallback in dev.
-2. Add advisory keyword flags and a report path for harassment; never auto-punish from a flag.
-3. Keep the booking detail as the entry point, and add the tutor bookings list that M4/M5 left link-only.
-4. Do not add reviews, completion/auto-release, or disputes UI yet; those stay in M7–M9.
+1. Add both-party completion confirmation and dispute initiation without weakening the M5 money transitions.
+2. Extend `/api/cron/tick` with completion-pending checks, the 12-hour auto-release, T-24/T-2 reminders, and email retries.
+3. Create exactly one payout per completed booking and keep every task idempotent.
+4. Do not add reviews, strikes/suspensions, or the admin dispute UI yet; those stay in M8–M9.
 
-Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
+Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Add real Pusher credentials and repeat the two-browser chat check with live delivery, not only polling. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
 ## Dated log
 
@@ -355,9 +359,71 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Payment amount and commission are always recomputed server-side; the student's claimed amount is evidence only, never the source of money.
 - Refund `refundedAmount` counts SESSION refunds only. Goodwill never reduces `amountDue` and is paid as cash.
 
+### 2026-10-21 — Milestone 6
+
+**Built**
+
+- Persisted booking chat using the existing `Message`, `FraudFlag`, and `ChatReport` models. No schema migration was needed.
+- Participant-only chat access from `PENDING_PAYMENT` onward. A third user gets a 404 rather than a 403 so booking existence is not leaked.
+- Terminal bookings (`COMPLETED`, `CANCELLED`, `EXPIRED`) become read-only immediately and close to participants seven days after the terminal timestamp. Admins always retain read access.
+- `GET`/`POST /api/bookings/[id]/messages`:
+  - verified-user + participant checks;
+  - Zod validation, 2,000-character cap, trimmed content;
+  - same-origin guard;
+  - 20 messages/minute/user through the in-memory limiter plus a database timestamp count;
+  - message + nested flags written atomically without an interactive transaction, then Pusher triggered best-effort.
+- `POST /api/bookings/[id]/report` with the five categories (`HARASSMENT`, `INAPPROPRIATE`, `ACADEMIC_DISHONESTY`, `SPAM`, `OTHER`), optional note, one open report per reporter per booking, and an admin `REPORT_ALERT` email.
+- `POST /api/chat/auth`: private `private-booking-{bookingId}` channel authorization, participant + read-window checks, and a clean 503 when Pusher is not configured.
+- Pusher helpers:
+  - official `pusher@5.3.4` server SDK and `pusher-js@8.6.0` client;
+  - messages persist before triggering;
+  - trigger failures are logged and never fail the write;
+  - polling remains the transport when Pusher is absent.
+- Chat UI on `/bookings/[id]`:
+  - server-rendered initial transcript, own/other bubbles, Dhaka timestamps, empty state;
+  - live composer, disabled/read-only states, character count, and warm errors;
+  - non-overlapping 8-second polling with a visibility refresh;
+  - private-channel subscription when configured, plus a slower safety poll;
+  - one-tap report dialog with category radios, optional note, and a human confirmation after sending.
+- Advisory keyword detection in `src/lib/flags.ts` for BD mobile numbers (local, `+880`, `880`, spaces/dashes), `bkash` (including `বিকাশ`), and `whatsapp` (including spaced/Bangla forms). It sets `Message.flagged`/`flagReason` and creates one `FraudFlag` per type with `matchedText`.
+- Admin safety queues:
+  - `/admin/flags` with sender, booking, message excerpt, matched text, and transcript link;
+  - `/admin/reports` with category, reporter/reported user, booking context, note, and transcript link;
+  - `/admin/bookings/[id]#chat` transcript with every message in order, matched-text chips, and all reports on the booking;
+  - queues are read-only in M6; resolution actions belong to M9.
+- `/tutor/bookings` and a tutor dashboard sessions card so tutors can reach the chat without a direct link.
+- Deduped `FLAG_ALERT` and `REPORT_ALERT` emails through `sendTrackedEmail`.
+- `vitest.config.ts` now allows 60 seconds per test because the remote Supabase pooler can exceed Vitest's 5-second default.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 150 unit tests passing (12 new): phone formats and false positives, bKash/WhatsApp detection, duplicate suppression, channel name, and the seven-day read-only window.
+- `npm run test:integration` — 35 tests passing against `TEST_DATABASE_URL` (5 new): participant persistence and third-user denial, three flag types with alert context, 21st-message refusal, terminal read-only/closed behavior, report context, and duplicate-report refusal.
+- `npm run build` — succeeds; chat, report, Pusher auth, admin flags/reports, and tutor bookings routes appear in the output.
+- True 390×844 headless Edge/CDP smoke with two separate browser profiles and an admin profile:
+  - student and tutor exchanged three messages with Pusher absent; each arrived through the 8-second polling fallback;
+  - a third user received 404 on read, send, and report;
+  - the reporter saw “Report sent. A human on our team will read this chat and follow up…”;
+  - the flag queue showed phone, bKash, and WhatsApp with `01712-345678` matched;
+  - the report queue showed the category, both people, the note, and the booking code;
+  - the admin transcript showed all three messages in order with matched-text chips and the report context;
+  - every checked page reported `innerWidth: 390`, `scrollWidth: 390`, and no horizontal overflow;
+  - screenshots were reviewed, including the composer and report dialog.
+- Pusher live delivery was not exercised because the local Pusher credentials are empty. Polling, persistence, reload recovery, and the unconfigured auth fallback were verified. Add real credentials and repeat the two-browser check before launch.
+- Temporary users, tutor/profile/course, booking, payment, messages, flags, report, email logs, `.emails/`, screenshots, CDP scripts, Edge profiles, and seed/cleanup helpers were removed after verification.
+
+**Notes**
+
+- Chat is available before payment so student and tutor can coordinate; it is not a payment bypass. Meet links remain hidden until admin confirmation.
+- The 20/minute limit counts a user’s messages across bookings and is enforced in memory and against `Message.createdAt`.
+- Admin transcripts are read-only. No route edits or deletes messages, flags, reports, or email logs.
+- Keyword flags are advisory only. A legitimate bKash refund conversation can trigger one; admins read context before acting.
+
 ## Known bugs
 
-- None known. M1–M5 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M6 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -371,12 +437,11 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Chat, reviews, completion/auto-release, reminders, and disputes UI (M6 onward).
-- A tutor bookings list page; booking detail is still link-only.
+- Completion/auto-release, reminders, reviews, and the disputes UI (M7 onward).
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
 
-- Resend, R2, Pusher accounts (fallbacks let us build; needed for M10).
+- Resend, R2, and Pusher accounts (fallbacks let us build; Pusher live delivery still needs a real two-browser check before launch).
 - Vercel project (needed for M10; cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.

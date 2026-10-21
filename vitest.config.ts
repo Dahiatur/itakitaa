@@ -6,6 +6,8 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     reporters: "default",
+    // Integration tests use the remote Supabase pooler; allow for latency.
+    testTimeout: 60_000,
   },
   resolve: {
     alias: {

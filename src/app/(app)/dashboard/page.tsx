@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { HOLD_MINUTES } from "@/config/booking";
-import { listStudentBookings } from "@/server/services/booking-service";
+import { listStudentBookings, listTutorBookings } from "@/server/services/booking-service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -68,6 +68,8 @@ export default async function DashboardPage() {
 
   const bookings =
     user.role === "STUDENT" ? await listStudentBookings(user.id) : [];
+  const tutorBookings =
+    user.role === "TUTOR" ? await listTutorBookings(user.id, undefined, 5) : [];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -124,7 +126,8 @@ export default async function DashboardPage() {
           ) : user.role === "ADMIN" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
               You&apos;re an admin. Tutor verification, payment confirmation,
-              refunds, and payouts are live; safety queues arrive with M6.
+              refunds, payouts, flagged chats, and safety reports are live;
+              disputes arrive with a later milestone.
             </p>
           ) : (
             <p className="mt-3 text-sm leading-6 text-muted">
@@ -143,6 +146,12 @@ export default async function DashboardPage() {
                 className="btn-secondary mt-2 w-full"
               >
                 Edit weekly availability
+              </Link>
+              <Link
+                href="/tutor/bookings"
+                className="btn-secondary mt-2 w-full"
+              >
+                See your bookings
               </Link>
             </>
           ) : null}
@@ -198,6 +207,51 @@ export default async function DashboardPage() {
                       </span>
                       <span className="block text-xs text-muted">
                         {booking.tutor.user.name} ·{" "}
+                        {bookingDate.format(booking.startAt)} (Dhaka)
+                      </span>
+                    </span>
+                    <span className="pill w-fit bg-cream text-muted">
+                      {bookingStatusLabel[booking.status] ?? booking.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
+      {user.role === "TUTOR" ? (
+        <div className="card mt-4 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold">Your sessions</h2>
+            <Link
+              href="/tutor/bookings"
+              className="text-sm font-semibold text-brand hover:text-brand-dark"
+            >
+              All bookings
+            </Link>
+          </div>
+
+          {tutorBookings.length === 0 ? (
+            <p className="mt-2 text-sm leading-6 text-muted">
+              No bookings yet. When a student holds a time with you, it appears
+              here with their name and your chat.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {tutorBookings.map((booking) => (
+                <li key={booking.id}>
+                  <Link
+                    href={`/bookings/${booking.id}`}
+                    className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">
+                        {booking.courseName}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {booking.student.name} ·{" "}
                         {bookingDate.format(booking.startAt)} (Dhaka)
                       </span>
                     </span>

@@ -53,6 +53,49 @@ export function getSupportWhatsapp(): string | null {
   return number ? number : null;
 }
 
+export type PusherServerConfig = {
+  appId: string;
+  key: string;
+  secret: string;
+  cluster: string;
+};
+
+/**
+ * Pusher is optional. When every value is empty the chat uses polling. A
+ * half-configured deployment throws instead of silently losing realtime.
+ */
+export function getPusherServerConfig(): PusherServerConfig | null {
+  const config = {
+    appId: process.env.PUSHER_APP_ID?.trim() || "",
+    key: process.env.NEXT_PUBLIC_PUSHER_KEY?.trim() || "",
+    secret: process.env.PUSHER_SECRET?.trim() || "",
+    cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER?.trim() || "",
+  };
+
+  if (!config.appId && !config.key && !config.secret && !config.cluster) {
+    return null;
+  }
+
+  const missing = Object.entries(config)
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Pusher is partially configured; missing ${missing.join(", ")}.`,
+    );
+  }
+
+  return config;
+}
+
+/** Public values passed to the browser. Both must exist to enable Pusher. */
+export function getPusherClientConfig(): { key: string; cluster: string } | null {
+  const key = process.env.NEXT_PUBLIC_PUSHER_KEY?.trim() || "";
+  const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER?.trim() || "";
+  return key && cluster ? { key, cluster } : null;
+}
+
 export type PaymentProviderName = "manual" | "bkash";
 
 export function getPaymentProviderName(): PaymentProviderName {

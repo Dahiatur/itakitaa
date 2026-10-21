@@ -3,13 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
+import { ChatPanel } from "@/components/booking/ChatPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
 import { HOLD_MINUTES } from "@/config/booking";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { getCurrentUser } from "@/lib/current-user";
-import { getSupportWhatsapp } from "@/lib/env";
+import { getPusherClientConfig, getSupportWhatsapp } from "@/lib/env";
 import { holdSecondsRemaining, isHoldExpired } from "@/lib/booking";
+import { chatChannelName, getChatAccess } from "@/lib/chat";
 import {
   cancellationRuleLabel,
   computeCancellationAmounts,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/money";
 import { getManualPaymentInstructions } from "@/server/payments/provider";
 import { getBookingForParticipant } from "@/server/services/booking-service";
+import { listChatMessages } from "@/server/services/chat-service";
 
 export const metadata: Metadata = {
   title: "Your booking",
@@ -153,6 +156,19 @@ export default async function BookingDetailPage({
       booking.status,
     ) && Boolean(booking.meetLink);
   const cancelCopy = cancellationCopy(booking.cancellationReason);
+  const chatAccess = getChatAccess(
+    {
+      status: booking.status,
+      endAt: booking.endAt,
+      completedAt: booking.completedAt,
+      cancelledAt: booking.cancelledAt,
+    },
+    now,
+  );
+  const chatMessages = chatAccess.readable
+    ? await listChatMessages(booking.id)
+    : [];
+  const pusherClientConfig = getPusherClientConfig();
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -386,6 +402,21 @@ export default async function BookingDetailPage({
             </p>
           ) : null}
         </section>
+
+        {chatAccess.readable ? (
+          <ChatPanel
+            bookingId={booking.id}
+            channelName={chatChannelName(booking.id)}
+            currentUserId={user.id}
+            otherName={
+              isStudent ? booking.tutor.user.name : booking.student.name
+            }
+            initialMessages={chatMessages}
+            initialWritable={chatAccess.writable}
+            closedAtIso={chatAccess.closedAt?.toISOString() ?? null}
+            pusher={pusherClientConfig}
+          />
+        ) : null}
 
         {holdActive && isStudent ? (
           <section className="card p-5 sm:p-6">

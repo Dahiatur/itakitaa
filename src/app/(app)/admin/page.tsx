@@ -30,7 +30,7 @@ export default async function AdminPage() {
       (SELECT COUNT(*) FROM "Payment" WHERE "status" = 'SUBMITTED') AS "submittedPayments",
       (SELECT COUNT(*) FROM "Refund" WHERE "status" = 'PENDING') AS "pendingRefunds",
       (SELECT COUNT(*) FROM "Payout" WHERE "status" = 'PENDING') AS "pendingPayouts",
-      (SELECT COUNT(*) FROM "ChatReport" WHERE "status" = 'OPEN') AS "openReports",
+      (SELECT COUNT(*) FROM "ChatReport" WHERE "status" IN ('OPEN', 'REVIEWING')) AS "openReports",
       (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
       (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes"
   `;
@@ -65,8 +65,16 @@ export default async function AdminPage() {
       href: "/admin/payouts",
     },
     { label: "Open disputes", value: openDisputes },
-    { label: "Flagged messages", value: openFlags },
-    { label: "Safety reports", value: openReports },
+    {
+      label: "Flagged messages",
+      value: openFlags,
+      href: "/admin/flags",
+    },
+    {
+      label: "Safety reports",
+      value: openReports,
+      href: "/admin/reports",
+    },
   ];
 
   return (
@@ -76,8 +84,8 @@ export default async function AdminPage() {
         Admin console
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Live queue counts. Tutor verification, manual payments, refunds, and
-        payouts are live now.
+        Live queue counts. Tutor verification, manual payments, refunds, safety
+        reports, and flagged chats are live now.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -112,8 +120,8 @@ export default async function AdminPage() {
 
       <div className="card mt-6 p-5 text-sm leading-6 text-muted">
         Manual bKash payments, escrow holds, cancellation refunds, tutor
-        compensation, and payouts are live. Disputes and safety queues are wired
-        to real data as each milestone lands.
+        compensation, payouts, booking chat, keyword flags, and safety reports
+        are live. Moderation actions and disputes arrive in the next milestones.
       </div>
     </div>
   );

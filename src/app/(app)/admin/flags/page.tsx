@@ -1,0 +1,170 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/current-user";
+import {
+  listOpenFlags,
+  listRecentResolvedFlags,
+} from "@/server/services/chat-queries";
+
+export const metadata: Metadata = {
+  title: "Flagged messages",
+  robots: { index: false },
+};
+export const dynamic = "force-dynamic";
+
+const dateTime = new Intl.DateTimeFormat("en-BD", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+const flagLabel: Record<string, string> = {
+  PHONE_NUMBER: "Phone number",
+  BKASH: "bKash",
+  WHATSAPP: "WhatsApp",
+};
+
+const statusStyle: Record<string, string> = {
+  OPEN: "bg-accent-soft text-accent",
+  RESOLVED: "bg-brand-soft text-brand-dark",
+  DISMISSED: "bg-cream text-muted",
+};
+
+export default async function AdminFlagsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?callbackUrl=/admin/flags");
+  if (user.role !== "ADMIN") notFound();
+
+  const [openFlags, recentFlags] = await Promise.all([
+    listOpenFlags(),
+    listRecentResolvedFlags(),
+  ]);
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="pill bg-brand-soft text-brand-dark">Admin</span>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
+            Flagged messages
+          </h1>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Keyword flags are advisory only. Read the message and the full chat
+            before deciding anything.
+          </p>
+        </div>
+        <Link
+          href="/admin"
+          className="btn-secondary min-h-10 px-3 py-2 text-sm"
+        >
+          Back to console
+        </Link>
+      </div>
+
+      <section className="mt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Open flags</h2>
+          <span className="pill bg-cream text-muted">
+            {openFlags.length} flag{openFlags.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        {openFlags.length === 0 ? (
+          <div className="card mt-3 p-6 text-sm leading-6 text-muted">
+            Nothing is flagged right now. New phone-number, bKash, and WhatsApp
+            matches appear here in the order they arrive.
+          </div>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {openFlags.map((flag) => (
+              <li key={flag.id} className="card p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <span className="pill bg-danger-soft text-danger">
+                      {flagLabel[flag.type] ?? flag.type}
+                    </span>
+                    <p className="mt-2 text-sm font-semibold">
+                      {flag.sender.name}{" "}
+                      <span className="font-normal text-muted">
+                        ({flag.sender.role.toLowerCase()}) ·{" "}
+                        {flag.sender.email}
+                      </span>
+                    </p>
+                  </div>
+                  <span className="pill bg-cream text-muted">
+                    {flag.booking?.code ?? "No booking"}
+                  </span>
+                </div>
+
+                {flag.message ? (
+                  <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5">
+                    <p className="max-h-28 overflow-hidden whitespace-pre-wrap break-words text-sm leading-6">
+                      {flag.message.content}
+                    </p>
+                    <p className="mt-2 text-xs text-muted">
+                      Sent {dateTime.format(flag.message.createdAt)} (Dhaka)
+                    </p>
+                  </div>
+                ) : null}
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span>
+                    Matched:{" "}
+                    <code className="break-all rounded bg-danger-soft px-1.5 py-0.5 font-mono text-danger">
+                      {flag.matchedText ?? flag.type.toLowerCase()}
+                    </code>
+                  </span>
+                  <span>Flagged {dateTime.format(flag.createdAt)}</span>
+                </div>
+
+                <div className="mt-3 flex justify-end">
+                  {flag.booking ? (
+                    <Link
+                      href={`/admin/bookings/${flag.booking.id}#chat`}
+                      className="btn-primary min-h-9 px-3 py-1.5 text-sm"
+                    >
+                      Open transcript
+                    </Link>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {recentFlags.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold">Recently reviewed</h2>
+          <ul className="mt-3 space-y-2">
+            {recentFlags.map((flag) => (
+              <li
+                key={flag.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium">
+                    {flag.booking?.code ?? "No booking"} ·{" "}
+                    {flagLabel[flag.type] ?? flag.type}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {flag.sender.name} ·{" "}
+                    {flag.resolvedAt ? dateTime.format(flag.resolvedAt) : "—"}
+                  </p>
+                </div>
+                <span
+                  className={`pill ${
+                    statusStyle[flag.status] ?? "bg-cream text-muted"
+                  }`}
+                >
+                  {flag.status.toLowerCase()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

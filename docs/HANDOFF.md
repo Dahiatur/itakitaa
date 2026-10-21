@@ -4,7 +4,7 @@ Last updated: 2026-10-21
 
 ## Current status
 
-Milestones 1–5 are complete in code and verified locally. The workspace contains a working Next.js app with:
+Milestones 1–6 are complete in code and verified locally. The workspace contains a working Next.js app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -25,6 +25,9 @@ Milestones 1–5 are complete in code and verified locally. The workspace contai
 - unpaid-hold cancellation and an idempotent, secret-protected `/api/cron/tick`;
 - manual bKash payment instructions and evidence submission with a 12-hour review window;
 - admin payment confirm/reject, refund and payout queues, and admin cancel/no-show actions;
+- persisted booking chat for both participants with a Pusher private channel when configured and an 8-second polling fallback;
+- advisory phone/bKash/WhatsApp keyword flags and one-tap safety reports in admin queues with read-only transcripts;
+- a tutor bookings list at `/tutor/bookings` and a tutor dashboard sessions card;
 - 15% commission with floored integer math, held escrow, exact cancellation splits, and Meet-link release only after confirmation;
 - an idempotent cron task for lapsed payment reviews with deduped emails and refunds;
 - `robots.txt`, a dynamic sitemap, and an opt-in `npm run seed:dev`;
@@ -33,41 +36,44 @@ Milestones 1–5 are complete in code and verified locally. The workspace contai
 - unit and database integration tests;
 - GitHub Actions CI.
 
-M2–M5 required **no schema migration**. The tutor photo reuses `User.avatarKey`, M4 uses the existing `AvailabilityWindow`, `Booking`, `Payment`, and `Booking_active_tutor_start_key` index, and M5 uses the existing `Payment`, `Refund`, `Payout`, `Strike`, `AuditLog`, and `EmailLog` models.
+M2–M6 required **no schema migration**. The tutor photo reuses `User.avatarKey`, M4 uses the existing `AvailabilityWindow`, `Booking`, `Payment`, and `Booking_active_tutor_start_key` index, M5 uses the existing `Payment`, `Refund`, `Payout`, `Strike`, `AuditLog`, and `EmailLog` models, and M6 uses the existing `Message`, `FraudFlag`, and `ChatReport` models.
 
 M5 reads `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all in `.env.example`). With an empty platform number the pay page shows an honest unconfigured state and disables submission; local `.env` is still empty, so set it before a real manual-payment smoke or launch.
+
+M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER`. They are empty locally, so chat uses polling; live Pusher delivery still needs a real two-browser check.
 
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
 
-- Built M5: manual bKash instructions and evidence submission, admin confirm/reject, held escrow, 15% commission, student/admin cancellation, both no-show paths, refund and payout queues, Meet-link release after confirmation, and payment-review expiry in the cron route.
-- Added 30 unit tests and 11 integration tests covering commission floors, cancellation boundaries, no-show splits, the money invariant, legal/illegal transitions, duplicate refusal, idempotent confirmation, rejection with/without money, refunds, payouts, review expiry, and deduped emails.
-- Ran lint, typecheck, 138 unit tests, 30 integration tests, `npx next build`, the full manual money flow on the connected dev database, and a true 390px headless Edge/CDP check of the student payment form and all admin M5 pages.
-- Removed the temporary users, tutor/profile/course/availability rows, bookings, payments, refunds, payouts, audit/email logs, `.emails/` output, screenshots, CDP profile/scripts, and helper scripts after verification.
+- Built M6: participant-only booking chat with persisted messages, Pusher private-channel auth/triggering, a non-overlapping 8-second polling fallback, terminal read-only windows, and a 20-message/minute limit.
+- Added advisory BD phone/bKash/WhatsApp keyword flags with matched text, one-tap harassment/inappropriate/academic/spam reports, admin flag and report queues, and an ordered read-only admin transcript with report context.
+- Added `/tutor/bookings` and a tutor dashboard sessions card so tutors can reach chat without a direct link.
+- Added 12 unit tests and 5 integration tests covering detection false positives, participant denial, flags, rate limiting, terminal read-only behavior, reports, and duplicate-report refusal.
+- Ran lint, typecheck, 150 unit tests, 35 integration tests, `npm run build`, a two-browser 390px headless Edge/CDP smoke with an admin profile, and reviewed screenshots of the chat, fixed composer, report dialog, flag queue, report queue, and transcript.
+- Pusher live delivery was not exercised because credentials are empty; polling, persistence/reload, third-user 404s, report confirmation, and admin context were verified.
+- Removed the temporary users, tutor/profile/course, booking, payment, messages, flags, report, email logs, `.emails/`, screenshots, CDP scripts/profiles, and seed/cleanup helpers after verification.
 
 ## Exact next step
 
-### 1. Commit M5
+### 1. Commit M6
 
-M1–M4 are already committed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`). The current working tree contains M5 only, plus the documentation updates. There is **no migration** in M5, so no `prisma migrate deploy` is needed.
+M1–M5 are committed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`). The current working tree contains M6 only, plus the documentation updates. There is **no migration** in M6, so no `prisma migrate deploy` is needed.
 
 Suggested message:
 
 ```text
-feat: add manual payments, cancellations, refunds, and payouts
+feat: add booking chat, keyword flags, and safety reports
 ```
 
-### 2. Start M6
+### 2. Start M7
 
-M6 is **chat, advisory keyword flags, and harassment reports**:
+M7 is **completion, cron jobs, reminders, and auto-release**:
 
-1. Participant-only booking chat with Pusher Channels and a polling fallback in dev.
-2. Keyword flags that surface for admin review only; never auto-punish from a flag.
-3. A report path for harassment, plus the tutor bookings list that M4/M5 left link-only.
-4. Keep the booking detail as the natural entry point and do not break the M5 money states.
-
-Do not add reviews, completion/auto-release, reminders, or the disputes UI yet; those stay in M7–M9.
+1. Add both-party completion confirmation and dispute initiation without weakening the M5 money transitions.
+2. Extend `/api/cron/tick` with completion-pending checks, the 12-hour auto-release, T-24/T-2 reminders, and email retries.
+3. Create exactly one payout per completed booking and keep every task idempotent.
+4. Do not add reviews, strikes/suspensions, or the admin dispute UI yet; those stay in M8–M9.
 
 ### 3. Optional: real R2 smoke
 
@@ -146,11 +152,15 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/app/(public)/tutors/[slug]/page.tsx` — public tutor profile + metadata.
 - `src/app/(app)/tutor/availability/page.tsx` — weekly availability page.
 - `src/app/(app)/book/[slug]/page.tsx` — booking entry page.
-- `src/app/(app)/bookings/[id]/page.tsx` — participant booking detail, payment instructions, confirmed-cancel flow.
+- `src/app/(app)/bookings/[id]/page.tsx` — participant booking detail, payment instructions, confirmed-cancel flow, and booking chat.
 - `src/app/(app)/admin/payments/` — payment queue and review detail.
 - `src/app/(app)/admin/refunds/` and `payouts/` — money-out queues.
-- `src/app/(app)/admin/bookings/[id]/page.tsx` — admin cancel and no-show decisions.
-- `src/app/api/bookings/` — booking create, unpaid cancel, payment evidence, and confirmed-cancel routes.
+- `src/app/(app)/admin/flags/` and `reports/` — advisory flag and safety-report queues.
+- `src/app/(app)/admin/bookings/[id]/page.tsx` — admin cancel/no-show decisions and the read-only chat transcript.
+- `src/app/(app)/tutor/bookings/page.tsx` — tutor booking list.
+- `src/app/api/bookings/` — booking create, unpaid cancel, payment evidence, confirmed-cancel, messages, and report routes.
+- `src/app/api/chat/auth/route.ts` — private Pusher channel authorization.
+- `src/components/booking/ChatPanel.tsx` — transcript, composer, polling/Pusher, and report dialog.
 - `src/app/api/admin/payments/`, `refunds/`, `payouts/`, `bookings/` — guarded M5 admin mutations.
 - `src/app/api/tutor/availability/` — availability collection and item routes.
 - `src/app/api/cron/tick/route.ts` — secret-protected cron entry point.
@@ -158,7 +168,8 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/config/quality.ts` — ranking weights, page size, 200-row cap.
 - `src/config/booking.ts` — Dhaka timezone, session/lead/horizon/hold/window constants, active statuses.
 - `src/config/payments.ts` — commission, payment review, goodwill, cancellation ladder, and rule labels.
-- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules, search helpers, slots, availability, booking rules, money, payment transitions, payment validation.
+- `src/config/chat.ts` — message/report limits, rate limit, polling interval, read-only days, and report category labels.
+- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules, search helpers, slots, availability, booking rules, money, payment transitions, payment validation, chat access, keyword flags, and chat validation.
 - `src/server/services/auth-service.ts` — registration, verification, reset.
 - `src/server/services/tutor-service.ts` — tutor save/submit/list/approve/reject, slug choice, audit rows, emails.
 - `src/server/services/search-service.ts` — eligible-tutor queries, ranking, pagination, public profile reads.
@@ -166,6 +177,9 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/server/services/booking-service.ts` — slot queries, booking transaction, hold expiry, unpaid cancel, participant reads.
 - `src/server/services/payment-service.ts` — submit/confirm/reject, cancellations, no-shows, refund/payout payment, review expiry.
 - `src/server/services/payment-queries.ts` — admin payment/refund/payout reads.
+- `src/server/services/chat-service.ts` — participant chat access, message writes, flags, reports, and admin transcript reads.
+- `src/server/services/chat-queries.ts` — admin flag and report queue reads.
+- `src/lib/realtime/pusher-server.ts` — private channel auth and best-effort message triggers.
 - `src/server/payments/provider.ts` — manual provider interface; bKash merchant provider is intentionally not implemented.
 - `src/server/storage/` — local and R2 storage drivers, magic-byte checks, public media URLs.
 - `tests/unit/` and `tests/integration/` — tests.
@@ -233,10 +247,20 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - An empty `PLATFORM_BKASH_NUMBER` must keep the honest “not configured” state and disable submission. Never invent a number or show a fake transfer instruction.
 - `expirePaymentReviews()` is guarded and uses `EmailLog.dedupeKey`; keep it idempotent and run the cron twice after changes.
 - Unpaid cancel is only valid while the hold is live. A lapsed hold returns `HOLD_EXPIRED`, and a non-participant gets `BOOKING_NOT_FOUND`.
-- M5 is manual and human-reviewed. Do not add a bKash merchant API, completion/auto-release, reminders, chat, reviews, or disputes UI here; those are M6–M11.
+- M5 is manual and human-reviewed. Do not add a bKash merchant API here; that is M11.
+- M6 chat is available from `PENDING_PAYMENT` so the pair can coordinate before paying. It is not a payment bypass: the Meet link stays hidden until admin confirmation.
+- Chat status checks run before every read/write. Participants get read-only access in terminal states and lose access seven days after `terminalAt`; admins always keep transcript access. A non-participant gets 404, not 403.
+- Messages and their `FraudFlag` rows are written in one nested create, not an interactive transaction. The remote pooler intermittently timed out starting interactive transactions; keep the nested create unless the write genuinely needs multiple round-trips.
+- Message content is trimmed and capped at 2,000 characters. The 20/minute limit runs in memory and against `Message.createdAt`; do not rely on only one of them.
+- Chat polling must stay non-overlapping. The panel schedules the next 8-second read only after the previous one finishes, and polls four times slower when Pusher is configured. Do not switch back to `setInterval`.
+- Pusher is best-effort: persist the message first, then trigger. A Pusher failure is logged and polling recovers; it must never fail the write.
+- Safety reports allow at most one open report per reporter per booking. Duplicate taps should return the warm “already with the team” response, not create another row.
+- Keyword flags are advisory and can be triggered by a legitimate bKash refund conversation. Admin queues are read-only in M6; resolution actions belong to M9.
+- Never add an edit/delete route for messages, flags, reports, payments, reviews, or audit logs. Use status fields for any future lifecycle.
+- The remote Supabase pooler can exceed Vitest's 5-second default, so `vitest.config.ts` sets `testTimeout: 60_000`. Keep it for integration runs.
 - After a large change, restart `npm run dev` instead of trusting a long-lived hot-reload session. A stale M4 dev server returned 500 for `/login` and `/tutors/[slug]` until restarted.
 - `npm run seed:dev` is local-only and labelled. Never run it against production or remove its production guard.
-- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M4) instead of iframe or `window.open` sizing.
+- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M6) instead of iframe or `window.open` sizing.
 
 ## Security debt
 
@@ -249,12 +273,13 @@ The local repository is initialized. `main` contains:
 - `1bb8d51` — initial commit;
 - `f06f52d` — M2 tutor profiles, media upload, and admin approval;
 - `54c195f` — M3 search, filters, and public profiles;
-- `20cac40` — M4 availability, Dhaka slots, and booking holds.
+- `20cac40` — M4 availability, Dhaka slots, and booking holds;
+- `acdc7e3` — M5 manual payments, escrow, cancellations, refunds, and payouts.
 
-The working tree currently contains all of M5 (manual payments, escrow, cancellations, refunds, payouts, review expiry) plus the documentation updates. Suggested message:
+The working tree currently contains all of M6 (booking chat, Pusher/polling, keyword flags, safety reports, admin queues, tutor bookings) plus the documentation updates. Suggested message:
 
 ```text
-feat: add manual payments, cancellations, refunds, and payouts
+feat: add booking chat, keyword flags, and safety reports
 ```
 
-No database migration is included in M5, so no `prisma migrate deploy` is needed for this milestone. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.
+No database migration is included in M6, so no `prisma migrate deploy` is needed for this milestone. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.

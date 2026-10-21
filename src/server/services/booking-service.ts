@@ -55,6 +55,7 @@ export const bookingViewSelect = {
   holdExpiresAt: true,
   paymentReviewExpiresAt: true,
   meetLink: true,
+  completedAt: true,
   cancelledAt: true,
   cancellationReason: true,
   courseName: true,
@@ -102,6 +103,22 @@ export const bookingListSelect = {
 
 export type BookingListRow = Prisma.BookingGetPayload<{
   select: typeof bookingListSelect;
+}>;
+
+export const tutorBookingListSelect = {
+  id: true,
+  code: true,
+  status: true,
+  startAt: true,
+  endAt: true,
+  courseName: true,
+  sessionFee: true,
+  holdExpiresAt: true,
+  student: { select: { name: true } },
+} satisfies Prisma.BookingSelect;
+
+export type TutorBookingListRow = Prisma.BookingGetPayload<{
+  select: typeof tutorBookingListSelect;
 }>;
 
 function horizonEnd(now: Date): Date {
@@ -540,6 +557,19 @@ export async function listStudentBookings(
     where: { studentId },
     select: bookingListSelect,
     orderBy: [{ createdAt: "desc" }],
+    take,
+  });
+}
+
+export async function listTutorBookings(
+  tutorUserId: string,
+  client: DbClient = prisma,
+  take = 50,
+): Promise<TutorBookingListRow[]> {
+  return client.booking.findMany({
+    where: { tutor: { userId: tutorUserId } },
+    select: tutorBookingListSelect,
+    orderBy: [{ startAt: "desc" }],
     take,
   });
 }

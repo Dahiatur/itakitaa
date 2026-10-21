@@ -324,3 +324,53 @@ export function tutorRejectedEmail(input: {
     text: `Hi ${input.name},\n\nWe reviewed your itakitaa profile and can't approve it just yet.\n\nWhat we noticed:\n${input.reason}\n\nUpdate your profile and submit again: ${input.url}\n\nQuestions? Reply to this email.\n`,
   };
 }
+
+export function reportAlertAdminEmail(input: {
+  bookingCode: string;
+  categoryLabel: string;
+  reporterName: string;
+  reportedName: string;
+  details: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const code = escapeHtml(input.bookingCode);
+  const category = escapeHtml(input.categoryLabel);
+  const reporter = escapeHtml(input.reporterName);
+  const reported = escapeHtml(input.reportedName);
+  const details = input.details ? escapeHtml(input.details) : "";
+
+  return {
+    subject: `Safety report: ${input.bookingCode} (${input.categoryLabel})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">A booking chat was reported</h1>
+      <p style="margin:0 0 8px;line-height:1.6;"><strong>${reporter}</strong> reported <strong>${reported}</strong> on booking <strong>${code}</strong>.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Category: ${category}</p>
+      ${details ? `<p style="margin:0 0 8px;padding:12px 14px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${details}</p>` : ""}
+      <p style="margin:0 0 8px;line-height:1.6;">Read the full chat transcript before deciding anything. Reports are not automatic punishment.</p>
+      ${button(input.url, "Open the report queue")}
+    `),
+    text: `Safety report\n\n${input.reporterName} reported ${input.reportedName} on booking ${input.bookingCode}.\nCategory: ${input.categoryLabel}\n${input.details ? `\nNote: ${input.details}\n` : ""}\nRead the transcript before deciding anything: ${input.url}\n`,
+  };
+}
+
+export function flagAlertAdminEmail(input: {
+  bookingCode: string;
+  senderName: string;
+  flagSummary: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const code = escapeHtml(input.bookingCode);
+  const sender = escapeHtml(input.senderName);
+  const summary = escapeHtml(input.flagSummary);
+
+  return {
+    subject: `Chat flag: ${input.bookingCode} (${input.flagSummary})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">A message matched a safety keyword</h1>
+      <p style="margin:0 0 8px;line-height:1.6;"><strong>${sender}</strong> sent a message on booking <strong>${code}</strong> that matched: ${summary}.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">This is advisory only. Read the message in context; a student may be mentioning bKash for a legitimate refund question.</p>
+      ${button(input.url, "Open flagged messages")}
+    `),
+    text: `Chat flag\n\n${input.senderName} sent a message on booking ${input.bookingCode} that matched: ${input.flagSummary}.\n\nThis is advisory only. Read the message in context: ${input.url}\n`,
+  };
+}
