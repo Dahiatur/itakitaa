@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-10-20
+Last updated: 2026-10-21
 
 ## Status
 
@@ -10,6 +10,7 @@ Last updated: 2026-10-20
 - Milestone 2: **done — verified locally and against the connected Supabase dev database**
 - Milestone 3: **done — verified locally and against the connected Supabase dev database**
 - Milestone 4: **done — verified locally and against the connected Supabase dev database**
+- Milestone 5: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -18,7 +19,7 @@ Last updated: 2026-10-20
 - [x] M2 — Tutor profile, courses, media upload, admin approval
 - [x] M3 — Search, filters, public tutor profile
 - [x] M4 — Availability, slots, booking, hold expiry
-- [ ] M5 — Manual payments, escrow, refunds, payouts
+- [x] M5 — Manual payments, escrow, refunds, payouts
 - [ ] M6 — Chat, keyword flags, harassment report
 - [ ] M7 — Completion, cron jobs, reminders, auto-release
 - [ ] M8 — Reviews, ratings, strikes
@@ -28,7 +29,7 @@ Last updated: 2026-10-20
 
 ## Now
 
-M1–M4 are complete. The app now has:
+M1–M5 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -40,24 +41,28 @@ M1–M4 are complete. The app now has:
 - weekly availability editing at `/tutor/availability` for approved tutors, with 30-minute increments, 60-minute minimum windows, overlap rejection, and ownership/role guards;
 - pure Dhaka-time slot generation (60-minute sessions on the hour, 2-hour lead, 30-day horizon, booked slots excluded, expired holds released immediately);
 - student booking at `/book/[slug]` with a 15-minute hold, server-computed fees, snapshot rate/fee, and the warm `P2002` “slot was just taken” message;
-- a participant-only booking detail page with a live countdown, honest payment placeholder, and cancel-unpaid;
-- a secret-protected `/api/cron/tick` that expires unpaid holds idempotently;
+- a participant-only booking detail page with a live hold countdown, manual bKash instructions, payment-evidence submission, and a 12-hour review window;
+- manual payment verification: confirm (exact amount recomputed server-side, 15% commission floored, Meet link snapshotted, both parties emailed), or reject with a reason (no money → failed; money received → full session refund);
+- student cancellation of a confirmed session with the exact split shown before confirming, plus admin cancel and no-show decisions; every path creates the `Refund`/`Payout` rows transactionally;
+- admin queues at `/admin/payments`, `/admin/payments/[id]`, `/admin/refunds`, `/admin/payouts`, and `/admin/bookings/[id]`, with guarded money actions and `AuditLog` rows;
+- refunds paid by real bKash transaction ID update `Payment.refundedAmount` from session refunds only; payouts are paid only from `PENDING` and release the held payment;
+- a secret-protected `/api/cron/tick` that expires unpaid holds and lapsed payment reviews idempotently, with one refund/email per booking;
 - `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing.
 
-M2, M3, and M4 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all three. M4 did not add any environment variables.
+M2–M5 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all four. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M4 is ready to commit. Then start **M5 — manual payments, escrow, refunds, and payouts**:
+M5 is ready to commit. Then start **M6 — chat, keyword flags, and harassment reports**:
 
-1. Build the student payment-submission form (bKash/Nagad sender number, trx ID, note) against the provisional `Payment` row M4 creates.
-2. Add admin verification of submitted payments with guarded transitions and `AuditLog` rows.
-3. Compute the platform commission and tutor payout on confirmation, and issue join details only after confirmation.
-4. Add payment review expiry and the refund/cancellation rules from `docs/PAYMENTS_SPEC.md`.
+1. Add participant-only booking chat with Pusher and a polling fallback in dev.
+2. Add advisory keyword flags and a report path for harassment; never auto-punish from a flag.
+3. Keep the booking detail as the entry point, and add the tutor bookings list that M4/M5 left link-only.
+4. Do not add reviews, completion/auto-release, or disputes UI yet; those stay in M7–M9.
 
-Optional before launch: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
+Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
 ## Dated log
 
@@ -296,9 +301,63 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 - Payment submission is deliberately not built. The detail page says payment instructions are not open and nothing has been charged.
 - `vercel.json` was not added because there is no Vercel project yet. The cron schedule and setup are documented in `docs/HANDOFF.md`.
 
+### 2026-10-21 — Milestone 5
+
+**Built**
+
+- One money-policy source, `src/config/payments.ts`: 15% commission, 12-hour payment review, ৳20 tutor-no-show goodwill, and the student cancellation ladder (100% at ≥24h, 90% at ≥4h, 70% at ≥1h, 50% under 1h). Percentages are floored and applied to integer taka.
+- Pure helpers in `src/lib/money.ts` for commission, payout, cancellation splits, refunds, and the invariant `sessionRefund + tutorCompensation + platformRetained = amountDue` (goodwill excluded).
+- Explicit payment/cancellation transition matrices in `src/lib/payment-transitions.ts`, plus Zod schemas in `src/lib/validation/payment.ts`.
+- A `PaymentProvider` interface and a manual provider in `src/server/payments/provider.ts`. `PAYMENT_PROVIDER=bkash` fails with a clear “not available yet” error; there are no network calls in M5.
+- Student flow on `/bookings/[id]`:
+  - bKash instructions with the booking code as reference, the platform number, and an honest unconfigured state that disables submission when `PLATFORM_BKASH_NUMBER` is empty;
+  - a live 15-minute hold countdown and a form for sender phone, trx ID, claimed integer amount, and optional note;
+  - same-origin + per-user rate limit + Zod validation, with server-side normalization of phone and trx ID;
+  - guarded `PENDING_PAYMENT → PAYMENT_SUBMITTED` and `PENDING → SUBMITTED`, a 12-hour `paymentReviewExpiresAt`, duplicate/lapsed-hold refusal, and an admin alert email.
+- Admin payment verification at `/admin/payments` and `/admin/payments/[id]`:
+  - confirm recomputes the exact amount, commission, and tutor payout; snapshots `Booking.meetLink`; sets `HELD` + `CONFIRMED`; writes an audit row; emails both parties. A second sequential confirm is idempotent and sends no duplicate email.
+  - reject requires a reason. No money received → booking `EXPIRED`, payment `FAILED`. Money received → booking `EXPIRED`, payment `REFUND_PENDING`, a full SESSION `Refund`, and a `PAYMENT_REJECTED` audit row.
+- Confirmed-booking cancellation:
+  - the student sees the exact refund/comp/tutor/platform split before confirming;
+  - a guarded transaction sets `CANCELLED` with the right `CancellationReason`, creates PENDING `Refund` and `Payout` rows as needed, and updates the payment to `REFUND_PENDING`;
+  - admin cancel and both no-show paths use the same money engine.
+- Refund and payout queues at `/admin/refunds` and `/admin/payouts`:
+  - a paid refund records the real bKash transaction ID and updates `Payment.refundedAmount` from SESSION refunds only, then sets `REFUNDED` or `PARTIALLY_REFUNDED` without ever exceeding `amountDue`;
+  - a paid payout is only allowed from `PENDING`, marks `PAID`, and releases the payment unless session refunds exist;
+  - double-pay and cross-state actions are rejected cleanly; every action writes an audit row.
+- Admin booking detail at `/admin/bookings/[id]` with cancellation, tutor-cancel, student-no-show, and tutor-no-show actions. A tutor no-show grants 100% refund + ৳20 platform-funded goodwill, no payout, and a `NO_SHOW` strike; a student no-show grants 0% refund, 50% tutor compensation, and a strike.
+- `/api/cron/tick` now also expires lapsed payment reviews: guarded, idempotent, and deduped through `EmailLog.dedupeKey` so one booking gets exactly one refund and one email.
+- Meet links remain hidden until confirmation. After confirmation, participants see the snapshotted `Booking.meetLink`, not a live tutor-profile link.
+- No schema migration was needed. Email logging uses an injected Prisma client in integration tests so they do not write to the dev database.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 138 unit tests passing (30 new): commission floors, cancellation boundaries at 24h/4h/1h, no-show splits, the money invariant, legal/illegal transitions, and payment/admin validation.
+- `npm run test:integration` — 30 tests passing against `TEST_DATABASE_URL` (11 new): submit evidence, duplicate refusal, confirm idempotency, reject with/without money, student cancel with exact splits, refund paid and capped, payout paid/released, both no-show paths, review expiry, and duplicate-email prevention.
+- `npx next build` — succeeds; all M5 student, admin, and cron routes appear in the output. (`npm run build` can still hit the documented Windows Prisma `EPERM` while a dev server holds the engine DLL; there were no schema changes.)
+- Manual E2E against the connected dev database:
+  - held a future slot, saw the 15-minute countdown and honest instructions, submitted normalized evidence (`bkh e2e 8821` → `BKHE2E8821`), and saw `payment submitted`;
+  - admin confirmed; booking became `CONFIRMED`, payment `HELD`, commission ৳30, payout ৳170, Meet link snapshotted; both parties appeared in the email log;
+  - student cancelled with an exact ৳200 refund shown before confirming; booking `CANCELLED`, payment `REFUND_PENDING`, one SESSION refund row;
+  - admin marked the refund paid; payment became `REFUNDED` with `refundedAmount = 200`;
+  - a second booking was confirmed and a student no-show produced a ৳100 PENDING payout; paying it set the payout `PAID` and the payment `RELEASED`;
+  - a third booking submitted the wrong claimed amount; admin rejected with “money received” checked; booking `EXPIRED`, payment `REFUND_PENDING`, full SESSION refund, and the rejection email was written to `.emails/`.
+- True 390×844 viewport via headless Edge + CDP: the student payment form, admin payment detail, refund queue, payout queue, and admin booking detail all reported `innerWidth: 390`, `scrollWidth: 390`, and no horizontal overflow; screenshots were reviewed.
+- Temporary users, tutor/profile/course/availability rows, five bookings, five payments, refunds, payouts, audit/email logs, `.emails/` output, CDP screenshots/scripts/profile, and helper scripts were removed after verification. The database was left with zero fixture bookings, payments, refunds, and payouts.
+
+**Notes**
+
+- M5 is manual and human-reviewed. There is no bKash merchant API integration, no completion/auto-release, no reminders, no chat, no reviews, and no disputes UI; those belong to M6–M11.
+- A confirmed session does not create a `Payout` row by itself. Payouts are created by cancellation/no-show paths and by completion/auto-release in M7. The tutor's `tutorPayout` is snapshotted on the payment at confirmation.
+- Cancellation boundaries use the higher tier at exactly 24h/4h/1h and the lower tier just inside.
+- Payment amount and commission are always recomputed server-side; the student's claimed amount is evidence only, never the source of money.
+- Refund `refundedAmount` counts SESSION refunds only. Goodwill never reduces `amountDue` and is paid as cash.
+
 ## Known bugs
 
-- None known. M1–M4 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M5 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -312,12 +371,12 @@ Optional before launch: run one real R2 upload smoke once `R2_*` credentials exi
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Payments, chat, and reviews (M5 onward).
-- A tutor bookings list page; M4 booking detail is link-only until M5 notifications.
+- Chat, reviews, completion/auto-release, reminders, and disputes UI (M6 onward).
+- A tutor bookings list page; booking detail is still link-only.
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
 
 - Resend, R2, Pusher accounts (fallbacks let us build; needed for M10).
 - Vercel project (needed for M10; cron plan depends on Hobby vs Pro).
-- Platform bKash number and support contact details (needed for M5/M10).
+- Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.

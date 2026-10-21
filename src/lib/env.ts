@@ -42,6 +42,26 @@ export function getAdminEmail(): string | null {
   return email || null;
 }
 
+/** Platform bKash number for manual payments. Empty means "not configured". */
+export function getPlatformBkashNumber(): string | null {
+  const number = process.env.PLATFORM_BKASH_NUMBER?.trim();
+  return number ? number : null;
+}
+
+export function getSupportWhatsapp(): string | null {
+  const number = process.env.SUPPORT_WHATSAPP?.trim();
+  return number ? number : null;
+}
+
+export type PaymentProviderName = "manual" | "bkash";
+
+export function getPaymentProviderName(): PaymentProviderName {
+  const value = (process.env.PAYMENT_PROVIDER || "manual").toLowerCase();
+  if (value === "manual") return "manual";
+  if (value === "bkash") return "bkash";
+  throw new Error(`Unknown PAYMENT_PROVIDER: ${value}`);
+}
+
 export type StorageDriverName = "local" | "r2";
 
 export function getStorageDriverName(): StorageDriverName {

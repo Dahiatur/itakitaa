@@ -84,6 +84,226 @@ export function tutorApprovedEmail(input: {
   };
 }
 
+export function paymentSubmittedAdminEmail(input: {
+  studentName: string;
+  tutorName: string;
+  bookingCode: string;
+  amount: number;
+  trxId: string;
+  senderPhone: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const studentName = escapeHtml(input.studentName);
+  const tutorName = escapeHtml(input.tutorName);
+  const code = escapeHtml(input.bookingCode);
+  const trxId = escapeHtml(input.trxId);
+  const senderPhone = escapeHtml(input.senderPhone);
+
+  return {
+    subject: `Payment submitted: ${input.bookingCode} (৳${input.amount})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Payment waiting for review</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">${studentName} submitted payment details for a session with ${tutorName}.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Booking <strong>${code}</strong> · ৳${input.amount}<br />
+      Sender: ${senderPhone}<br />Trx ID: ${trxId}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Match the sender, transaction ID, and exact amount against bKash before confirming. The slot is reserved for 12 hours.</p>
+      ${button(input.url, "Review this payment")}
+    `),
+    text: `Payment waiting for review\n\n${input.studentName} submitted payment details for a session with ${input.tutorName}.\n\nBooking: ${input.bookingCode}\nAmount: ৳${input.amount}\nSender: ${input.senderPhone}\nTrx ID: ${input.trxId}\n\nReview: ${input.url}\n\nThe slot is reserved for 12 hours.\n`,
+  };
+}
+
+export function paymentReviewExpiredAdminEmail(input: {
+  bookingCode: string;
+  studentName: string;
+  tutorName: string;
+  amount: number;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const studentName = escapeHtml(input.studentName);
+  const tutorName = escapeHtml(input.tutorName);
+  const code = escapeHtml(input.bookingCode);
+
+  return {
+    subject: `Urgent: payment review expired for ${input.bookingCode}`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Payment review expired</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">The 12-hour review window closed before booking <strong>${code}</strong> was checked.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">${studentName} · ${tutorName} · ৳${input.amount}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">The booking is now expired, the slot is free, and a full refund task has been created. Please send the refund today and check why the queue wasn't reached in time.</p>
+      ${button(input.url, "Open the refund queue")}
+    `),
+    text: `Payment review expired\n\nBooking ${input.bookingCode} was not checked within 12 hours.\n${input.studentName} · ${input.tutorName} · ৳${input.amount}\n\nThe booking is expired, the slot is free, and a full refund task exists. Send the refund today.\n\n${input.url}\n`,
+  };
+}
+
+export function paymentConfirmedStudentEmail(input: {
+  name: string;
+  tutorName: string;
+  courseName: string;
+  startAtLabel: string;
+  amount: number;
+  meetLink: string | null;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const tutorName = escapeHtml(input.tutorName);
+  const courseName = escapeHtml(input.courseName);
+  const startAtLabel = escapeHtml(input.startAtLabel);
+  const meet = input.meetLink
+    ? `<p style="margin:0 0 8px;line-height:1.6;">Join here: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your tutor's meeting link isn't on file yet. Open the booking page or reply to this email and we'll help.</p>`;
+
+  return {
+    subject: "Your itakitaa session is confirmed",
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">You're confirmed, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">We checked your payment of ৳${input.amount}. Your session with ${tutorName} for ${courseName} is booked for ${startAtLabel} (Dhaka time).</p>
+      ${meet}
+      ${button(input.url, "Open your booking")}
+      <p style="margin:0;line-height:1.6;">Please join a minute early. If something changes, cancel from the booking page so the time can go to someone else.</p>
+    `),
+    text: `You're confirmed.\n\nWe checked your payment of ৳${input.amount}. Your session with ${input.tutorName} for ${input.courseName} is booked for ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your tutor's meeting link isn't on file yet.\n\n"}Open your booking: ${input.url}\n`,
+  };
+}
+
+export function paymentConfirmedTutorEmail(input: {
+  name: string;
+  studentName: string;
+  courseName: string;
+  startAtLabel: string;
+  amount: number;
+  tutorPayout: number;
+  meetLink: string | null;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const studentName = escapeHtml(input.studentName);
+  const courseName = escapeHtml(input.courseName);
+  const startAtLabel = escapeHtml(input.startAtLabel);
+  const meet = input.meetLink
+    ? `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your profile has no meeting link yet. Add one so the student can join.</p>`;
+
+  return {
+    subject: `New confirmed session: ${input.courseName}`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">You have a confirmed session, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">${studentName} booked ${courseName} for ${startAtLabel} (Dhaka time). Payment is confirmed and held safely by itakitaa.</p>
+      ${meet}
+      <p style="margin:0 0 8px;line-height:1.6;">Your payout after the session is ৳${input.tutorPayout} (the student paid ৳${input.amount}; platform commission is ৳${input.amount - input.tutorPayout}). Payouts are sent after completion.</p>
+      ${button(input.url, "Open the booking")}
+    `),
+    text: `You have a confirmed session.\n\n${input.studentName} booked ${input.courseName} for ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Meeting link: ${input.meetLink}\n\n` : "Your profile has no meeting link yet.\n\n"}Payout after the session: ৳${input.tutorPayout} (student paid ৳${input.amount}).\n\nOpen the booking: ${input.url}\n`,
+  };
+}
+
+export function paymentRejectedEmail(input: {
+  name: string;
+  bookingCode: string;
+  reason: string;
+  refundAmount: number;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const code = escapeHtml(input.bookingCode);
+  const reason = escapeHtml(input.reason);
+  const refundLine =
+    input.refundAmount > 0
+      ? `<p style="margin:0 0 8px;line-height:1.6;">We'll send ৳${input.refundAmount} back to your bKash number. No action is needed from you.</p>`
+      : `<p style="margin:0 0 8px;line-height:1.6;">No money was charged, so there is nothing to refund.</p>`;
+
+  return {
+    subject: `A note about your itakitaa payment (${input.bookingCode})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, we couldn't confirm that payment.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> wasn't confirmed. Here's what our team found:</p>
+      <p style="margin:0 0 12px;padding:14px 16px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${reason}</p>
+      ${refundLine}
+      <p style="margin:0 0 8px;line-height:1.6;">The time has been released. You can book again whenever you're ready.</p>
+      ${button(input.url, "Find another time")}
+    `),
+    text: `Hi ${input.name},\n\nWe couldn't confirm payment for booking ${input.bookingCode}.\n\nReason: ${input.reason}\n\n${input.refundAmount > 0 ? `We'll send ৳${input.refundAmount} back to your bKash number.\n\n` : "No money was charged.\n\n"}The time has been released. Book again: ${input.url}\n`,
+  };
+}
+
+export function bookingCancelledEmail(input: {
+  name: string;
+  bookingCode: string;
+  reason: string;
+  refundAmount: number;
+  goodwill: number;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const code = escapeHtml(input.bookingCode);
+  const reason = escapeHtml(input.reason);
+  const total = input.refundAmount + input.goodwill;
+  const goodwillLine =
+    input.goodwill > 0
+      ? `<p style="margin:0 0 8px;line-height:1.6;">That includes ৳${input.goodwill} goodwill from itakitaa for the disruption.</p>`
+      : "";
+
+  return {
+    subject: `Booking cancelled (${input.bookingCode})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, this booking is cancelled.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> was cancelled. ${reason}.</p>
+      ${
+        total > 0
+          ? `<p style="margin:0 0 8px;line-height:1.6;">A refund of ৳${total} is being arranged to your bKash number.</p>${goodwillLine}`
+          : `<p style="margin:0 0 8px;line-height:1.6;">No refund is due under the cancellation policy for this booking.</p>`
+      }
+      ${button(input.url, "Open the booking")}
+      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and a human will help.</p>
+    `),
+    text: `Hi ${input.name},\n\nBooking ${input.bookingCode} was cancelled. ${input.reason}.\n\n${total > 0 ? `A refund of ৳${total} is being arranged to your bKash number.${input.goodwill > 0 ? ` That includes ৳${input.goodwill} goodwill.` : ""}\n\n` : "No refund is due under the cancellation policy.\n\n"}Open the booking: ${input.url}\n`,
+  };
+}
+
+export function refundIssuedEmail(input: {
+  name: string;
+  bookingCode: string;
+  amount: number;
+  kind: "SESSION" | "GOODWILL";
+  trxId: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const kindLabel =
+    input.kind === "GOODWILL" ? "goodwill refund" : "refund";
+
+  return {
+    subject: `Your ৳${input.amount} itakitaa ${kindLabel} is on its way`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Refund sent, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">We've sent ৳${input.amount} to your bKash number for booking <strong>${escapeHtml(input.bookingCode)}</strong>.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Transaction ID: <strong>${escapeHtml(input.trxId)}</strong></p>
+      <p style="margin:0;line-height:1.6;">bKash usually delivers within a few minutes. If it hasn't arrived by tomorrow, reply to this email and we'll chase it with you.</p>
+    `),
+    text: `Refund sent.\n\nWe've sent ৳${input.amount} to your bKash number for booking ${input.bookingCode}.\nTransaction ID: ${input.trxId}\n\nbKash usually delivers within a few minutes. If it hasn't arrived by tomorrow, reply to this email.\n`,
+  };
+}
+
+export function payoutSentEmail(input: {
+  name: string;
+  bookingCode: string;
+  amount: number;
+  trxId: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+
+  return {
+    subject: `Your ৳${input.amount} itakitaa payout is on its way`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Payout sent, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">We've sent ৳${input.amount} to your bKash number for booking <strong>${escapeHtml(input.bookingCode)}</strong>.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Transaction ID: <strong>${escapeHtml(input.trxId)}</strong></p>
+      <p style="margin:0;line-height:1.6;">Thank you for the care you put into teaching. If anything looks wrong, reply to this email.</p>
+    `),
+    text: `Payout sent.\n\nWe've sent ৳${input.amount} to your bKash number for booking ${input.bookingCode}.\nTransaction ID: ${input.trxId}\n\nThank you for teaching with itakitaa.\n`,
+  };
+}
+
 export function tutorRejectedEmail(input: {
   name: string;
   reason: string;

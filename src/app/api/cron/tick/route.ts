@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import { expireHolds } from "@/server/services/booking-service";
+import { expirePaymentReviews } from "@/server/services/payment-service";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +53,13 @@ export async function GET(request: Request) {
 
     const now = new Date();
     const holds = await expireHolds({ now });
+    const reviews = await expirePaymentReviews({ now });
 
     return jsonOk({
       ranAt: now.toISOString(),
       tasks: {
         expiredHolds: holds.expired,
+        expiredPaymentReviews: reviews.expired,
       },
     });
   } catch (error) {

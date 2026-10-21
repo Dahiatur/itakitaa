@@ -17,6 +17,7 @@ export default async function AdminPage() {
   type AdminQueueCounts = {
     pendingTutors: bigint;
     submittedPayments: bigint;
+    pendingRefunds: bigint;
     pendingPayouts: bigint;
     openReports: bigint;
     openFlags: bigint;
@@ -27,6 +28,7 @@ export default async function AdminPage() {
     SELECT
       (SELECT COUNT(*) FROM "TutorProfile" WHERE "status" = 'PENDING_REVIEW') AS "pendingTutors",
       (SELECT COUNT(*) FROM "Payment" WHERE "status" = 'SUBMITTED') AS "submittedPayments",
+      (SELECT COUNT(*) FROM "Refund" WHERE "status" = 'PENDING') AS "pendingRefunds",
       (SELECT COUNT(*) FROM "Payout" WHERE "status" = 'PENDING') AS "pendingPayouts",
       (SELECT COUNT(*) FROM "ChatReport" WHERE "status" = 'OPEN') AS "openReports",
       (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
@@ -35,6 +37,7 @@ export default async function AdminPage() {
 
   const pendingTutors = Number(counts?.pendingTutors ?? 0);
   const submittedPayments = Number(counts?.submittedPayments ?? 0);
+  const pendingRefunds = Number(counts?.pendingRefunds ?? 0);
   const pendingPayouts = Number(counts?.pendingPayouts ?? 0);
   const openReports = Number(counts?.openReports ?? 0);
   const openFlags = Number(counts?.openFlags ?? 0);
@@ -46,8 +49,21 @@ export default async function AdminPage() {
       value: pendingTutors,
       href: "/admin/tutors",
     },
-    { label: "Payments to confirm", value: submittedPayments },
-    { label: "Payouts to send", value: pendingPayouts },
+    {
+      label: "Payments to confirm",
+      value: submittedPayments,
+      href: "/admin/payments",
+    },
+    {
+      label: "Refunds to send",
+      value: pendingRefunds,
+      href: "/admin/refunds",
+    },
+    {
+      label: "Payouts to send",
+      value: pendingPayouts,
+      href: "/admin/payouts",
+    },
     { label: "Open disputes", value: openDisputes },
     { label: "Flagged messages", value: openFlags },
     { label: "Safety reports", value: openReports },
@@ -60,8 +76,8 @@ export default async function AdminPage() {
         Admin console
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Live queue counts. The tutor queue is live now; the rest arrive in later
-        milestones.
+        Live queue counts. Tutor verification, manual payments, refunds, and
+        payouts are live now.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -95,9 +111,9 @@ export default async function AdminPage() {
       </div>
 
       <div className="card mt-6 p-5 text-sm leading-6 text-muted">
-        Tutor profiles, courses, photo and demo-video uploads, and the
-        approve/reject flow are live. Payments, disputes, and safety queues are
-        wired to real data as each milestone lands.
+        Manual bKash payments, escrow holds, cancellation refunds, tutor
+        compensation, and payouts are live. Disputes and safety queues are wired
+        to real data as each milestone lands.
       </div>
     </div>
   );

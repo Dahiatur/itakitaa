@@ -123,14 +123,14 @@ export default async function DashboardPage() {
             </p>
           ) : user.role === "ADMIN" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
-              You&apos;re an admin. The tutor verification queue is live; payment
-              and safety queues are being built milestone by milestone.
+              You&apos;re an admin. Tutor verification, payment confirmation,
+              refunds, and payouts are live; safety queues arrive with M6.
             </p>
           ) : (
             <p className="mt-3 text-sm leading-6 text-muted">
               Search approved tutors by course and university, then hold an open
-              time for {HOLD_MINUTES} minutes. Payment isn&apos;t open yet, so
-              there&apos;s nothing to send today.
+              time for {HOLD_MINUTES} minutes. Send the exact amount by bKash and
+              submit the transaction ID; a human confirms it.
             </p>
           )}
           {user.role === "TUTOR" ? (
