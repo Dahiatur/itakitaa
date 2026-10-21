@@ -4,9 +4,14 @@ import type { Metadata } from "next";
 import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
 import { ChatPanel } from "@/components/booking/ChatPanel";
+import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
 import { HOLD_MINUTES } from "@/config/booking";
+import {
+  AUTO_RELEASE_HOURS,
+  disputeReasonLabel,
+} from "@/config/completion";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { getCurrentUser } from "@/lib/current-user";
 import { getPusherClientConfig, getSupportWhatsapp } from "@/lib/env";
@@ -136,7 +141,7 @@ export default async function BookingDetailPage({
       : null;
 
   const cancellationQuote =
-    booking.status === "CONFIRMED" && isStudent
+    booking.status === "CONFIRMED" && isStudent && booking.endAt > now
       ? (() => {
           const terms = studentCancellationTerms(booking.startAt, now);
           const amounts = computeCancellationAmounts({
@@ -151,8 +156,19 @@ export default async function BookingDetailPage({
         })()
       : null;
 
+  const completionAvailable =
+    (booking.status === "CONFIRMED" ||
+      booking.status === "COMPLETION_PENDING") &&
+    booking.endAt <= now;
+  const initiallyConfirmed = isStudent
+    ? Boolean(booking.studentConfirmedAt)
+    : Boolean(booking.tutorConfirmedAt);
+  const autoReleaseAt = new Date(
+    booking.endAt.getTime() + AUTO_RELEASE_HOURS * 60 * 60 * 1000,
+  );
+
   const meetLinkVisible =
-    ["CONFIRMED", "COMPLETION_PENDING", "COMPLETED"].includes(
+    ["CONFIRMED", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(
       booking.status,
     ) && Boolean(booking.meetLink);
   const cancelCopy = cancellationCopy(booking.cancellationReason);
@@ -352,16 +368,44 @@ export default async function BookingDetailPage({
                 </p>
               ) : null}
             </div>
-          ) : booking.status === "CONFIRMED" ? (
+          ) : ["CONFIRMED", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(
+              booking.status,
+            ) ? (
             <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
-              <p>
-                Your payment is confirmed and held by itakitaa until the session
-                is done. The tutor is paid after completion.
-              </p>
-              <p>
-                The Meet link above is the only place we&apos;ll share join
-                details.
-              </p>
+              {booking.status === "CONFIRMED" ? (
+                <>
+                  <p>
+                    Your payment is confirmed and held by itakitaa until the
+                    session is done. The tutor is paid after completion.
+                  </p>
+                  <p>
+                    The Meet link above is the only place we&apos;ll share join
+                    details.
+                  </p>
+                </>
+              ) : null}
+              {booking.status === "COMPLETION_PENDING" ? (
+                <p>
+                  Payment is confirmed and held safely. The tutor is paid after
+                  completion.
+                </p>
+              ) : null}
+              {booking.status === "COMPLETED" ? (
+                <p>
+                  This session is complete.{" "}
+                  {booking.payout
+                    ? `The ৳${booking.payout.amount} tutor payout is ${booking.payout.status
+                        .replaceAll("_", " ")
+                        .toLowerCase()}.`
+                    : "The tutor payout is being prepared."}
+                </p>
+              ) : null}
+              {booking.status === "DISPUTED" ? (
+                <p>
+                  Your payment is still held safely by itakitaa. Payouts are
+                  paused while a person reviews this booking.
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
@@ -402,6 +446,37 @@ export default async function BookingDetailPage({
             </p>
           ) : null}
         </section>
+
+        {completionAvailable ? (
+          <CompletionPanel
+            bookingId={booking.id}
+            isStudent={isStudent}
+            otherName={isStudent ? booking.tutor.user.name : booking.student.name}
+            autoReleaseAtIso={autoReleaseAt.toISOString()}
+            initiallyConfirmed={initiallyConfirmed}
+          />
+        ) : null}
+
+        {booking.status === "DISPUTED" && booking.dispute ? (
+          <section className="card border-danger/30 p-5 sm:p-6">
+            <h2 className="text-base font-bold">A concern is with our team</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {booking.dispute.openedById === user.id
+                ? "You raised a concern"
+                : "A concern was raised"}{" "}
+              on {fullDateTime.format(booking.dispute.createdAt)} about:{" "}
+              <strong className="text-ink">
+                {disputeReasonLabel(booking.dispute.reason)}
+              </strong>
+              .
+            </p>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Payouts are paused while a person reads the chat and payment
+              details. You can keep messaging in the chat below, and we&apos;ll
+              email you when there&apos;s an update.
+            </p>
+          </section>
+        ) : null}
 
         {chatAccess.readable ? (
           <ChatPanel
@@ -457,7 +532,7 @@ export default async function BookingDetailPage({
           </div>
         ) : null}
 
-        {booking.status === "CONFIRMED" && !isStudent ? (
+        {booking.status === "CONFIRMED" && !isStudent && booking.endAt > now ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
             Need to cancel? Contact support as soon as you can. The student gets
             a full refund and no payout is created for a tutor cancellation.

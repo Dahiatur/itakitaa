@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminBookingActions } from "@/components/admin/AdminBookingActions";
 import { chatReportCategoryLabels } from "@/config/chat";
+import { disputeReasonLabel } from "@/config/completion";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
 import { getAdminBookingDetail } from "@/server/services/payment-queries";
@@ -123,6 +124,21 @@ export default async function AdminBookingDetailPage({
                   {booking.meetLink || "—"}
                 </dd>
               </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Confirmations</dt>
+                <dd className="text-right font-medium">
+                  Student:{" "}
+                  {booking.studentConfirmedAt
+                    ? dateTime.format(booking.studentConfirmedAt)
+                    : "not yet"}
+                  <span className="block text-xs font-normal text-muted">
+                    Tutor:{" "}
+                    {booking.tutorConfirmedAt
+                      ? dateTime.format(booking.tutorConfirmedAt)
+                      : "not yet"}
+                  </span>
+                </dd>
+              </div>
               {booking.cancellationReason ? (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">Cancellation reason</dt>
@@ -223,6 +239,35 @@ export default async function AdminBookingDetailPage({
                 className="mt-2 inline-block text-sm font-semibold text-brand"
               >
                 Open payout queue →
+              </Link>
+            </section>
+          ) : null}
+
+          {booking.dispute ? (
+            <section className="card border-danger/30 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold">Dispute</h2>
+                <span className="pill bg-danger-soft text-danger">
+                  {booking.dispute.status.toLowerCase()}
+                </span>
+              </div>
+              <p className="mt-2 text-sm font-medium">
+                {disputeReasonLabel(booking.dispute.reason)}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted">
+                {booking.dispute.details}
+              </p>
+              <p className="mt-2 text-xs text-muted">
+                Opened by {booking.dispute.openedBy.name} (
+                {booking.dispute.openedBy.role.toLowerCase()}) ·{" "}
+                {dateTime.format(booking.dispute.createdAt)} · payout{" "}
+                {booking.payout ? booking.payout.status.toLowerCase() : "none"}
+              </p>
+              <Link
+                href="/admin/disputes"
+                className="mt-3 inline-block text-sm font-semibold text-brand"
+              >
+                Open dispute queue →
               </Link>
             </section>
           ) : null}

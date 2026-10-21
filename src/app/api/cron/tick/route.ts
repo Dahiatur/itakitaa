@@ -2,6 +2,12 @@ import { timingSafeEqual } from "crypto";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import { expireHolds } from "@/server/services/booking-service";
+import {
+  autoCompleteDueBookings,
+  markCompletionPending,
+  sendDueReminders,
+} from "@/server/services/completion-service";
+import { retryFailedEmails } from "@/server/services/email-retry-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
 
 export const dynamic = "force-dynamic";
@@ -54,12 +60,27 @@ export async function GET(request: Request) {
     const now = new Date();
     const holds = await expireHolds({ now });
     const reviews = await expirePaymentReviews({ now });
+    // Auto-release first so a very old booking completes without also sending
+    // a "how did it go?" prompt in the same tick.
+    const autoReleased = await autoCompleteDueBookings({ now });
+    const completionPrompts = await markCompletionPending({ now });
+    const reminders = await sendDueReminders({ now });
+    const emailRetries = await retryFailedEmails({ now });
 
     return jsonOk({
       ranAt: now.toISOString(),
       tasks: {
         expiredHolds: holds.expired,
         expiredPaymentReviews: reviews.expired,
+        autoCompletedBookings: autoReleased.completed,
+        autoCompleteErrors: autoReleased.errors,
+        completionPromptsSent: completionPrompts.prompted,
+        completionsMoved: completionPrompts.moved,
+        remindersSent: reminders.reminders,
+        reminders24h: reminders.sent24h,
+        reminders2h: reminders.sent2h,
+        emailsRetried: emailRetries.sent,
+        emailRetryErrors: emailRetries.failed,
       },
     });
   } catch (error) {

@@ -374,3 +374,93 @@ export function flagAlertAdminEmail(input: {
     text: `Chat flag\n\n${input.senderName} sent a message on booking ${input.bookingCode} that matched: ${input.flagSummary}.\n\nThis is advisory only. Read the message in context: ${input.url}\n`,
   };
 }
+
+export function reminder24hEmail(input: {
+  name: string;
+  otherName: string;
+  courseName: string;
+  startAtLabel: string;
+  meetLink: string | null;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const otherName = escapeHtml(input.otherName);
+  const courseName = escapeHtml(input.courseName);
+  const startAtLabel = escapeHtml(input.startAtLabel);
+  const meet = input.meetLink
+    ? `<p style="margin:0 0 8px;line-height:1.6;">Join here: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page or message ${otherName} in the chat.</p>`;
+
+  return {
+    subject: `Tomorrow: ${input.courseName} with ${input.otherName}`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Your session is tomorrow, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel} (Dhaka time).</p>
+      ${meet}
+      ${button(input.url, "Open your booking")}
+      <p style="margin:0;line-height:1.6;">Join a minute early so you can settle in. If plans change, open the booking page so the time can be handled properly.</p>
+    `),
+    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
+  };
+}
+
+export function reminder2hEmail(input: {
+  name: string;
+  otherName: string;
+  courseName: string;
+  startAtLabel: string;
+  meetLink: string | null;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const otherName = escapeHtml(input.otherName);
+  const courseName = escapeHtml(input.courseName);
+  const startAtLabel = escapeHtml(input.startAtLabel);
+  const meet = input.meetLink
+    ? `<p style="margin:0 0 8px;line-height:1.6;">Join here: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page now so you're not hunting for it at the last minute.</p>`;
+
+  return {
+    subject: `In 2 hours: ${input.courseName} with ${input.otherName}`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">See you soon, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel} (Dhaka time), about two hours from now.</p>
+      ${meet}
+      ${button(input.url, "Open your booking")}
+      <p style="margin:0;line-height:1.6;">Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.</p>
+    `),
+    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If you can't make it, message them in the booking chat.\n`,
+  };
+}
+
+export function completionPromptEmail(input: {
+  name: string;
+  otherName: string;
+  courseName: string;
+  endedAtLabel: string;
+  autoReleaseAtLabel: string;
+  role: "STUDENT" | "TUTOR";
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const otherName = escapeHtml(input.otherName);
+  const courseName = escapeHtml(input.courseName);
+  const endedAtLabel = escapeHtml(input.endedAtLabel);
+  const autoReleaseAtLabel = escapeHtml(input.autoReleaseAtLabel);
+  const payoutLine =
+    input.role === "TUTOR"
+      ? "Confirm it happened so your payout can be prepared."
+      : "Confirm it happened so your tutor can be paid.";
+
+  return {
+    subject: `How did ${input.courseName} go?`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">How did it go, ${name}?</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). ${payoutLine}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern, and we won't share who raised it with the other person.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If neither side confirms and no concern is raised, this booking completes automatically on ${autoReleaseAtLabel} (Dhaka time).</p>
+      ${button(input.url, "Confirm or raise a concern")}
+    `),
+    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). ${input.role === "TUTOR" ? "Confirm it happened so your payout can be prepared." : "Confirm it happened so your tutor can be paid."}\n\nIf something went wrong, tell us instead. Payouts pause while a person reviews a concern.\n\nIf neither side confirms and no concern is raised, this booking completes automatically on ${input.autoReleaseAtLabel} (Dhaka time).\n\n${input.url}\n`,
+  };
+}

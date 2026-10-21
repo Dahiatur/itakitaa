@@ -57,6 +57,9 @@ export const bookingViewSelect = {
   meetLink: true,
   completedAt: true,
   cancelledAt: true,
+  studentConfirmedAt: true,
+  tutorConfirmedAt: true,
+  disputedAt: true,
   cancellationReason: true,
   courseName: true,
   university: true,
@@ -82,6 +85,17 @@ export const bookingViewSelect = {
   refunds: {
     select: { kind: true, amount: true, status: true },
     orderBy: { createdAt: "asc" },
+  },
+  payout: { select: { id: true, status: true, amount: true } },
+  dispute: {
+    select: {
+      id: true,
+      status: true,
+      reason: true,
+      details: true,
+      openedById: true,
+      createdAt: true,
+    },
   },
 } satisfies Prisma.BookingSelect;
 

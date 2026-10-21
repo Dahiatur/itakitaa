@@ -12,6 +12,7 @@ Last updated: 2026-10-21
 - Milestone 4: **done — verified locally and against the connected Supabase dev database**
 - Milestone 5: **done — verified locally and against the connected Supabase dev database**
 - Milestone 6: **done — verified locally and against the connected Supabase dev database**
+- Milestone 7: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -22,7 +23,7 @@ Last updated: 2026-10-21
 - [x] M4 — Availability, slots, booking, hold expiry
 - [x] M5 — Manual payments, escrow, refunds, payouts
 - [x] M6 — Chat, keyword flags, harassment report
-- [ ] M7 — Completion, cron jobs, reminders, auto-release
+- [x] M7 — Completion, cron jobs, reminders, auto-release
 - [ ] M8 — Reviews, ratings, strikes
 - [ ] M9 — Admin polish: disputes, flags, audit
 - [ ] M10 — Landing, policies, mobile polish, launch
@@ -30,7 +31,7 @@ Last updated: 2026-10-21
 
 ## Now
 
-M1–M6 are complete. The app now has:
+M1–M7 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -51,20 +52,24 @@ M1–M6 are complete. The app now has:
 - `robots.txt`, a dynamic `sitemap.xml` limited to public pages and approved tutor slugs, and an opt-in `npm run seed:dev` for local search testing;
 - persisted participant-only booking chat with a Pusher private channel when configured and an 8-second non-overlapping polling fallback, read-only access after terminal states for seven days, a 20-message/minute limit, and no edit/delete route;
 - advisory keyword flags for BD phone numbers, bKash, and WhatsApp, plus one-tap harassment/inappropriate/academic/spam reports that reach admin queues with booking context and a read-only transcript;
-- a `/tutor/bookings` list and a tutor dashboard sessions card, so tutors can reach the chat without a direct link.
+- a `/tutor/bookings` list and a tutor dashboard sessions card, so tutors can reach the chat without a direct link;
+- both-party completion confirmation on `/bookings/[id]` after the session ends, with guarded duplicate confirmation, a 12-hour auto-release, and exactly one `Payout` per completed booking;
+- participant dispute initiation with a reason and note, which moves the booking to `DISPUTED` and blocks auto-release; `/admin/disputes` is a read-only queue with the full booking and transcript context;
+- T-24h and T-2h booking reminders with the Meet link, completion prompts after a session ends, and a bounded retry task for failed tracked emails;
+- a single idempotent `/api/cron/tick` covering hold expiry, payment-review expiry, stale completion, auto-release, reminders, prompts, and email retries.
 
-M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
+M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M6 is ready to commit. Then start **M7 — completion, cron jobs, reminders, and auto-release**:
+M7 is implemented and verified; commit it next. Then start **M8 — reviews, ratings, and strikes**:
 
-1. Add both-party completion confirmation and dispute initiation without weakening the M5 money transitions.
-2. Extend `/api/cron/tick` with completion-pending checks, the 12-hour auto-release, T-24/T-2 reminders, and email retries.
-3. Create exactly one payout per completed booking and keep every task idempotent.
-4. Do not add reviews, strikes/suspensions, or the admin dispute UI yet; those stay in M8–M9.
+1. Add one review per completed booking from each participant, with rating validation and honest aggregates.
+2. Add rating-derived warnings/strike rules without automatic punishment.
+3. Keep dispute resolution and moderation actions read-only until M9.
+4. Do not add the bKash merchant API; that stays in M11.
 
 Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Add real Pusher credentials and repeat the two-browser chat check with live delivery, not only polling. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
 
@@ -421,9 +426,56 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Admin transcripts are read-only. No route edits or deletes messages, flags, reports, or email logs.
 - Keyword flags are advisory only. A legitimate bKash refund conversation can trigger one; admins read context before acting.
 
+### 2026-10-21 — Milestone 7
+
+**Built**
+
+- Both-party completion on `/bookings/[id]`:
+  - confirmation opens only after `endAt` and only for `CONFIRMED` or `COMPLETION_PENDING`;
+  - the first confirmation moves the booking to `COMPLETION_PENDING`; the second completes it;
+  - one `Payout` row is created from the payment’s snapshotted `tutorPayout`, guarded by the booking status and the unique `Payout.bookingId`;
+  - repeated taps are idempotent and a third user gets 404.
+- Participant dispute initiation at `POST /api/bookings/[id]/dispute`:
+  - six reasons plus a 10–2,000 character note;
+  - guarded move to `DISPUTED` with `disputedAt`, one `Dispute` row, and an audit row;
+  - disputes cannot open after completion, and confirmation/auto-release are blocked while open.
+- Completion timing helpers in `src/lib/completion.ts`: `reminderWindow`, `autoReleaseAt`, `isAutoReleaseDue`, and `canConfirmCompletion`, all pure and tested with an injected `now`.
+- Cron services in `src/server/services/completion-service.ts`:
+  - `autoCompleteDueBookings` at `endAt + 12h`, guarded and exactly-once;
+  - `markCompletionPending` for finished sessions, with one prompt per party through `EmailLog.dedupeKey`;
+  - `sendDueReminders` for T-24h and T-2h, including the snapshotted Meet link.
+- Email retry task in `src/server/services/email-retry-service.ts` with an atomic `FAILED → PENDING` claim, a three-attempt ceiling, and stored rendered payloads.
+- `EmailLog.subject`, `html`, and `text` plus migration `20261021000000_m7_email_retry_payload`. `sendTrackedEmail` now stores the exact rendered message so a retry keeps any one-time link intact.
+- `/api/cron/tick` now runs hold expiry, payment-review expiry, auto-release, completion-pending prompts, reminders, and email retries in one idempotent pass. Auto-release runs before completion prompts so a booking older than 12 hours does not receive a pointless “how did it go?” email on the same tick.
+- Warm email templates for the 24-hour reminder, 2-hour reminder, and completion prompt, with Dhaka timestamps and the Meet link.
+- Read-only admin dispute queue at `/admin/disputes`, plus dispute/confirmation context on `/admin/bookings/[id]`. Resolution actions remain in M9.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 155 unit tests passing (5 new): reminder boundaries, the 12-hour auto-release boundary, confirmation timing, and dispute validation.
+- `npm run test:integration` — 42 tests passing against `TEST_DATABASE_URL` (7 new): two-party completion with one payout, repeated confirmation, 12-hour auto-release with a repeat run, dispute blocking payout/auto-release/confirmation, one reminder per party per window on two cron runs, one completion prompt per party on two runs, and a bounded email retry.
+- `npm run prisma:deploy` — applied `20261021000000_m7_email_retry_payload` to the connected Supabase dev database.
+- `npm run build` — succeeds with the new completion/dispute routes and `/admin/disputes`.
+- True 390×844 headless Edge/CDP smoke:
+  - student and tutor both confirmed a finished booking; the page then rendered `completed` with a pending ৳187 payout;
+  - the student opened a concern from a second booking; the page became `disputed` with “A concern is with our team” and the payout paused;
+  - `/admin/disputes` showed one open dispute with reason, note, payment, no payout, and a transcript link;
+  - every checked page reported `innerWidth: 390` and `scrollWidth: 390` (no horizontal overflow);
+  - screenshots of the completion panel, dispute form, disputed booking, and admin queue were reviewed.
+- Temporary smoke users, tutor profile, two bookings, payment/payout/dispute rows, email logs, CDP scripts, and Edge profiles were removed after verification.
+
+**Notes**
+
+- `EmailLog` rows created before this migration have no stored payload, so the retry task skips them. New tracked emails always store the rendered subject, HTML, and text.
+- Reminders only go to `CONFIRMED` bookings. A disputed booking intentionally receives no reminder or completion prompt.
+- `DISPUTED` is a terminal-info state for M7; only M9 will add resolution and money movements.
+- Auto-release and confirmation both use the same `finaliseCompletion` helper, so they cannot create a payout twice.
+
 ## Known bugs
 
-- None known. M1–M6 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M7 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -437,7 +489,7 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Completion/auto-release, reminders, reviews, and the disputes UI (M7 onward).
+- Reviews, dispute resolution/moderation actions, and strikes/suspensions (M8–M9).
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on

@@ -40,6 +40,9 @@ export async function sendTrackedEmail(
         to: input.to,
         userId: input.userId ?? null,
         bookingId: input.bookingId ?? null,
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
       },
       select: { id: true },
     });

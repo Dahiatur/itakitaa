@@ -224,6 +224,11 @@ const adminBookingInclude = {
   payment: true,
   refunds: { orderBy: { createdAt: "asc" as const } },
   payout: true,
+  dispute: {
+    include: {
+      openedBy: { select: { id: true, name: true, email: true, role: true } },
+    },
+  },
   strikes: {
     orderBy: { createdAt: "desc" as const },
     select: {

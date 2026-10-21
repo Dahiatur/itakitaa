@@ -64,7 +64,11 @@ export default async function AdminPage() {
       value: pendingPayouts,
       href: "/admin/payouts",
     },
-    { label: "Open disputes", value: openDisputes },
+    {
+      label: "Open disputes",
+      value: openDisputes,
+      href: "/admin/disputes",
+    },
     {
       label: "Flagged messages",
       value: openFlags,
@@ -84,8 +88,9 @@ export default async function AdminPage() {
         Admin console
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Live queue counts. Tutor verification, manual payments, refunds, safety
-        reports, and flagged chats are live now.
+        Live queue counts. Tutor verification, manual payments, refunds,
+        completion payouts, disputes, safety reports, and flagged chats are live
+        now.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -120,8 +125,9 @@ export default async function AdminPage() {
 
       <div className="card mt-6 p-5 text-sm leading-6 text-muted">
         Manual bKash payments, escrow holds, cancellation refunds, tutor
-        compensation, payouts, booking chat, keyword flags, and safety reports
-        are live. Moderation actions and disputes arrive in the next milestones.
+        compensation, completion payouts, booking chat, keyword flags, and
+        safety reports are live. Dispute review is read-only; resolution tools
+        and moderation actions arrive in the next milestones.
       </div>
     </div>
   );
