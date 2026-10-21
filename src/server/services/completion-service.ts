@@ -166,6 +166,13 @@ async function finaliseCompletion(
     select: { id: true },
   });
 
+  // This transaction is the only place a booking becomes COMPLETED, so the
+  // session counter moves exactly once with it.
+  await tx.tutorProfile.update({
+    where: { id: booking.tutorId },
+    data: { sessionsCompleted: { increment: 1 } },
+  });
+
   await tx.auditLog.create({
     data: {
       actorId: actor.id,

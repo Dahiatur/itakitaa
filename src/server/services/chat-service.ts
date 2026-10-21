@@ -17,6 +17,7 @@ import {
   sendReportAdminAlert,
 } from "@/lib/email/safety-emails";
 import type { ChatMessageDto } from "@/types/chat";
+import { assertAccountActive } from "@/server/services/account-service";
 
 export type DbClient = PrismaClient;
 
@@ -101,6 +102,7 @@ export async function sendChatMessage(
   input: SendMessageInput,
 ): Promise<{ message: ChatMessageDto; flags: number }> {
   const client = input.client ?? prisma;
+  await assertAccountActive(input.senderId, {}, client);
   const content = input.content.trim();
 
   if (!content) {
@@ -217,6 +219,7 @@ export type CreateChatReportInput = {
 
 export async function createChatReport(input: CreateChatReportInput) {
   const client = input.client ?? prisma;
+  await assertAccountActive(input.reporterId, {}, client);
   const booking = await getChatBookingForParticipant(
     input.bookingId,
     input.reporterId,

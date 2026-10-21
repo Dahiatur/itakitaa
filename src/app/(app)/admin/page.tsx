@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { LOW_RATING_THRESHOLD } from "@/config/reviews";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 
@@ -12,7 +13,7 @@ export default async function AdminPage() {
   if (!user) redirect("/login?callbackUrl=/admin");
   if (user.role !== "ADMIN") notFound();
 
-  // One round trip instead of six. Supabase's pooler is far away, and every
+  // One round trip instead of many. Supabase's pooler is far away, and every
   // extra query adds noticeable latency to this page.
   type AdminQueueCounts = {
     pendingTutors: bigint;
@@ -22,6 +23,8 @@ export default async function AdminPage() {
     openReports: bigint;
     openFlags: bigint;
     openDisputes: bigint;
+    lowRatings: bigint;
+    restrictedUsers: bigint;
   };
 
   const [counts] = await prisma.$queryRaw<AdminQueueCounts[]>`
@@ -32,7 +35,9 @@ export default async function AdminPage() {
       (SELECT COUNT(*) FROM "Payout" WHERE "status" = 'PENDING') AS "pendingPayouts",
       (SELECT COUNT(*) FROM "ChatReport" WHERE "status" IN ('OPEN', 'REVIEWING')) AS "openReports",
       (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
-      (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes"
+      (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes",
+      (SELECT COUNT(*) FROM "Review" WHERE "isHidden" = false AND "rating" <= ${LOW_RATING_THRESHOLD}) AS "lowRatings",
+      (SELECT COUNT(*) FROM "User" WHERE "isBanned" = true OR ("suspendedUntil" IS NOT NULL AND "suspendedUntil" > NOW())) AS "restrictedUsers"
   `;
 
   const pendingTutors = Number(counts?.pendingTutors ?? 0);
@@ -42,6 +47,8 @@ export default async function AdminPage() {
   const openReports = Number(counts?.openReports ?? 0);
   const openFlags = Number(counts?.openFlags ?? 0);
   const openDisputes = Number(counts?.openDisputes ?? 0);
+  const lowRatings = Number(counts?.lowRatings ?? 0);
+  const restrictedUsers = Number(counts?.restrictedUsers ?? 0);
 
   const queues: Array<{ label: string; value: number; href?: string }> = [
     {
@@ -70,6 +77,16 @@ export default async function AdminPage() {
       href: "/admin/disputes",
     },
     {
+      label: "Low-rated reviews",
+      value: lowRatings,
+      href: "/admin/reviews",
+    },
+    {
+      label: "Restricted accounts",
+      value: restrictedUsers,
+      href: "/admin/users",
+    },
+    {
       label: "Flagged messages",
       value: openFlags,
       href: "/admin/flags",
@@ -89,8 +106,8 @@ export default async function AdminPage() {
       </h1>
       <p className="mt-1 text-sm text-muted">
         Live queue counts. Tutor verification, manual payments, refunds,
-        completion payouts, disputes, safety reports, and flagged chats are live
-        now.
+        completion payouts, disputes, reviews, account moderation, safety
+        reports, and flagged chats are live now.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -125,9 +142,9 @@ export default async function AdminPage() {
 
       <div className="card mt-6 p-5 text-sm leading-6 text-muted">
         Manual bKash payments, escrow holds, cancellation refunds, tutor
-        compensation, completion payouts, booking chat, keyword flags, and
-        safety reports are live. Dispute review is read-only; resolution tools
-        and moderation actions arrive in the next milestones.
+        compensation, completion payouts, booking chat, keyword flags, safety
+        reports, reviews, strikes, warnings, suspensions, and bans are live.
+        Dispute resolution tools arrive in M9.
       </div>
     </div>
   );

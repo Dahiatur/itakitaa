@@ -8,6 +8,7 @@ import {
   sendDueReminders,
 } from "@/server/services/completion-service";
 import { retryFailedEmails } from "@/server/services/email-retry-service";
+import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
     const autoReleased = await autoCompleteDueBookings({ now });
     const completionPrompts = await markCompletionPending({ now });
     const reminders = await sendDueReminders({ now });
+    const reviewRequests = await sendDueReviewRequests({ now });
     const emailRetries = await retryFailedEmails({ now });
 
     return jsonOk({
@@ -79,6 +81,9 @@ export async function GET(request: Request) {
         remindersSent: reminders.reminders,
         reminders24h: reminders.sent24h,
         reminders2h: reminders.sent2h,
+        reviewRequestsSent: reviewRequests.sent,
+        reviewRequestsDuplicate: reviewRequests.duplicate,
+        reviewRequestsFailed: reviewRequests.failed,
         emailsRetried: emailRetries.sent,
         emailRetryErrors: emailRetries.failed,
       },

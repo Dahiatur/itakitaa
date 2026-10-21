@@ -3,6 +3,15 @@ import Link from "next/link";
 import { SESSION_MINUTES } from "@/config/booking";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 
+const reviewDate = new Intl.DateTimeFormat("en-BD", {
+  dateStyle: "medium",
+  timeZone: "Asia/Dhaka",
+});
+
+function stars(rating: number): string {
+  return "\u2605".repeat(Math.max(0, Math.min(5, rating)));
+}
+
 export function PublicTutorProfileView({
   tutor,
   booking,
@@ -165,19 +174,62 @@ export function PublicTutorProfileView({
           </section>
 
           <section className="card p-5 sm:p-6">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
-              Reviews
-            </h2>
-            <div className="mt-3 rounded-xl border border-dashed border-line bg-cream px-4 py-5 text-sm leading-6 text-muted">
-              <p className="font-semibold text-ink">
-                Reviews open after a session.
-              </p>
-              <p className="mt-1">
-                Once a student finishes a paid session with {firstName}, their
-                review will appear here. We only show reviews from real
-                bookings, and we never write them ourselves.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
+                Reviews
+              </h2>
+              {tutor.ratingCount > 0 ? (
+                <span className="pill bg-cream text-muted">
+                  {tutor.ratingAvg.toFixed(1)} / 5 from {tutor.ratingCount} review
+                  {tutor.ratingCount === 1 ? "" : "s"}
+                </span>
+              ) : null}
             </div>
+
+            {tutor.reviews.length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {tutor.reviews.map((review) => (
+                  <li
+                    key={review.id}
+                    className="rounded-xl border border-line bg-cream/60 px-4 py-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">
+                        {review.reviewerName}
+                      </span>
+                      <span className="text-xs text-muted">
+                        {reviewDate.format(review.createdAt)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-accent" aria-label={`${review.rating} out of 5`}>
+                      {stars(review.rating)}
+                      <span className="text-line">
+                        {stars(5 - review.rating)}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {review.courseName}
+                    </p>
+                    {review.comment ? (
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                        {review.comment}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-3 rounded-xl border border-dashed border-line bg-cream px-4 py-5 text-sm leading-6 text-muted">
+                <p className="font-semibold text-ink">
+                  Reviews open after a session.
+                </p>
+                <p className="mt-1">
+                  Once a student finishes a paid session with {firstName}, their
+                  review will appear here. We only show reviews from real
+                  bookings, and we never write them ourselves.
+                </p>
+              </div>
+            )}
           </section>
 
           <section className="card p-5 sm:p-6">

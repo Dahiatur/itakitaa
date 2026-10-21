@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
+import { BookingReviewCard } from "@/components/booking/BookingReviewCard";
 import { ChatPanel } from "@/components/booking/ChatPanel";
 import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
+import { ReviewForm } from "@/components/booking/ReviewForm";
 import { HOLD_MINUTES } from "@/config/booking";
 import {
   AUTO_RELEASE_HOURS,
@@ -455,6 +457,14 @@ export default async function BookingDetailPage({
             autoReleaseAtIso={autoReleaseAt.toISOString()}
             initiallyConfirmed={initiallyConfirmed}
           />
+        ) : null}
+
+        {booking.status === "COMPLETED" && isStudent ? (
+          booking.review ? (
+            <BookingReviewCard review={booking.review} />
+          ) : (
+            <ReviewForm bookingId={booking.id} />
+          )
         ) : null}
 
         {booking.status === "DISPUTED" && booking.dispute ? (

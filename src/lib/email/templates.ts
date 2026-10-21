@@ -464,3 +464,48 @@ export function completionPromptEmail(input: {
     text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). ${input.role === "TUTOR" ? "Confirm it happened so your payout can be prepared." : "Confirm it happened so your tutor can be paid."}\n\nIf something went wrong, tell us instead. Payouts pause while a person reviews a concern.\n\nIf neither side confirms and no concern is raised, this booking completes automatically on ${input.autoReleaseAtLabel} (Dhaka time).\n\n${input.url}\n`,
   };
 }
+
+export function reviewRequestEmail(input: {
+  name: string;
+  tutorName: string;
+  courseName: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const tutorName = escapeHtml(input.tutorName);
+  const courseName = escapeHtml(input.courseName);
+
+  return {
+    subject: `How was ${input.courseName} with ${input.tutorName}?`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">One small favour, ${name}?</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${tutorName} is complete. A short review helps the next student choose with confidence.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Tell us what worked and what could be better. We only publish reviews from real, completed bookings, and we never write them ourselves.</p>
+      ${button(input.url, "Leave a review")}
+      <p style="margin:0;line-height:1.6;">No pressure if you'd rather not. Your first name and last initial will show next to your review; your email stays private.</p>
+    `),
+    text: `One small favour?\n\nYour ${input.courseName} session with ${input.tutorName} is complete. A short review helps the next student choose with confidence.\n\nLeave a review: ${input.url}\n\nWe only publish reviews from real, completed bookings. Your first name and last initial will show next to your review; your email stays private. No pressure if you'd rather not.\n`,
+  };
+}
+
+export function tutorWarningEmail(input: {
+  name: string;
+  reason: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const reason = escapeHtml(input.reason);
+
+  return {
+    subject: "A warning about your itakitaa account",
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, a note from our team.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">A person on our team reviewed a recent concern and recorded a warning on your account. Here is what we saw:</p>
+      <p style="margin:0 0 12px;padding:14px 16px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">This is a warning, not a suspension. Please take it seriously: repeated issues can lead to limits on your account.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If you think we've misunderstood something, reply to this email. A human will read it.</p>
+      ${button(input.url, "Open your dashboard")}
+    `),
+    text: `Hi ${input.name},\n\nA person on our team reviewed a recent concern and recorded a warning on your itakitaa account.\n\nWhat we saw:\n${input.reason}\n\nThis is a warning, not a suspension. Repeated issues can lead to limits on your account.\n\nIf you think we've misunderstood something, reply to this email.\n\n${input.url}\n`,
+  };
+}

@@ -97,6 +97,16 @@ export const bookingViewSelect = {
       createdAt: true,
     },
   },
+  review: {
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      isHidden: true,
+      hiddenReason: true,
+      createdAt: true,
+    },
+  },
 } satisfies Prisma.BookingSelect;
 
 export type BookingView = Prisma.BookingGetPayload<{

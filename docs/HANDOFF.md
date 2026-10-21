@@ -4,7 +4,7 @@ Last updated: 2026-10-21
 
 ## Current status
 
-Milestones 1–7 are complete in code and verified locally. The workspace contains a working Next.js app with:
+Milestones 1–8 are complete in code and verified locally. The workspace contains a working Next.js app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -33,7 +33,12 @@ Milestones 1–7 are complete in code and verified locally. The workspace contai
 - T-24h and T-2h reminders with the Meet link and completion prompts after a session ends;
 - a bounded retry task for failed tracked emails, using stored rendered payloads;
 - 15% commission with floored integer math, held escrow, exact cancellation splits, and Meet-link release only after confirmation;
-- one idempotent cron entry point for holds, lapsed payment reviews, auto-release, completion prompts, reminders, and email retries;
+- one idempotent cron entry point for holds, lapsed payment reviews, auto-release, completion prompts, reminders, review requests, and email retries;
+- one student review per completed booking, with a 1–5 rating and optional note, duplicate protection, and transactional tutor aggregates;
+- public profile reviews (up to 20 visible, first name + last initial) with hidden reviews excluded from the list and aggregate;
+- admin review moderation at `/admin/reviews` with a low-rating list, hide/unhide reason, audit rows, and immediate recomputation;
+- admin account search/detail at `/admin/users` with strikes, tutor warning emails, suspend/ban/restore actions, and active-strike history;
+- service-level active-account checks on review, booking, and chat writes;
 - `robots.txt`, a dynamic sitemap, and an opt-in `npm run seed:dev`;
 - full Prisma schema and initial migration, including the raw partial unique index;
 - admin seed script;
@@ -44,6 +49,8 @@ M2–M6 required **no schema migration**. The tutor photo reuses `User.avatarKey
 
 **M7 adds one migration**, `20261021000000_m7_email_retry_payload`, which stores `EmailLog.subject`, `html`, and `text`. This lets the retry task resend the exact rendered message, including one-time verification/reset URLs. Old failed logs without a payload are skipped.
 
+**M8 adds one migration**, `20261021010000_m8_tutor_warning_email_type`, which adds the `TUTOR_WARNING` value to `EmailType` for admin-triggered tutor warnings. The rest of M8 uses the existing `Review`, `Strike`, `TutorProfile`, `AuditLog`, and `EmailLog` models.
+
 M5 reads `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all in `.env.example`). With an empty platform number the pay page shows an honest unconfigured state and disables submission; local `.env` is still empty, so set it before a real manual-payment smoke or launch.
 
 M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER`. They are empty locally, so chat uses polling; live Pusher delivery still needs a real two-browser check.
@@ -52,21 +59,22 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-- Built M7: both-party completion confirmation, participant dispute initiation, a read-only admin dispute queue, and completion/dispute context on the admin booking page.
-- Added a pure completion timing module and guarded services for the second-confirmation completion, `endAt + 12h` auto-release, T-24h/T-2h reminders, completion prompts, and bounded email retries.
-- Added the `EmailLog` payload migration and updated `sendTrackedEmail` so failed sends can be retried without reconstructing one-time links.
-- Extended `/api/cron/tick` to run every M7 task in one idempotent pass. Auto-release runs before completion prompts so an overdue booking does not get a stale prompt.
-- Added 5 unit tests and 7 integration tests, including running completion, prompts, reminders, and auto-release twice.
-- Ran lint, typecheck, 155 unit tests, 42 integration tests, `npm run build`, `prisma migrate deploy`, and a true 390×844 headless Edge/CDP smoke for student/tutor completion, dispute initiation, and the admin dispute queue. Screenshots were reviewed.
-- Removed the temporary users, tutor profile, bookings, payment/payout/dispute rows, email logs, CDP scripts, and Edge profiles after verification.
+- Built M8: student-only reviews for completed bookings, transactional rating aggregates, public review rendering, admin hide/unhide, strikes, tutor warnings, suspend/ban/restore, and account-status guards.
+- Added `review-service.ts`, `moderation-service.ts`, `account-service.ts`, review/moderation query services, pure helpers, validation, and the `TUTOR_WARNING` enum migration.
+- Added the student review form and review card, `/admin/reviews`, `/admin/users`, `/admin/users/[id]`, and all review/moderation API routes.
+- Extended the cron tick with idempotent review-request emails and updated completion/cancellation paths to maintain `sessionsCompleted`/`sessionsCancelled`.
+- Added 10 unit tests and 7 integration tests. The integration script now runs sequentially because the shared test database lets parallel files see each other's bookings; the completion reminder test over-counted in parallel mode.
+- Ran Prisma generate/deploy, lint, typecheck, 165 unit tests, 49 integration tests, a clean production build, and a true 390×844 headless Edge/CDP smoke for the student review, admin hide/unhide/warning/suspend paths. Screenshots were reviewed.
+- Corrected the old “one review from each participant” wording: D025 and M8 allow only the student, once.
+- Removed the temporary smoke users, tutor profile, booking, payment, review, strike, audit/email rows, CDP scripts, Edge profile, and screenshots after verification.
 
 ## Exact next step
 
-### 1. Commit M7
+### 1. Commit M8
 
-M1–M6 are committed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`). The current working tree contains M7 plus the documentation updates.
+M1–M7 are committed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`). The current working tree contains M8, the documentation updates, and the sequential integration-test script.
 
-The M7 migration has already been applied to the connected dev database. Any other environment needs:
+The M8 migration has already been applied to the connected dev database. Any other environment needs:
 
 ```bash
 npm run prisma:deploy
@@ -75,16 +83,16 @@ npm run prisma:deploy
 Suggested message:
 
 ```text
-feat: add completion, disputes, reminders, and auto-release
+feat: add reviews, ratings, and moderation actions
 ```
 
-### 2. Start M8
+### 2. Start M9
 
-M8 is **reviews, ratings, and strikes**:
+M9 is **admin panel polish**:
 
-1. One review per completed booking from each participant, with rating validation and honest aggregates.
-2. Rating-derived warnings/strike rules without automatic punishment.
-3. Keep dispute resolution and moderation actions read-only until M9.
+1. Add dispute resolution with the full evidence timeline and money outcomes.
+2. Add flag/report adjudication and optional strike actions from those queues.
+3. Expand user detail with bookings, payments, reports, flags, and an audit viewer.
 4. Keep the bKash merchant API out; that stays in M11.
 
 ### 3. Optional: real R2 smoke
@@ -124,15 +132,16 @@ On Windows, stop `npm run dev` before `npm run build`; otherwise Prisma's engine
 
 ## Cron
 
-`GET /api/cron/tick` is the single cron entry point. It currently runs, in order: unpaid hold expiry, lapsed payment-review expiry, the 12-hour auto-release, completion-pending prompts, T-24h/T-2h reminders, and failed-email retries.
+`GET /api/cron/tick` is the single cron entry point. It currently runs, in order: unpaid hold expiry, lapsed payment-review expiry, the 12-hour auto-release, completion-pending prompts, T-24h/T-2h reminders, review requests, and failed-email retries.
 
 - Auth: `Authorization: Bearer <CRON_SECRET>` (preferred) or `?secret=<CRON_SECRET>` for schedulers that cannot set headers. Comparison is timing-safe. Missing/wrong secret → 401; unset `CRON_SECRET` → 503.
 - Safety: every task is idempotent.
   - Hold expiry and payment-review expiry use guarded `updateMany` transitions and deduped emails/refunds.
   - Auto-release updates only `CONFIRMED`/`COMPLETION_PENDING` bookings at `endAt + 12h` with `disputedAt: null`, then creates the unique `Payout` with an upsert.
-  - Completion prompts and reminders use unique `EmailLog.dedupeKey` values.
+  - Completion prompts, reminders, and review requests use unique `EmailLog.dedupeKey` values.
   - Email retry uses an atomic `FAILED → PENDING` claim and stops at three attempts.
   - Auto-release runs before completion prompts, so an old session does not get a prompt and a completion in the same tick.
+  - Review requests only go to completed bookings without a review inside the configured 30-day window.
 - Manual check:
 
 ```bash
@@ -165,6 +174,7 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `prisma/schema.prisma` — full schema.
 - `prisma/migrations/20261020000000_init/` — initial migration + custom SQL.
 - `prisma/migrations/20261021000000_m7_email_retry_payload/` — stored email payload for retries.
+- `prisma/migrations/20261021010000_m8_tutor_warning_email_type/` — `EmailType.TUTOR_WARNING`.
 - `prisma/seed-admin.ts` — admin bootstrap.
 - `prisma/seed-dev.ts` — opt-in labelled local search data.
 - `src/app/` — pages and API routes.
@@ -172,17 +182,22 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/app/(public)/tutors/[slug]/page.tsx` — public tutor profile + metadata.
 - `src/app/(app)/tutor/availability/page.tsx` — weekly availability page.
 - `src/app/(app)/book/[slug]/page.tsx` — booking entry page.
-- `src/app/(app)/bookings/[id]/page.tsx` — participant booking detail, payment instructions, confirmed-cancel flow, completion/dispute panel, and booking chat.
+- `src/app/(app)/bookings/[id]/page.tsx` — participant booking detail, payment instructions, confirmed-cancel flow, completion/dispute panel, review form/card, and booking chat.
+- `src/app/(app)/admin/reviews/page.tsx` — low-rating, hidden, and recent review queue with hide/unhide.
+- `src/app/(app)/admin/users/` — account search/list and account detail with moderation actions.
 - `src/app/(app)/admin/payments/` — payment queue and review detail.
 - `src/app/(app)/admin/refunds/` and `payouts/` — money-out queues.
 - `src/app/(app)/admin/flags/` and `reports/` — advisory flag and safety-report queues.
 - `src/app/(app)/admin/disputes/page.tsx` — read-only open-dispute queue.
 - `src/app/(app)/admin/bookings/[id]/page.tsx` — admin cancel/no-show decisions, completion/dispute context, and the read-only chat transcript.
 - `src/app/(app)/tutor/bookings/page.tsx` — tutor booking list.
-- `src/app/api/bookings/` — booking create, unpaid cancel, payment evidence, confirmed-cancel, completion, dispute, messages, and report routes.
+- `src/app/api/bookings/` — booking create, unpaid cancel, payment evidence, confirmed-cancel, completion, dispute, review, messages, and report routes.
 - `src/app/api/chat/auth/route.ts` — private Pusher channel authorization.
 - `src/components/booking/ChatPanel.tsx` — transcript, composer, polling/Pusher, and report dialog.
 - `src/components/booking/CompletionPanel.tsx` — confirm, dispute form, and post-session copy.
+- `src/components/booking/ReviewForm.tsx` and `BookingReviewCard.tsx` — student review submission and read-only review state.
+- `src/app/api/admin/reviews/` — guarded hide/unhide review mutations.
+- `src/app/api/admin/users/` — guarded strike, warning, and suspend/ban/restore mutations.
 - `src/app/api/admin/payments/`, `refunds/`, `payouts/`, `bookings/` — guarded M5 admin mutations.
 - `src/app/api/tutor/availability/` — availability collection and item routes.
 - `src/app/api/cron/tick/route.ts` — secret-protected cron entry point.
@@ -192,7 +207,8 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/config/payments.ts` — commission, payment review, goodwill, cancellation ladder, and rule labels.
 - `src/config/completion.ts` — auto-release/reminder hours, dispute reasons, and labels.
 - `src/config/chat.ts` — message/report limits, rate limit, polling interval, read-only days, and report category labels.
-- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules, search helpers, slots, availability, booking rules, money, payment transitions, payment validation, completion timing, chat access, keyword flags, and chat validation.
+- `src/config/reviews.ts` — rating bounds, comment limit, low-rating threshold, strike labels, and suspension limits.
+- `src/lib/` — auth, env, email, token, validation, API helpers, slug, tutor rules, upload rules, search helpers, slots, availability, booking rules, money, payment transitions, payment validation, completion timing, chat access, keyword flags, chat validation, and review helpers/validation.
 - `src/server/services/auth-service.ts` — registration, verification, reset.
 - `src/server/services/tutor-service.ts` — tutor save/submit/list/approve/reject, slug choice, audit rows, emails.
 - `src/server/services/search-service.ts` — eligible-tutor queries, ranking, pagination, public profile reads.
@@ -205,6 +221,11 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/server/services/dispute-queries.ts` — read-only admin dispute queue reads.
 - `src/server/services/chat-service.ts` — participant chat access, message writes, flags, reports, and admin transcript reads.
 - `src/server/services/chat-queries.ts` — admin flag and report queue reads.
+- `src/server/services/review-service.ts` — create review, transactional aggregates, hide/unhide, and review-request cron.
+- `src/server/services/review-queries.ts` — low-rating, hidden, and recent review reads.
+- `src/server/services/moderation-service.ts` — strikes, tutor warnings, suspend/ban/restore, and audit rows.
+- `src/server/services/moderation-queries.ts` — admin account list/detail and active-strike reads.
+- `src/server/services/account-service.ts` — banned/suspended account guard for protected writes.
 - `src/lib/realtime/pusher-server.ts` — private channel auth and best-effort message triggers.
 - `src/server/payments/provider.ts` — manual provider interface; bKash merchant provider is intentionally not implemented.
 - `src/server/storage/` — local and R2 storage drivers, magic-byte checks, public media URLs.
@@ -275,6 +296,12 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - Reminders go only to `CONFIRMED` bookings in the T-24h and T-2h windows. `reminderWindow` boundaries are (2h, 24h] and (0, 2h]; after the start, no reminder.
 - `EmailLog.subject/html/text` are the retry payload. New tracked emails always store them; old rows without a payload are skipped. The retry task claims `FAILED` rows atomically and stops at three attempts. Never reuse an existing dedupe key for a different message.
 - Admin dispute pages are read-only until M9. The transcript link and payment/payout context are there so a human can review safely; no resolve/refund buttons yet.
+- Only the student reviews, only once, and only after `COMPLETED` (D025). Do not add a tutor review or a review edit path without a new decision.
+- Review aggregate updates lock the `TutorProfile` row and recompute from visible rows in the same transaction. Hidden reviews stay in the database, are excluded from public reads and aggregates, and unhide must recompute again.
+- Public profiles show up to 20 visible reviews but `ratingCount` counts all visible reviews. Do not infer the count from the rendered list.
+- Low ratings are list-only. Never auto-hide, warn, strike, suspend, or ban from a rating. Admin judgement needs context and a human decision.
+- `assertAccountActive` runs in review, booking, and chat writes so banned/suspended users fail service calls even if a route check is missed. Keep it in the service layer.
+- A tutor warning creates one `WARNING` strike and one `TUTOR_WARNING` email with the `strike:<id>:tutor_warning` dedupe key. Manual strikes do not increment `noShowCount`.
 - Payment evidence is normalized in the service (trim/uppercase trx ID, strip phone spaces/dashes) so direct service callers are safe even if they skip the browser form.
 - An empty `PLATFORM_BKASH_NUMBER` must keep the honest “not configured” state and disable submission. Never invent a number or show a fake transfer instruction.
 - `expirePaymentReviews()` is guarded and uses `EmailLog.dedupeKey`; keep it idempotent and run the cron twice after changes.
@@ -292,7 +319,8 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - The remote Supabase pooler can exceed Vitest's 5-second default, so `vitest.config.ts` sets `testTimeout: 60_000`. Keep it for integration runs.
 - After a large change, restart `npm run dev` instead of trusting a long-lived hot-reload session. A stale M4 dev server returned 500 for `/login` and `/tutors/[slug]` until restarted.
 - `npm run seed:dev` is local-only and labelled. Never run it against production or remove its production guard.
-- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M6) instead of iframe or `window.open` sizing.
+- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M8) instead of iframe or `window.open` sizing.
+- Integration test files share one database. `npm run test:integration` runs them sequentially to keep cron/reminder counts deterministic; parallel files can see each other's bookings. Keep `--no-file-parallelism` unless the tests get isolated databases.
 
 ## Security debt
 

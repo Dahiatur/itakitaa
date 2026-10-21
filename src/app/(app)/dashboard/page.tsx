@@ -125,9 +125,9 @@ export default async function DashboardPage() {
             </p>
           ) : user.role === "ADMIN" ? (
             <p className="mt-3 text-sm leading-6 text-muted">
-              You&apos;re an admin. Tutor verification, payment confirmation,
-              refunds, payouts, flagged chats, and safety reports are live;
-              disputes arrive with a later milestone.
+              You&apos;re an admin. Tutor verification, payments, refunds,
+              payouts, chats, reports, reviews, warnings, and account limits
+              are live. The dispute queue is read-only for now.
             </p>
           ) : (
             <p className="mt-3 text-sm leading-6 text-muted">

@@ -154,6 +154,7 @@ enum EmailType {
   PAYOUT_SENT
   REPORT_ALERT
   FLAG_ALERT
+  TUTOR_WARNING
 }
 
 enum CancellationReason {

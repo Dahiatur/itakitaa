@@ -710,6 +710,11 @@ export async function cancelConfirmedBooking(
         );
       }
 
+      await tx.tutorProfile.update({
+        where: { id: booking.tutorId },
+        data: { sessionsCancelled: { increment: 1 } },
+      });
+
       if (amounts.refundAmount > 0 && booking.payment) {
         const refund = await tx.refund.create({
           data: {
@@ -1237,6 +1242,11 @@ export async function markNoShow(
           409,
         );
       }
+
+      await tx.tutorProfile.update({
+        where: { id: booking.tutorId },
+        data: { sessionsCancelled: { increment: 1 } },
+      });
 
       if (amounts.refundAmount > 0 && booking.payment) {
         const refund = await tx.refund.create({

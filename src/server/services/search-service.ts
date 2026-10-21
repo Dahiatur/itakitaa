@@ -1,6 +1,8 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { PUBLIC_REVIEW_LIMIT } from "@/config/reviews";
 import { SEARCH_FETCH_LIMIT, SEARCH_PAGE_SIZE } from "@/config/quality";
 import { prisma } from "@/lib/db";
+import { reviewerDisplayName } from "@/lib/reviews";
 import {
   matchesTutorQuery,
   paginateRanked,
@@ -50,6 +52,23 @@ type PublicTutorRow = Prisma.TutorProfileGetPayload<{
   select: typeof publicTutorSelect;
 }>;
 
+const publicTutorProfileSelect = {
+  ...publicTutorSelect,
+  reviews: {
+    where: { isHidden: false },
+    orderBy: { createdAt: "desc" as const },
+    take: PUBLIC_REVIEW_LIMIT,
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      student: { select: { name: true } },
+      booking: { select: { courseName: true } },
+    },
+  },
+} satisfies Prisma.TutorProfileSelect;
+
 export type PublicTutorCourse = {
   courseName: string;
   universityCode: string | null;
@@ -72,8 +91,18 @@ export type PublicTutorSearchResult = {
   isNew: boolean;
 };
 
+export type PublicTutorReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: Date;
+  courseName: string;
+  reviewerName: string;
+};
+
 export type PublicTutorProfile = PublicTutorSearchResult & {
   videoUrl: string | null;
+  reviews: PublicTutorReview[];
 };
 
 export type SearchTutorsResult = {
@@ -224,7 +253,7 @@ export async function getPublicTutorBySlug(
 
   const row = await client.tutorProfile.findFirst({
     where: { ...eligibleTutorWhere(), slug },
-    select: publicTutorSelect,
+    select: publicTutorProfileSelect,
   });
 
   if (!row) return null;
@@ -232,6 +261,14 @@ export async function getPublicTutorBySlug(
   return {
     ...toPublicTutor(row),
     videoUrl: getMediaUrl(row.demoVideoKey),
+    reviews: row.reviews.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt,
+      courseName: review.booking.courseName,
+      reviewerName: reviewerDisplayName(review.student.name),
+    })),
   };
 }
 

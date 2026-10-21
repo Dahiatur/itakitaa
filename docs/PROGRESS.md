@@ -13,6 +13,7 @@ Last updated: 2026-10-21
 - Milestone 5: **done — verified locally and against the connected Supabase dev database**
 - Milestone 6: **done — verified locally and against the connected Supabase dev database**
 - Milestone 7: **done — verified locally and against the connected Supabase dev database**
+- Milestone 8: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -24,14 +25,14 @@ Last updated: 2026-10-21
 - [x] M5 — Manual payments, escrow, refunds, payouts
 - [x] M6 — Chat, keyword flags, harassment report
 - [x] M7 — Completion, cron jobs, reminders, auto-release
-- [ ] M8 — Reviews, ratings, strikes
+- [x] M8 — Reviews, ratings, strikes
 - [ ] M9 — Admin polish: disputes, flags, audit
 - [ ] M10 — Landing, policies, mobile polish, launch
 - [ ] M11 — Optional bKash merchant integration
 
 ## Now
 
-M1–M7 are complete. The app now has:
+M1–M8 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -56,19 +57,25 @@ M1–M7 are complete. The app now has:
 - both-party completion confirmation on `/bookings/[id]` after the session ends, with guarded duplicate confirmation, a 12-hour auto-release, and exactly one `Payout` per completed booking;
 - participant dispute initiation with a reason and note, which moves the booking to `DISPUTED` and blocks auto-release; `/admin/disputes` is a read-only queue with the full booking and transcript context;
 - T-24h and T-2h booking reminders with the Meet link, completion prompts after a session ends, and a bounded retry task for failed tracked emails;
-- a single idempotent `/api/cron/tick` covering hold expiry, payment-review expiry, stale completion, auto-release, reminders, prompts, and email retries.
+- a single idempotent `/api/cron/tick` covering hold expiry, payment-review expiry, stale completion, auto-release, reminders, prompts, review requests, and email retries;
+- one student review per completed booking, with a 1–5 rating and optional note, guarded against tutors, unrelated students, incomplete sessions, and duplicates;
+- transactional tutor rating aggregates, public profile reviews (up to 20 visible, first name + last initial only), and hidden-review exclusion;
+- admin review moderation at `/admin/reviews` with a low-rating list, hide/unhide plus reason, audit rows, and immediate aggregate recomputation;
+- admin account search and detail at `/admin/users` with strikes, tutor warning emails, suspend/ban/restore actions, active-strike history, and audit rows;
+- tutor `sessionsCompleted`/`sessionsCancelled` counters updated on completion and confirmed cancellation/no-show;
+- a service-level account-status guard so banned or suspended users fail review, booking, and chat writes even outside the page/auth checks.
 
-M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
+M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M7 is implemented and verified; commit it next. Then start **M8 — reviews, ratings, and strikes**:
+M8 is implemented and verified; commit it next. Then start **M9 — admin panel polish**:
 
-1. Add one review per completed booking from each participant, with rating validation and honest aggregates.
-2. Add rating-derived warnings/strike rules without automatic punishment.
-3. Keep dispute resolution and moderation actions read-only until M9.
+1. Add dispute resolution with the full evidence timeline and money outcomes.
+2. Add flag/report adjudication and optional strike actions from those queues.
+3. Expand user detail with bookings, payments, reports, flags, and an audit viewer.
 4. Do not add the bKash merchant API; that stays in M11.
 
 Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Add real Pusher credentials and repeat the two-browser chat check with live delivery, not only polling. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
@@ -473,9 +480,59 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - `DISPUTED` is a terminal-info state for M7; only M9 will add resolution and money movements.
 - Auto-release and confirmation both use the same `finaliseCompletion` helper, so they cannot create a payout twice.
 
+### 2026-10-21 — Milestone 8
+
+**Built**
+
+- Review policy and pure helpers in `src/config/reviews.ts` and `src/lib/reviews.ts`: student-only eligibility, one review per completed booking, 1–5 rating validation, visible-only aggregate math, and reviewer display names shortened to first name + last initial.
+- `review-service.ts`:
+  - `createReview` finds the booking by `id + studentId`, so tutors and unrelated students get a warm 404 instead of a review path;
+  - the `Review.bookingId` unique index plus a duplicate pre-check return a 409 with a human message;
+  - the tutor `TutorProfile` row is locked, the review is created, and the aggregate is recomputed inside one transaction;
+  - hide/unhide requires a reason for hiding, writes `REVIEW_HIDDEN`/`REVIEW_UNHIDDEN`, and recomputes the aggregate immediately.
+- Student UI on `/bookings/[id]`: a rating selector, optional 1,000-character note, inline success/error state, a read-only review card after submission, and the hidden-review reason from the team.
+- Public profiles now render up to 20 visible reviews with reviewer names shortened; hidden reviews are excluded from the list and aggregate. The rating count reflects all visible reviews, so the list can be shorter than the count.
+- Admin `/admin/reviews`: low ratings (3 or below) are list-only, hidden and recent reviews are visible with context, and hide/unhide actions update the public profile and tutor aggregate.
+- Admin `/admin/users` search/list and `/admin/users/[id]` detail, plus `moderation-service.ts`:
+  - manual strikes with type, reason, audit row, and active-strike history;
+  - tutor warnings create a `WARNING` strike and send the new `TUTOR_WARNING` email once per strike;
+  - suspend (1–365 days), ban, and restore with reason, `sessionInvalidBefore`, and `USER_SUSPENDED`/`USER_BANNED`/`USER_RESTORED` audit rows;
+  - admin-target guards block self-moderation.
+- `account-service.ts` adds `assertAccountActive`; review creation, booking creation, chat sending, and chat reporting now reject banned or currently suspended accounts with a warm 403.
+- Completion increments `TutorProfile.sessionsCompleted` exactly once. Confirmed cancellation and both no-show paths increment `sessionsCancelled` exactly once.
+- `/api/cron/tick` now sends review-request emails for completed bookings without a review, deduped by `booking:<id>:review_request_student`.
+- Email templates for review requests and tutor warnings. Migration `20261021010000_m8_tutor_warning_email_type` adds `EmailType.TUTOR_WARNING`.
+- The stale pre-M8 wording “one review from each participant” was corrected everywhere: only the student reviews, once, per D025.
+
+**Verification**
+
+- `npm run prisma:generate` — clean.
+- `npm run prisma:deploy` — applied `20261021010000_m8_tutor_warning_email_type` to the connected Supabase dev database.
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 165 unit tests passing (10 new): eligibility, tutor/unrelated-student rejection, incomplete and duplicate refusal, aggregate rounding, hidden-review exclusion, display names, and review/moderation validation.
+- `npm run test:integration` — 49 tests passing against `TEST_DATABASE_URL` (7 new): create/duplicate/non-student/incomplete review, visible aggregate updates, hide/unhide recomputation, idempotent review requests, warnings and strikes, banned-user booking/chat rejection, and suspend/ban/restore audit rows.
+- `npm run build` — clean production build with the new review and moderation routes.
+- The integration script now runs files sequentially. In parallel mode the pre-existing completion-reminder test can see another test file's bookings in the shared database and over-count reminders; that is test isolation, not an app path. Sequential runs are deterministic.
+- True 390×844 headless Edge/CDP smoke with separate student and admin sessions:
+  - student submitted a 4/5 review; the booking page swapped to “Your review” and the public profile showed `4.0 / 5 from 1 review` with `Nusrat J.`;
+  - admin hid the review with a reason; the public profile returned to the honest empty state, the booking page showed the hidden notice and reason, and `/admin/reviews` listed one hidden review;
+  - admin sent a tutor warning; a `WARNING` strike appeared and the email was written by the console provider;
+  - admin suspended a student for 7 days; the account page showed the suspension and `Restore account`;
+  - admin made the review visible again; the public aggregate returned to 4.0 / 1 review;
+  - every checked page reported `innerWidth: 390`, `scrollWidth: 390`, and zero overflowing elements; screenshots were reviewed.
+- Temporary smoke users, tutor profile, booking, payment, review, strike, audit/email rows, CDP scripts, Edge profile, and screenshots were removed after verification.
+
+**Notes**
+
+- Low ratings do not trigger automatic warnings, strikes, or suspension. They are a review queue only, per the milestone scope.
+- A hidden review stays in the database and is excluded from public reads and aggregates. Unhiding recalculates both immediately.
+- Manual strikes do not increment `noShowCount`; only the existing tutor no-show path does.
+- M8 keeps admin account moderation intentionally small. M9 owns dispute resolution, flag/report adjudication, the full user timeline, and the audit viewer.
+
 ## Known bugs
 
-- None known. M1–M7 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M8 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -489,7 +546,7 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Reviews, dispute resolution/moderation actions, and strikes/suspensions (M8–M9).
+- Dispute resolution, flag/report adjudication, full user timeline, and audit viewer (M9).
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on
