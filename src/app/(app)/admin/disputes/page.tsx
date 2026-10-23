@@ -46,8 +46,9 @@ export default async function AdminDisputesPage() {
       </div>
 
       <div className="mt-5 rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-        Resolution tools arrive in M9. For now, this queue is read-only so every
-        case is seen in full context before money moves.
+        Open a case to read the confirmations, Meet-link clicks, chat, and
+        payment together. Refunds and payouts only become queues after you close
+        the case, so nothing moves from a single click.
       </div>
 
       <section className="mt-6">
@@ -130,12 +131,20 @@ export default async function AdminDisputesPage() {
                     Tutor payout if released: ৳
                     {dispute.booking.payment?.tutorPayout ?? 0}
                   </p>
-                  <Link
-                    href={`/admin/bookings/${dispute.booking.id}#chat`}
-                    className="btn-primary min-h-9 px-3 py-1.5 text-sm"
-                  >
-                    Open transcript
-                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={`/admin/disputes/${dispute.id}`}
+                      className="btn-primary min-h-9 px-3 py-1.5 text-sm"
+                    >
+                      Review case
+                    </Link>
+                    <Link
+                      href={`/admin/bookings/${dispute.booking.id}#chat`}
+                      className="btn-secondary min-h-9 px-3 py-1.5 text-sm"
+                    >
+                      Open transcript
+                    </Link>
+                  </div>
                 </div>
               </li>
             ))}

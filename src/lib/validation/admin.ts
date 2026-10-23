@@ -1,0 +1,161 @@
+import { z } from "zod";
+import {
+  DISPUTE_RESOLUTION_NOTE_MAX_LENGTH,
+  DISPUTE_RESOLUTION_NOTE_MIN_LENGTH,
+  disputeOutcomes,
+} from "@/config/completion";
+import {
+  SUSPENSION_MAX_DAYS,
+  strikeTypes,
+} from "@/config/reviews";
+
+const resolutionNote = z
+  .string()
+  .trim()
+  .min(
+    DISPUTE_RESOLUTION_NOTE_MIN_LENGTH,
+    "Write a short note the team can understand.",
+  )
+  .max(
+    DISPUTE_RESOLUTION_NOTE_MAX_LENGTH,
+    `Please keep the note under ${DISPUTE_RESOLUTION_NOTE_MAX_LENGTH} characters.`,
+  );
+
+const optionalStrike = {
+  strikeType: z
+    .enum(strikeTypes, {
+      errorMap: () => ({ message: "Choose a strike type." }),
+    })
+    .optional(),
+  strikeReason: z
+    .string()
+    .trim()
+    .max(600, "Please keep the strike reason under 600 characters.")
+    .optional(),
+};
+
+function checkStrike(
+  value: { strikeType?: string; strikeReason?: string },
+  context: z.RefinementCtx,
+) {
+  if (value.strikeType && (value.strikeReason?.length ?? 0) < 10) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["strikeReason"],
+      message: "Write a short, factual reason for the strike.",
+    });
+  }
+
+  if (!value.strikeType && value.strikeReason) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["strikeType"],
+      message: "Choose a strike type as well.",
+    });
+  }
+}
+
+export const resolveDisputeSchema = z
+  .object({
+    outcome: z.enum(disputeOutcomes, {
+      errorMap: () => ({ message: "Choose what should happen to the money." }),
+    }),
+    refundAmount: z.coerce
+      .number({ invalid_type_error: "Enter a whole taka amount." })
+      .int("Enter a whole taka amount.")
+      .min(0, "A refund can't be negative.")
+      .optional(),
+    payoutAmount: z.coerce
+      .number({ invalid_type_error: "Enter a whole taka amount." })
+      .int("Enter a whole taka amount.")
+      .min(0, "A payout can't be negative.")
+      .optional(),
+    resolutionNote,
+  })
+  .superRefine((value, context) => {
+    if (
+      value.outcome === "RELEASE_PARTIAL" ||
+      value.outcome === "REFUND_PARTIAL"
+    ) {
+      if (value.refundAmount === undefined) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["refundAmount"],
+          message: "Enter the refund amount for a partial outcome.",
+        });
+      }
+
+      if (value.outcome === "RELEASE_PARTIAL" && value.payoutAmount === undefined) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["payoutAmount"],
+          message: "Enter the tutor payout for a partial release.",
+        });
+      }
+    }
+  });
+
+export type ResolveDisputeInput = z.infer<typeof resolveDisputeSchema>;
+
+export const resolveFlagSchema = z
+  .object({
+    status: z.enum(["RESOLVED", "DISMISSED"], {
+      errorMap: () => ({ message: "Choose resolve or dismiss." }),
+    }),
+    resolutionNote: resolutionNote,
+    ...optionalStrike,
+  })
+  .superRefine(checkStrike);
+
+export type ResolveFlagInput = z.infer<typeof resolveFlagSchema>;
+
+export const resolveReportSchema = z
+  .object({
+    status: z.enum(["RESOLVED", "DISMISSED"], {
+      errorMap: () => ({ message: "Choose resolve or dismiss." }),
+    }),
+    resolutionNote: resolutionNote,
+    accountAction: z
+      .enum(["NONE", "SUSPEND", "BAN"], {
+        errorMap: () => ({ message: "Choose an account action." }),
+      })
+      .default("NONE"),
+    suspendDays: z.coerce
+      .number({ invalid_type_error: "Choose how many days to suspend." })
+      .int("Choose a whole number of days.")
+      .min(1, "Suspend for at least 1 day.")
+      .max(
+        SUSPENSION_MAX_DAYS,
+        `Suspend for at most ${SUSPENSION_MAX_DAYS} days.`,
+      )
+      .optional(),
+    accountReason: z
+      .string()
+      .trim()
+      .max(600, "Please keep the account reason under 600 characters.")
+      .optional(),
+    ...optionalStrike,
+  })
+  .superRefine((value, context) => {
+    checkStrike(value, context);
+
+    if (value.accountAction !== "NONE") {
+      if ((value.accountReason?.length ?? 0) < 10) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["accountReason"],
+          message: "Write a short reason for the account action.",
+        });
+      }
+
+      if (value.accountAction === "SUSPEND" && !value.suspendDays) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["suspendDays"],
+          message: "Choose how many days to suspend.",
+        });
+      }
+    }
+  });
+
+export type ResolveReportInput = z.infer<typeof resolveReportSchema>;

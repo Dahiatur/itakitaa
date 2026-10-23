@@ -29,10 +29,63 @@ export type PaymentQueueRow = Prisma.PaymentGetPayload<{
 }>;
 
 export async function listPaymentsForReview(
+  options: { q?: string } = {},
   client: DbClient = prisma,
 ): Promise<PaymentQueueRow[]> {
+  const q = options.q?.trim() ?? "";
+
   return client.payment.findMany({
-    where: { status: "SUBMITTED" },
+    where: {
+      AND: [
+        { status: "SUBMITTED" },
+        q
+          ? {
+              OR: [
+                { trxId: { contains: q, mode: "insensitive" } },
+                { senderPhone: { contains: q, mode: "insensitive" } },
+                { providerRef: { contains: q, mode: "insensitive" } },
+                {
+                  booking: {
+                    code: { contains: q, mode: "insensitive" },
+                  },
+                },
+                {
+                  booking: {
+                    student: {
+                      name: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  booking: {
+                    student: {
+                      email: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  booking: {
+                    tutor: {
+                      user: {
+                        name: { contains: q, mode: "insensitive" },
+                      },
+                    },
+                  },
+                },
+                {
+                  booking: {
+                    tutor: {
+                      user: {
+                        email: { contains: q, mode: "insensitive" },
+                      },
+                    },
+                  },
+                },
+              ],
+            }
+          : {},
+      ],
+    },
     orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }],
     take: 100,
     include: paymentQueueInclude,
@@ -138,10 +191,48 @@ export type RefundQueueRow = Prisma.RefundGetPayload<{
 }>;
 
 export async function listPendingRefunds(
+  options: { q?: string } = {},
   client: DbClient = prisma,
 ): Promise<RefundQueueRow[]> {
+  const q = options.q?.trim() ?? "";
+
   return client.refund.findMany({
-    where: { status: "PENDING" },
+    where: {
+      AND: [
+        { status: "PENDING" },
+        q
+          ? {
+              OR: [
+                { reason: { contains: q, mode: "insensitive" } },
+                {
+                  booking: {
+                    code: { contains: q, mode: "insensitive" },
+                  },
+                },
+                {
+                  booking: {
+                    student: {
+                      name: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  booking: {
+                    student: {
+                      email: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  payment: {
+                    trxId: { contains: q, mode: "insensitive" },
+                  },
+                },
+              ],
+            }
+          : {},
+      ],
+    },
     orderBy: { createdAt: "asc" },
     take: 100,
     include: refundQueueInclude,
@@ -183,10 +274,51 @@ export type PayoutQueueRow = Prisma.PayoutGetPayload<{
 }>;
 
 export async function listPendingPayouts(
+  options: { q?: string } = {},
   client: DbClient = prisma,
 ): Promise<PayoutQueueRow[]> {
+  const q = options.q?.trim() ?? "";
+
   return client.payout.findMany({
-    where: { status: "PENDING" },
+    where: {
+      AND: [
+        { status: "PENDING" },
+        q
+          ? {
+              OR: [
+                { trxId: { contains: q, mode: "insensitive" } },
+                { notes: { contains: q, mode: "insensitive" } },
+                {
+                  booking: {
+                    code: { contains: q, mode: "insensitive" },
+                  },
+                },
+                {
+                  tutor: {
+                    user: {
+                      name: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  tutor: {
+                    user: {
+                      email: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  tutor: {
+                    user: {
+                      phone: { contains: q, mode: "insensitive" },
+                    },
+                  },
+                },
+              ],
+            }
+          : {},
+      ],
+    },
     orderBy: { createdAt: "asc" },
     take: 100,
     include: payoutQueueInclude,
@@ -227,6 +359,24 @@ const adminBookingInclude = {
   dispute: {
     include: {
       openedBy: { select: { id: true, name: true, email: true, role: true } },
+    },
+  },
+  joinLogs: {
+    orderBy: { clickedAt: "asc" as const },
+    select: {
+      id: true,
+      role: true,
+      clickedAt: true,
+      user: { select: { id: true, name: true, email: true } },
+    },
+  },
+  review: {
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      isHidden: true,
+      createdAt: true,
     },
   },
   strikes: {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { AdminRefundAction } from "@/components/admin/AdminRefundAction";
 import { getCurrentUser } from "@/lib/current-user";
 import {
@@ -20,13 +21,18 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-export default async function AdminRefundsPage() {
+export default async function AdminRefundsPage({
+  searchParams,
+}: {
+  searchParams: { q?: string };
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/refunds");
   if (user.role !== "ADMIN") notFound();
 
+  const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([
-    listPendingRefunds(),
+    listPendingRefunds({ q }),
     listRecentRefunds(),
   ]);
 
@@ -51,6 +57,12 @@ export default async function AdminRefundsPage() {
         </Link>
       </div>
 
+      <AdminQueueSearch
+        action="/admin/refunds"
+        q={q}
+        placeholder="Search booking, student, trx ID, or reason"
+      />
+
       <section className="mt-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Waiting to be sent</h2>
@@ -61,8 +73,9 @@ export default async function AdminRefundsPage() {
 
         {pending.length === 0 ? (
           <div className="card mt-3 p-6 text-sm leading-6 text-muted">
-            No refunds are waiting. Cancellations and rejected payments create
-            them automatically.
+            {q
+              ? `No pending refunds match “${q}”. Try a booking code, student name, or trx ID.`
+              : "No refunds are waiting. Cancellations and rejected payments create them automatically."}
           </div>
         ) : (
           <ul className="mt-3 space-y-3">

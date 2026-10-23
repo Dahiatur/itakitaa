@@ -10,6 +10,44 @@ export const REMINDER_2H_HOURS = 2;
 /** A dispute note is deliberately bounded for the admin queue. */
 export const DISPUTE_DETAILS_MAX_LENGTH = 2000;
 
+/** Resolution notes are visible only to the admin team and audit trail. */
+export const DISPUTE_RESOLUTION_NOTE_MIN_LENGTH = 10;
+export const DISPUTE_RESOLUTION_NOTE_MAX_LENGTH = 2000;
+
+export const disputeOutcomes = [
+  "RELEASE_FULL",
+  "RELEASE_PARTIAL",
+  "REFUND_FULL",
+  "REFUND_PARTIAL",
+] as const;
+
+export type DisputeOutcomeValue = (typeof disputeOutcomes)[number];
+
+export const disputeOutcomeLabels: Record<DisputeOutcomeValue, string> = {
+  RELEASE_FULL: "Release the full payout to the tutor",
+  RELEASE_PARTIAL: "Release part and refund part",
+  REFUND_FULL: "Refund the student in full",
+  REFUND_PARTIAL: "Refund part of the session",
+};
+
+export const disputeOutcomeDescriptions: Record<
+  DisputeOutcomeValue,
+  string
+> = {
+  RELEASE_FULL:
+    "The session stands. The tutor receives their normal payout and the student receives nothing back.",
+  RELEASE_PARTIAL:
+    "The session still counts as completed, but part of the student's money goes back and the tutor receives the rest.",
+  REFUND_FULL:
+    "The booking is cancelled with a dispute refund. The student gets all held money back and no tutor payout is created.",
+  REFUND_PARTIAL:
+    "The booking is cancelled with a dispute refund. The student gets part of the held money back and no tutor payout is created.",
+};
+
+export function isReleaseOutcome(outcome: DisputeOutcomeValue): boolean {
+  return outcome === "RELEASE_FULL" || outcome === "RELEASE_PARTIAL";
+}
+
 export const disputeReasons = [
   "TUTOR_NO_SHOW",
   "STUDENT_NO_SHOW",

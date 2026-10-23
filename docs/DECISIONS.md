@@ -177,3 +177,24 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 **Why:** Search is the first surface strangers see, so it must not leak contact details or real-time meeting links, and it must not invent reviews or activity. A single shared eligibility definition keeps the list and the detail page from disagreeing, and score-based ordering avoids pushing the cheapest (often least experienced) tutor to the top.
 **Impact:** `src/server/services/search-service.ts` owns the eligibility `where` clause and public field projection; `src/lib/search.ts` owns parsing, matching, scoring, and pagination, and is the tested definition of each rule. Only the female-only filter exists at launch — no general gender filter. Public pages must never use `TutorProfileSummary` or any select that includes private fields. `/search` and `/tutors/[slug]` are dynamic and must stay out of `robots.ts` disallow list while `/api` and signed-in areas stay blocked. Moving past 200 eligible tutors means moving scoring into SQL, not raising the cap silently.
 
+## D036 — Dispute resolution is a one-way, split-guarded money decision
+**Decision:** Only an `OPEN` dispute on a `DISPUTED` booking with a `HELD` payment and no existing payout or refund can be resolved. The admin picks one of four outcomes: `RELEASE_FULL`, `RELEASE_PARTIAL`, `REFUND_FULL`, or `REFUND_PARTIAL`. The service validates integer taka, `refundAmount + payoutAmount <= amountDue`, and `payoutAmount <= tutorPayout`. Releases end `COMPLETED`; refunds end `CANCELLED` with `CancellationReason.DISPUTE_REFUND`. Any refund or payout is created as `PENDING` for the normal money queues. Resolution writes one `DISPUTE_RESOLVED` audit row and increments exactly one of `sessionsCompleted`/`sessionsCancelled`. A second resolution is rejected.
+
+**Why:** A dispute is a human money decision, not a sequence of ad-hoc edits. Making the split explicit and validated prevents overdrawing held money, and queueing the result preserves the existing refund/payout audit and manual bKash step.
+
+**Impact:** Reopening a resolved dispute and editing its refund/payout from the case page are intentionally unsupported. Refunds and payouts are still marked paid only in their normal queues. M9 adds no email type for resolution; the queue is the operational handoff. See `src/lib/disputes.ts` and `src/server/services/dispute-service.ts`.
+
+## D037 — Flag/report adjudication can apply strikes and account actions, but flags stay advisory
+**Decision:** Resolving or dismissing a keyword flag requires a written note and may optionally add a strike. A flag on its own never punishes the sender. Resolving a safety report requires a note, may add a strike, and may also suspend (1–365 days) or ban the reported account. The report decision, strike, and account action run in one transaction with `FLAG_RESOLVED`, `REPORT_RESOLVED`, `STRIKE_ISSUED`, and `USER_SUSPENDED`/`USER_BANNED` audit rows. Admin-target and self-moderation guards still apply.
+
+**Why:** Keyword flags have false positives, including legitimate bKash refund conversations. The account action belongs with the human report decision so a suspension cannot be half-applied, and the audit trail remains complete.
+
+**Impact:** Every decision needs a human note. A report against an admin is blocked by the same guard as other admin moderation. No automatic strike, suspension, or ban is triggered by a flag or a low rating.
+
+## D038 — Admin visibility is read-only and evidence-based
+**Decision:** `/admin/audit` is a read-only, filterable viewer over append-only `AuditLog` rows (actor/text, action, entity type, entity ID, 50 per page). Authenticated non-admins receive HTTP 403 on `/admin` pages; unauthenticated visitors still redirect to `/login`, and every admin API calls `requireAdmin()`. Meet-link clicks are participant-only evidence with the first click recorded in `studentJoinedAt`/`tutorJoinedAt`; a click is never proof of attendance, completion, or a no-show.
+
+**Why:** Admins need to reconstruct a decision without being able to rewrite history. A 403 is the honest answer for a logged-in account that lacks the role, and join evidence must help a human without pretending to be a reliable attendance record.
+
+**Impact:** Do not add edit/delete routes for audit, dispute, refund, payout, payment, message, report, or flag rows. Use status fields for lifecycle changes. Do not treat a join click as attendance in no-show logic. The shared `.input` style is the expected admin form control.
+

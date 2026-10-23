@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { AdminPayoutAction } from "@/components/admin/AdminPayoutAction";
 import { getCurrentUser } from "@/lib/current-user";
 import {
@@ -20,13 +21,18 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-export default async function AdminPayoutsPage() {
+export default async function AdminPayoutsPage({
+  searchParams,
+}: {
+  searchParams: { q?: string };
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payouts");
   if (user.role !== "ADMIN") notFound();
 
+  const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([
-    listPendingPayouts(),
+    listPendingPayouts({ q }),
     listRecentPayouts(),
   ]);
 
@@ -51,6 +57,12 @@ export default async function AdminPayoutsPage() {
         </Link>
       </div>
 
+      <AdminQueueSearch
+        action="/admin/payouts"
+        q={q}
+        placeholder="Search booking, tutor, trx ID, or phone"
+      />
+
       <section className="mt-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Waiting to be sent</h2>
@@ -61,8 +73,9 @@ export default async function AdminPayoutsPage() {
 
         {pending.length === 0 ? (
           <div className="card mt-3 p-6 text-sm leading-6 text-muted">
-            No payouts are waiting. Cancellations with tutor compensation and
-            completed sessions create them.
+            {q
+              ? `No pending payouts match “${q}”. Try a booking code, tutor name, or phone.`
+              : "No payouts are waiting. Cancellations with tutor compensation and completed sessions create them."}
           </div>
         ) : (
           <ul className="mt-3 space-y-3">

@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-10-21
+Last updated: 2026-10-23
 
 ## Status
 
@@ -14,6 +14,7 @@ Last updated: 2026-10-21
 - Milestone 6: **done — verified locally and against the connected Supabase dev database**
 - Milestone 7: **done — verified locally and against the connected Supabase dev database**
 - Milestone 8: **done — verified locally and against the connected Supabase dev database**
+- Milestone 9: **done — verified locally and against the connected Supabase dev database**
 - App code: **started**
 
 ## Milestones
@@ -26,13 +27,13 @@ Last updated: 2026-10-21
 - [x] M6 — Chat, keyword flags, harassment report
 - [x] M7 — Completion, cron jobs, reminders, auto-release
 - [x] M8 — Reviews, ratings, strikes
-- [ ] M9 — Admin polish: disputes, flags, audit
+- [x] M9 — Admin polish: disputes, flags, audit
 - [ ] M10 — Landing, policies, mobile polish, launch
 - [ ] M11 — Optional bKash merchant integration
 
 ## Now
 
-M1–M8 are complete. The app now has:
+M1–M9 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -55,7 +56,7 @@ M1–M8 are complete. The app now has:
 - advisory keyword flags for BD phone numbers, bKash, and WhatsApp, plus one-tap harassment/inappropriate/academic/spam reports that reach admin queues with booking context and a read-only transcript;
 - a `/tutor/bookings` list and a tutor dashboard sessions card, so tutors can reach the chat without a direct link;
 - both-party completion confirmation on `/bookings/[id]` after the session ends, with guarded duplicate confirmation, a 12-hour auto-release, and exactly one `Payout` per completed booking;
-- participant dispute initiation with a reason and note, which moves the booking to `DISPUTED` and blocks auto-release; `/admin/disputes` is a read-only queue with the full booking and transcript context;
+- participant dispute initiation with a reason and note, which moves the booking to `DISPUTED` and blocks auto-release; `/admin/disputes` resolves the case with full booking, payment, join, chat, report, refund, and payout context;
 - T-24h and T-2h booking reminders with the Meet link, completion prompts after a session ends, and a bounded retry task for failed tracked emails;
 - a single idempotent `/api/cron/tick` covering hold expiry, payment-review expiry, stale completion, auto-release, reminders, prompts, review requests, and email retries;
 - one student review per completed booking, with a 1–5 rating and optional note, guarded against tutors, unrelated students, incomplete sessions, and duplicates;
@@ -63,19 +64,25 @@ M1–M8 are complete. The app now has:
 - admin review moderation at `/admin/reviews` with a low-rating list, hide/unhide plus reason, audit rows, and immediate aggregate recomputation;
 - admin account search and detail at `/admin/users` with strikes, tutor warning emails, suspend/ban/restore actions, active-strike history, and audit rows;
 - tutor `sessionsCompleted`/`sessionsCancelled` counters updated on completion and confirmed cancellation/no-show;
-- a service-level account-status guard so banned or suspended users fail review, booking, and chat writes even outside the page/auth checks.
+- a service-level account-status guard so banned or suspended users fail review, booking, and chat writes even outside the page/auth checks;
+- four dispute outcomes at `/admin/disputes/[id]`: full release, partial release, full refund, and partial refund. Release ends `COMPLETED`; refund ends `CANCELLED` with `DISPUTE_REFUND`. Refunds and payouts enter their normal queues as `PENDING`, and the split is validated so refund + payout never exceeds `amountDue`;
+- flag and report adjudication from `/admin/flags` and `/admin/reports`, with a required note and an optional strike; a report can also suspend or ban the reported account in the same transaction. A flag alone never punishes anyone;
+- expanded `/admin/users/[id]` with bookings, payments, disputes, reports, flags, strikes, join evidence, and the account audit trail, plus a filterable read-only `/admin/audit` viewer (actor, action, entity, metadata, timestamp, 50 per page);
+- money-queue search on payments, refunds, and payouts by booking code, name, trx ID, or phone, with an honest no-match state;
+- a full admin booking timeline that includes payment, Meet-link clicks, completion, dispute, cancellation, refunds, and payouts. Meet-link clicks are evidence only, never proof of attendance;
+- HTTP 403 for logged-in non-admins on `/admin` pages, while unauthenticated visitors still redirect to login; every admin API uses `requireAdmin()`.
 
-M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
+M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. **M9 adds no migration**: it uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling. M9 adds no new environment variables.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M8 is implemented and verified; commit it next. Then start **M9 — admin panel polish**:
+M9 is implemented, verified, and committed locally. The commit still needs to be pushed once GitHub authentication is available. Then start **M10 — landing, policies, mobile polish, and launch**:
 
-1. Add dispute resolution with the full evidence timeline and money outcomes.
-2. Add flag/report adjudication and optional strike actions from those queues.
-3. Expand user detail with bookings, payments, reports, flags, and an audit viewer.
+1. Build the honest landing page, policies, and launch copy.
+2. Do the final mobile and accessibility pass across public and signed-in pages.
+3. Add deployment configuration; keep Vercel Cron and the external-scheduler fallback documented.
 4. Do not add the bKash merchant API; that stays in M11.
 
 Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Add real Pusher credentials and repeat the two-browser chat check with live delivery, not only polling. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
@@ -477,7 +484,7 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 
 - `EmailLog` rows created before this migration have no stored payload, so the retry task skips them. New tracked emails always store the rendered subject, HTML, and text.
 - Reminders only go to `CONFIRMED` bookings. A disputed booking intentionally receives no reminder or completion prompt.
-- `DISPUTED` is a terminal-info state for M7; only M9 will add resolution and money movements.
+- `DISPUTED` is a terminal-info state while a case is open. M9 now owns resolution and the money movements; M7 only blocks confirmation and auto-release.
 - Auto-release and confirmation both use the same `finaliseCompletion` helper, so they cannot create a payout twice.
 
 ### 2026-10-21 — Milestone 8
@@ -528,11 +535,66 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Low ratings do not trigger automatic warnings, strikes, or suspension. They are a review queue only, per the milestone scope.
 - A hidden review stays in the database and is excluded from public reads and aggregates. Unhiding recalculates both immediately.
 - Manual strikes do not increment `noShowCount`; only the existing tutor no-show path does.
-- M8 keeps admin account moderation intentionally small. M9 owns dispute resolution, flag/report adjudication, the full user timeline, and the audit viewer.
+- M8 kept admin account moderation intentionally small. M9 now owns dispute resolution, flag/report adjudication, the full user timeline, and the audit viewer.
+
+### 2026-10-23 — Milestone 9
+
+**Built**
+
+- Dispute resolution at `/admin/disputes/[id]`, backed by `POST /api/admin/disputes/[id]/resolve` and `src/server/services/dispute-service.ts`:
+  - the case page shows the booking status, payment amount/commission/tutor payout, existing refunds and payout, Meet-link join evidence, every chat message, all reports on the booking, both sides’ notes, and the resolution form;
+  - four explicit outcomes: `RELEASE_FULL`, `RELEASE_PARTIAL`, `REFUND_FULL`, and `REFUND_PARTIAL`;
+  - `RELEASE_FULL` refunds nothing and pays the full tutor payout; `RELEASE_PARTIAL` requires both a refund and a payout; `REFUND_FULL` refunds the full `amountDue` with no payout; `REFUND_PARTIAL` refunds between ৳1 and `amountDue - ৳1` with no payout;
+  - the split validator enforces integer taka, `refundAmount + payoutAmount <= amountDue`, and `payoutAmount <= tutorPayout`, so a resolution can never overdraw held money;
+  - releases end the booking as `COMPLETED`; refunds end it as `CANCELLED` with `CancellationReason.DISPUTE_REFUND`;
+  - a resolution creates `PENDING` `Refund` and/or `Payout` rows for the normal money queues, updates the payment’s commission/tutor payout, increments `sessionsCompleted` or `sessionsCancelled` exactly once, and writes one `DISPUTE_RESOLVED` audit row with the whole split;
+  - the service rejects an already-closed dispute, a booking that is no longer `DISPUTED`, a payment that is no longer `HELD`, an existing payout, or an existing refund, and the guarded updates make a second resolution fail cleanly;
+  - resolution does not send bKash money directly and adds no new email type; the refund/payout queues remain the human money step.
+- Flag and report adjudication from `/admin/flags` and `/admin/reports`:
+  - a required 10–2,000 character note on every resolve/dismiss;
+  - a flag can be resolved or dismissed with an optional strike; the flag itself never punishes anyone;
+  - a report can be resolved or dismissed with an optional strike and, on resolve, an account action of `NONE`, `SUSPEND` (1–365 days), or `BAN`;
+  - the strike and account action run in the same transaction as the report decision, write `STRIKE_ISSUED`, `USER_SUSPENDED`/`USER_BANNED`, and `REPORT_RESOLVED` audit rows, and apply the existing session-invalidation and account-status semantics;
+  - admin-target guards still block self-moderation and actions against another admin.
+- Expanded `/admin/users/[id]` with the account’s bookings, payments, disputes, reports, flags, strikes, join evidence, and audit trail, plus a read-only `/admin/audit` viewer:
+  - filters for actor/text, action, entity type, and entity ID, with 50 rows per page;
+  - every row shows the actor, action, entity, timestamp, and a collapsible metadata payload;
+  - audit rows remain append-only; there is no edit or delete route.
+- Money-queue search on `/admin/payments`, `/admin/refunds`, and `/admin/payouts` by booking code, name, trx ID, or phone, with a warm no-match state.
+- Admin booking timeline at `/admin/bookings/[id]` covering creation, payment submission/confirmation, Meet-link clicks, completion, dispute, cancellation, refunds, and payouts. `POST /api/bookings/[id]/join` records a participant opening the snapshotted Meet link; the first click sets `studentJoinedAt`/`tutorJoinedAt`, and a click is evidence only, never proof of attendance.
+- Middleware now returns a plain-text HTTP 403 for logged-in non-admins on `/admin` pages while unauthenticated visitors still redirect to `/login`; every admin API still calls `requireAdmin()`.
+- Added the missing shared `.input` component style in `globals.css` so admin form controls render consistently instead of as native dark controls. This was found during the 390px smoke.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 172 unit tests passing (7 new in `tests/unit/admin.test.ts`), covering dispute split defaults and invariants, resolution validation, and admin queue/search parsing.
+- `npm run test:integration` — 56 tests passing against `TEST_DATABASE_URL` (7 new): full release exactly once with audit, partial refund as a cancellation with a queued refund, full refund with no payout, flag resolution with an optional strike and both audit rows, participant-only Meet-link clicks with the first time preserved, report resolution with a strike and suspension exposed in the user audit, and submitted-payment queue search by booking code and trx ID.
+- `npm run build` — clean production build with 33 pages, including `/admin/audit`, `/admin/disputes/[id]`, and `/api/bookings/[id]/join`.
+- Manual smoke against the connected dev database, with a temporary admin/student/tutor fixture:
+  - closed a dispute as a partial refund; the page said “Dispute closed. A ৳125 refund is waiting in the refund queue,” the booking became `cancelled`, and the refund queue held the new row;
+  - resolved a keyword flag with a `WARNING` strike and confirmed the audit/user history;
+  - resolved a safety report with a strike and a 7-day suspension; `/admin/users/[id]` showed both strikes, the suspension window, the reason, reports, flags, and audit rows;
+  - searched the payment queue by booking code and by a non-matching term; the real row appeared and the no-match state read honestly;
+  - filtered `/admin/audit?action=DISPUTE_RESOLVED` to the one resolution row and saw actor, entity, metadata, and timestamp;
+  - opened the admin booking timeline and saw the payment, both join clicks, the concern, cancellation, and refund events in order;
+  - logged in as the smoke student and requested `/admin`; the browser network log recorded HTTP 403 and the page body was “Forbidden.”
+- True 390×844 viewport via headless Edge/CDP on `/admin`, the dispute case, reports, flags, audit, user detail, booking timeline, and searched payment queue: every page reported `innerWidth: 390`, `scrollWidth: 390`, and zero overflowing elements; screenshots were reviewed, including the audit form after the `.input` fix.
+- Temporary smoke users, tutor profile, two bookings, two payments, one refund, one dispute, one flag, one report, two messages, two strikes, one join log, six audit rows, screenshots, CDP scripts, and the Edge profile were removed after verification. The smoke cleanup deliberately left the unrelated pre-existing tutor-approval audit row intact.
+
+**Notes**
+
+- M9 adds no schema migration and no new environment variables. It uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models.
+- Dispute resolution is a one-way human decision. Reopening a resolved dispute and editing a payout/refund from the case page are intentionally unsupported; use the normal money queues.
+- A flag is advisory. A strike is an explicit admin choice, and a report’s account action is a second explicit choice; neither is automatic.
+- Admin denial is 403 for an authenticated non-admin, but unauthenticated `/admin` requests still redirect to login so the login flow stays friendly.
+- `DISPUTED` remains the state while the case is open. Release outcomes move to `COMPLETED`; refund outcomes move to `CANCELLED` with `DISPUTE_REFUND`.
+- The `.input` style is now shared. Use `className="input"` for admin form controls instead of relying on browser defaults.
 
 ## Known bugs
 
-- None known. M1–M8 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M9 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -546,7 +608,6 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - Automated fraud detection beyond chat keyword flags.
 - Automated low-rating warnings/suspensions.
 - Sentry/PostHog, automated backups.
-- Dispute resolution, flag/report adjudication, full user timeline, and audit viewer (M9).
 - Live Cloudflare R2 upload smoke (code path is built; needs real credentials).
 
 ## Blockers / waiting on

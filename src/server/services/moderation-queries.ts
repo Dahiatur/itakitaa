@@ -91,6 +91,40 @@ const adminUserDetailSelect = {
       sessionsCancelled: true,
       noShowCount: true,
       approvedAt: true,
+      bookings: {
+        orderBy: { createdAt: "desc" as const },
+        take: 10,
+        select: {
+          id: true,
+          code: true,
+          status: true,
+          courseName: true,
+          startAt: true,
+          sessionFee: true,
+          student: { select: { name: true } },
+          payment: {
+            select: {
+              status: true,
+              amountDue: true,
+              refundedAmount: true,
+            },
+          },
+          payout: { select: { status: true, amount: true } },
+        },
+      },
+      payouts: {
+        orderBy: { createdAt: "desc" as const },
+        take: 10,
+        select: {
+          id: true,
+          amount: true,
+          status: true,
+          trxId: true,
+          paidAt: true,
+          createdAt: true,
+          booking: { select: { id: true, code: true } },
+        },
+      },
     },
   },
   strikes: {
@@ -118,6 +152,17 @@ const adminUserDetailSelect = {
       startAt: true,
       sessionFee: true,
       tutor: { select: { user: { select: { name: true } } } },
+      payment: {
+        select: {
+          id: true,
+          status: true,
+          amountDue: true,
+          refundedAmount: true,
+          tutorPayout: true,
+        },
+      },
+      payout: { select: { status: true, amount: true } },
+      dispute: { select: { id: true, status: true } },
     },
   },
   reviewsGiven: {
@@ -132,11 +177,52 @@ const adminUserDetailSelect = {
       tutor: { select: { user: { select: { name: true } } } },
     },
   },
+  reportsMade: {
+    orderBy: { createdAt: "desc" as const },
+    take: 10,
+    select: {
+      id: true,
+      category: true,
+      status: true,
+      details: true,
+      createdAt: true,
+      booking: { select: { id: true, code: true } },
+      reportedUser: { select: { id: true, name: true, email: true } },
+    },
+  },
+  reportsAgainst: {
+    orderBy: { createdAt: "desc" as const },
+    take: 10,
+    select: {
+      id: true,
+      category: true,
+      status: true,
+      details: true,
+      createdAt: true,
+      booking: { select: { id: true, code: true } },
+      reporter: { select: { id: true, name: true, email: true } },
+    },
+  },
+  flags: {
+    orderBy: { createdAt: "desc" as const },
+    take: 10,
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      matchedText: true,
+      createdAt: true,
+      booking: { select: { id: true, code: true } },
+    },
+  },
   _count: {
     select: {
       bookingsAsStudent: true,
       strikes: true,
       reviewsGiven: true,
+      reportsMade: true,
+      reportsAgainst: true,
+      flags: true,
     },
   },
 } satisfies Prisma.UserSelect;

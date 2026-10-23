@@ -265,10 +265,11 @@ export default async function BookingDetailPage({
             <h2 className="text-base font-bold">Your Google Meet link</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
               This is the link your tutor saved for this session. Join a minute
-              early.
+              early. We record that the link was opened so support can help if
+              something goes wrong.
             </p>
             <a
-              href={booking.meetLink as string}
+              href={`/api/bookings/${booking.id}/join`}
               target="_blank"
               rel="noreferrer"
               className="btn-primary mt-3 w-full break-all sm:w-auto"

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listPaymentsForReview,
@@ -28,14 +29,15 @@ const decisionStyle: Record<string, string> = {
 export default async function AdminPaymentsPage({
   searchParams,
 }: {
-  searchParams: { confirmed?: string; rejected?: string };
+  searchParams: { confirmed?: string; rejected?: string; q?: string };
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payments");
   if (user.role !== "ADMIN") notFound();
 
+  const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([
-    listPaymentsForReview(),
+    listPaymentsForReview({ q }),
     listRecentPaymentDecisions(),
   ]);
 
@@ -71,6 +73,12 @@ export default async function AdminPaymentsPage({
         </div>
       ) : null}
 
+      <AdminQueueSearch
+        action="/admin/payments"
+        q={q}
+        placeholder="Search booking, student, tutor, trx ID, or phone"
+      />
+
       <section className="mt-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Waiting for review</h2>
@@ -81,8 +89,9 @@ export default async function AdminPaymentsPage({
 
         {pending.length === 0 ? (
           <div className="card mt-3 p-6 text-sm leading-6 text-muted">
-            Nothing is waiting. Submitted payments appear here in the order they
-            arrived, oldest first.
+            {q
+              ? `No submitted payments match “${q}”. Try a booking code, name, trx ID, or phone.`
+              : "Nothing is waiting. Submitted payments appear here in the order they arrived, oldest first."}
           </div>
         ) : (
           <ul className="mt-3 space-y-3">

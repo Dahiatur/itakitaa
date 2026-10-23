@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminBookingActions } from "@/components/admin/AdminBookingActions";
-import { chatReportCategoryLabels } from "@/config/chat";
+import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
 import { disputeReasonLabel } from "@/config/completion";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
-import { getAdminBookingDetail } from "@/server/services/payment-queries";
+import {
+  getAdminBookingDetail,
+  type AdminBookingDetail,
+} from "@/server/services/payment-queries";
 
 export const metadata: Metadata = {
   title: "Admin booking",
@@ -31,6 +34,129 @@ const statusStyle: Record<string, string> = {
   EXPIRED: "bg-cream text-muted",
 };
 
+type TimelineEvent = {
+  at: Date;
+  label: string;
+  detail?: string;
+  tone?: "brand" | "danger";
+};
+
+function bookingTimeline(booking: AdminBookingDetail): TimelineEvent[] {
+  const events: TimelineEvent[] = [
+    { at: booking.createdAt, label: "Booking created" },
+  ];
+
+  if (booking.payment?.submittedAt) {
+    events.push({
+      at: booking.payment.submittedAt,
+      label: "Payment proof submitted",
+      detail: booking.payment.trxId
+        ? `Trx ID ${booking.payment.trxId}`
+        : undefined,
+    });
+  }
+
+  if (booking.payment?.confirmedAt) {
+    events.push({
+      at: booking.payment.confirmedAt,
+      label: "Payment confirmed, Meet link shared",
+    });
+  }
+
+  for (const log of booking.joinLogs) {
+    events.push({
+      at: log.clickedAt,
+      label: `${log.role === "STUDENT" ? "Student" : "Tutor"} opened the Meet link`,
+      detail: `${log.user.name} · ${log.user.email}`,
+    });
+  }
+
+  if (booking.studentConfirmedAt) {
+    events.push({
+      at: booking.studentConfirmedAt,
+      label: "Student confirmed the session",
+    });
+  }
+
+  if (booking.tutorConfirmedAt) {
+    events.push({
+      at: booking.tutorConfirmedAt,
+      label: "Tutor confirmed the session",
+    });
+  }
+
+  if (booking.dispute) {
+    events.push({
+      at: booking.dispute.createdAt,
+      label: "Concern opened, payout paused",
+      detail: disputeReasonLabel(booking.dispute.reason),
+      tone: "danger",
+    });
+  }
+
+  if (booking.completedAt) {
+    events.push({
+      at: booking.completedAt,
+      label: "Booking completed",
+      tone: "brand",
+    });
+  }
+
+  if (booking.cancelledAt) {
+    events.push({
+      at: booking.cancelledAt,
+      label: "Booking cancelled",
+      detail: booking.cancellationReason
+        ? booking.cancellationReason.replaceAll("_", " ").toLowerCase()
+        : undefined,
+    });
+  }
+
+  for (const refund of booking.refunds) {
+    events.push({
+      at: refund.createdAt,
+      label: `Refund requested · ৳${refund.amount}`,
+      detail: refund.reason,
+    });
+
+    if (refund.processedAt) {
+      events.push({
+        at: refund.processedAt,
+        label: `Refund ${refund.status.toLowerCase()} · ৳${refund.amount}`,
+        detail: refund.trxId ? `Trx ID ${refund.trxId}` : undefined,
+      });
+    }
+  }
+
+  if (booking.payout) {
+    events.push({
+      at: booking.payout.createdAt,
+      label: `Payout created · ৳${booking.payout.amount}`,
+    });
+
+    if (booking.payout.paidAt) {
+      events.push({
+        at: booking.payout.paidAt,
+        label: `Payout paid · ৳${booking.payout.amount}`,
+        detail: booking.payout.trxId
+          ? `Trx ID ${booking.payout.trxId}`
+          : undefined,
+        tone: "brand",
+      });
+    }
+  }
+
+  if (booking.review) {
+    events.push({
+      at: booking.review.createdAt,
+      label: `Student review · ${booking.review.rating} / 5`,
+      detail: booking.review.isHidden ? "Hidden from the public profile" : undefined,
+    });
+  }
+
+  return events.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
 export default async function AdminBookingDetailPage({
   params,
 }: {
@@ -44,6 +170,7 @@ export default async function AdminBookingDetailPage({
   if (!booking) notFound();
 
   const chat = await getAdminChatData(booking.id);
+  const timeline = bookingTimeline(booking);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -71,6 +198,12 @@ export default async function AdminBookingDetailPage({
               Payment detail
             </Link>
           ) : null}
+          <Link
+            href={`/admin/audit?entityType=Booking&entityId=${booking.id}`}
+            className="btn-secondary min-h-10 px-3 py-2 text-sm"
+          >
+            Audit trail
+          </Link>
           <Link
             href="/admin/payments"
             className="btn-secondary min-h-10 px-3 py-2 text-sm"
@@ -156,6 +289,47 @@ export default async function AdminBookingDetailPage({
                 </div>
               ) : null}
             </dl>
+          </section>
+
+          <section className="card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">Timeline</h2>
+              <span className="pill bg-cream text-muted">
+                {timeline.length} event{timeline.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <ol className="mt-3 space-y-3">
+              {timeline.map((event, index) => (
+                <li key={`${event.at.toISOString()}-${index}`} className="flex gap-3">
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      event.tone === "danger"
+                        ? "bg-danger"
+                        : event.tone === "brand"
+                          ? "bg-brand"
+                          : "bg-line"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{event.label}</p>
+                    {event.detail ? (
+                      <p className="mt-0.5 break-words text-xs text-muted">
+                        {event.detail}
+                      </p>
+                    ) : null}
+                    <time className="mt-0.5 block text-xs text-muted">
+                      {dateTime.format(event.at)}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {booking.joinLogs.length === 0 ? (
+              <p className="mt-3 rounded-xl border border-dashed border-line bg-cream/60 px-3 py-2 text-xs leading-5 text-muted">
+                No Meet-link clicks recorded. A click only tells us the link was
+                opened, not whether either person stayed for the session.
+              </p>
+            ) : null}
           </section>
 
           {booking.payment ? (
@@ -264,103 +438,24 @@ export default async function AdminBookingDetailPage({
                 {booking.payout ? booking.payout.status.toLowerCase() : "none"}
               </p>
               <Link
-                href="/admin/disputes"
+                href={
+                  booking.dispute.status === "OPEN"
+                    ? `/admin/disputes/${booking.dispute.id}`
+                    : "/admin/disputes"
+                }
                 className="mt-3 inline-block text-sm font-semibold text-brand"
               >
-                Open dispute queue →
+                {booking.dispute.status === "OPEN"
+                  ? "Review dispute case →"
+                  : "Open dispute queue →"}
               </Link>
             </section>
           ) : null}
 
-          <section id="chat" className="card scroll-mt-24 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold">Chat transcript</h2>
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Admin read-only. Messages are never edited or deleted.
-                </p>
-              </div>
-              <span className="pill bg-cream text-muted">
-                {chat.messages.length} message
-                {chat.messages.length === 1 ? "" : "s"}
-              </span>
-            </div>
-
-            {chat.reports.length > 0 ? (
-              <div className="mt-4 space-y-2">
-                <h3 className="text-sm font-semibold">Reports on this booking</h3>
-                {chat.reports.map((report) => (
-                  <div
-                    key={report.id}
-                    className="rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2.5 text-sm"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {chatReportCategoryLabels[report.category]}
-                      </span>
-                      <span className="pill bg-paper text-muted">
-                        {report.status.toLowerCase()}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      {report.reporter.name} reported {report.reportedUser.name}{" "}
-                      · {dateTime.format(report.createdAt)}
-                    </p>
-                    {report.details ? (
-                      <p className="mt-2 whitespace-pre-wrap break-words leading-6">
-                        {report.details}
-                      </p>
-                    ) : (
-                      <p className="mt-2 text-muted">No note was added.</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {chat.messages.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-dashed border-line bg-cream/60 px-4 py-6 text-center text-sm text-muted">
-                No messages on this booking yet.
-              </p>
-            ) : (
-              <ol className="mt-4 space-y-3">
-                {chat.messages.map((message) => (
-                  <li
-                    key={message.id}
-                    className="rounded-xl border border-line bg-cream/50 px-3 py-2.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-ink">
-                        {message.sender.name}{" "}
-                        <span className="font-normal text-muted">
-                          ({message.sender.role.toLowerCase()})
-                        </span>
-                      </span>
-                      <time className="text-muted">
-                        {dateTime.format(message.createdAt)}
-                      </time>
-                    </div>
-                    <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6">
-                      {message.content}
-                    </p>
-                    {message.flags.length > 0 ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {message.flags.map((flag) => (
-                          <span
-                            key={flag.id}
-                            className="pill bg-danger-soft text-danger"
-                          >
-                            {flag.type.replaceAll("_", " ").toLowerCase()}:{" "}
-                            {flag.matchedText ?? "matched"}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          <AdminChatTranscript
+            messages={chat.messages}
+            reports={chat.reports}
+          />
 
           {booking.strikes.length > 0 ? (
             <section className="card p-5">

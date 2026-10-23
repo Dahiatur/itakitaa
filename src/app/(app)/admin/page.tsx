@@ -104,11 +104,19 @@ export default async function AdminPage() {
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
         Admin console
       </h1>
-      <p className="mt-1 text-sm text-muted">
-        Live queue counts. Tutor verification, manual payments, refunds,
-        completion payouts, disputes, reviews, account moderation, safety
-        reports, and flagged chats are live now.
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <p className="text-sm text-muted">
+          Live queue counts. Tutor verification, manual payments, refunds,
+          payouts, disputes, reviews, account moderation, safety reports, and
+          flagged chats are live now.
+        </p>
+      </div>
+      <Link
+        href="/admin/audit"
+        className="btn-secondary mt-3 inline-flex min-h-10 px-3 py-2 text-sm"
+      >
+        Open audit log
+      </Link>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {queues.map((queue) => {
@@ -144,7 +152,8 @@ export default async function AdminPage() {
         Manual bKash payments, escrow holds, cancellation refunds, tutor
         compensation, completion payouts, booking chat, keyword flags, safety
         reports, reviews, strikes, warnings, suspensions, and bans are live.
-        Dispute resolution tools arrive in M9.
+        Disputes, flagged messages, and safety reports can now be resolved from
+        their queues, and every admin action is visible in the audit log.
       </div>
     </div>
   );

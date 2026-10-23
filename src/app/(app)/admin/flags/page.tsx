@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminFlagActions } from "@/components/admin/AdminFlagActions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listOpenFlags,
@@ -128,6 +129,8 @@ export default async function AdminFlagsPage() {
                     </Link>
                   ) : null}
                 </div>
+
+                <AdminFlagActions flagId={flag.id} />
               </li>
             ))}
           </ul>
@@ -152,6 +155,11 @@ export default async function AdminFlagsPage() {
                     {flag.sender.name} ·{" "}
                     {flag.resolvedAt ? dateTime.format(flag.resolvedAt) : "—"}
                   </p>
+                  {flag.resolutionNote ? (
+                    <p className="mt-1 max-w-xl text-xs text-muted">
+                      {flag.resolutionNote}
+                    </p>
+                  ) : null}
                 </div>
                 <span
                   className={`pill ${

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminReportActions } from "@/components/admin/AdminReportActions";
 import { chatReportCategoryLabels } from "@/config/chat";
 import { getCurrentUser } from "@/lib/current-user";
 import {
@@ -135,6 +136,13 @@ export default async function AdminReportsPage() {
                     Open transcript
                   </Link>
                 </div>
+
+                <AdminReportActions
+                  reportId={report.id}
+                  reportedUserId={report.reportedUser.id}
+                  reportedUserName={report.reportedUser.name}
+                  reportedUserIsAdmin={report.reportedUser.role === "ADMIN"}
+                />
               </li>
             ))}
           </ul>
@@ -161,6 +169,11 @@ export default async function AdminReportsPage() {
                       ? dateTime.format(report.resolvedAt)
                       : "—"}
                   </p>
+                  {report.resolutionNote ? (
+                    <p className="mt-1 max-w-xl text-xs text-muted">
+                      {report.resolutionNote}
+                    </p>
+                  ) : null}
                 </div>
                 <span
                   className={`pill ${

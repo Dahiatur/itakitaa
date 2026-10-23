@@ -9,6 +9,7 @@ const flagQueueSelect = {
   status: true,
   createdAt: true,
   resolvedAt: true,
+  resolutionNote: true,
   message: {
     select: { id: true, content: true, createdAt: true },
   },
@@ -51,6 +52,7 @@ const reportQueueSelect = {
   status: true,
   createdAt: true,
   resolvedAt: true,
+  resolutionNote: true,
   booking: {
     select: {
       id: true,

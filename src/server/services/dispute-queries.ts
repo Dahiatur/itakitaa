@@ -45,3 +45,13 @@ export async function listOpenDisputes(
     include: disputeQueueInclude,
   });
 }
+
+export async function getDisputeById(
+  disputeId: string,
+  client: DbClient = prisma,
+): Promise<OpenDisputeRow | null> {
+  return client.dispute.findUnique({
+    where: { id: disputeId },
+    include: disputeQueueInclude,
+  });
+}

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminUserActions } from "@/components/admin/AdminUserActions";
+import { chatReportCategoryLabels } from "@/config/chat";
 import { strikeTypeLabels } from "@/config/reviews";
 import { getCurrentUser } from "@/lib/current-user";
+import { listAuditForUser } from "@/server/services/audit-queries";
 import { getAdminUserDetail } from "@/server/services/moderation-queries";
 
 export const metadata: Metadata = {
@@ -27,7 +29,10 @@ export default async function AdminUserDetailPage({
   if (!admin) redirect(`/login?callbackUrl=/admin/users/${params.id}`);
   if (admin.role !== "ADMIN") notFound();
 
-  const user = await getAdminUserDetail(params.id);
+  const [user, auditRows] = await Promise.all([
+    getAdminUserDetail(params.id),
+    listAuditForUser(params.id),
+  ]);
   if (!user) notFound();
 
   const suspendedActive =
@@ -56,6 +61,12 @@ export default async function AdminUserDetailPage({
             className="btn-secondary min-h-10 px-3 py-2 text-sm"
           >
             Reviews &amp; warnings
+          </Link>
+          <Link
+            href={`/admin/audit?entityType=User&entityId=${user.id}`}
+            className="btn-secondary min-h-10 px-3 py-2 text-sm"
+          >
+            Audit trail
           </Link>
         </div>
       </div>
@@ -172,6 +183,70 @@ export default async function AdminUserDetailPage({
               <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted">
                 {user.tutorProfile.bio}
               </p>
+
+              {user.tutorProfile.bookings.length > 0 ? (
+                <div className="mt-4">
+                  <h3 className="text-sm font-semibold">Recent bookings as tutor</h3>
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {user.tutorProfile.bookings.map((booking) => (
+                      <li
+                        key={booking.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+                      >
+                        <span>
+                          <Link
+                            href={`/admin/bookings/${booking.id}`}
+                            className="font-semibold text-brand hover:text-brand-dark"
+                          >
+                            {booking.code}
+                          </Link>{" "}
+                          <span className="text-muted">
+                            {booking.courseName} with {booking.student.name}
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted">
+                          {booking.status.replaceAll("_", " ").toLowerCase()} ·{" "}
+                          {dateTime.format(booking.startAt)}
+                          {booking.payment
+                            ? ` · payment ${booking.payment.status.toLowerCase()}`
+                            : ""}
+                          {booking.payout
+                            ? ` · payout ${booking.payout.status.toLowerCase()}`
+                            : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {user.tutorProfile.payouts.length > 0 ? (
+                <div className="mt-4">
+                  <h3 className="text-sm font-semibold">Recent payouts</h3>
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {user.tutorProfile.payouts.map((payout) => (
+                      <li
+                        key={payout.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+                      >
+                        <span>
+                          ৳{payout.amount}{" "}
+                          <span className="text-muted">
+                            {payout.booking.code}
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted">
+                          {payout.status.toLowerCase()} ·{" "}
+                          {payout.paidAt
+                            ? dateTime.format(payout.paidAt)
+                            : dateTime.format(payout.createdAt)}
+                          {payout.trxId ? ` · ${payout.trxId}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -246,6 +321,12 @@ export default async function AdminUserDetailPage({
                     <span className="text-xs text-muted">
                       {booking.status.replaceAll("_", " ").toLowerCase()} &middot;{" "}
                       {dateTime.format(booking.startAt)}
+                      {booking.payment
+                        ? ` · payment ${booking.payment.status.toLowerCase()} ৳${booking.payment.amountDue}`
+                        : ""}
+                      {booking.dispute
+                        ? ` · dispute ${booking.dispute.status.toLowerCase()}`
+                        : ""}
                     </span>
                   </li>
                 ))}
@@ -281,6 +362,170 @@ export default async function AdminUserDetailPage({
               </ul>
             </section>
           ) : null}
+
+          <section className="card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">Reports</h2>
+              <span className="pill bg-cream text-muted">
+                {user._count.reportsMade} made · {user._count.reportsAgainst}{" "}
+                against
+              </span>
+            </div>
+            {user.reportsMade.length === 0 && user.reportsAgainst.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">No reports on this account.</p>
+            ) : (
+              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Reports made
+                  </h3>
+                  {user.reportsMade.length === 0 ? (
+                    <p className="mt-1 text-sm text-muted">None.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-2">
+                      {user.reportsMade.map((report) => (
+                        <li
+                          key={report.id}
+                          className="rounded-xl border border-line px-3 py-2 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold">
+                              {chatReportCategoryLabels[report.category]}
+                            </span>
+                            <span className="pill bg-cream text-muted">
+                              {report.status.toLowerCase()}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-muted">
+                            {report.booking.code} · against{" "}
+                            {report.reportedUser.name} ·{" "}
+                            {dateTime.format(report.createdAt)}
+                          </p>
+                          {report.details ? (
+                            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
+                              {report.details}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Reports against
+                  </h3>
+                  {user.reportsAgainst.length === 0 ? (
+                    <p className="mt-1 text-sm text-muted">None.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-2">
+                      {user.reportsAgainst.map((report) => (
+                        <li
+                          key={report.id}
+                          className="rounded-xl border border-line px-3 py-2 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold">
+                              {chatReportCategoryLabels[report.category]}
+                            </span>
+                            <span className="pill bg-cream text-muted">
+                              {report.status.toLowerCase()}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-muted">
+                            {report.booking.code} · by {report.reporter.name} ·{" "}
+                            {dateTime.format(report.createdAt)}
+                          </p>
+                          {report.details ? (
+                            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
+                              {report.details}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">Flagged messages</h2>
+              <span className="pill bg-cream text-muted">
+                {user._count.flags} total
+              </span>
+            </div>
+            {user.flags.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">
+                No keyword flags from this account.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {user.flags.map((flag) => (
+                  <li
+                    key={flag.id}
+                    className="rounded-xl border border-line px-3 py-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {flag.type.replaceAll("_", " ").toLowerCase()}
+                      </span>
+                      <span className="pill bg-cream text-muted">
+                        {flag.status.toLowerCase()}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted">
+                      {flag.booking?.code ?? "No booking"} ·{" "}
+                      {dateTime.format(flag.createdAt)}
+                      {flag.matchedText ? ` · ${flag.matchedText}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">Recent audit entries</h2>
+              <Link
+                href={`/admin/audit?q=${encodeURIComponent(user.email)}`}
+                className="text-sm font-semibold text-brand hover:text-brand-dark"
+              >
+                Open full log
+              </Link>
+            </div>
+            {auditRows.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">
+                No audit entries mention this account yet.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {auditRows.map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+                  >
+                    <span>
+                      <span className="font-mono font-semibold">
+                        {row.action}
+                      </span>{" "}
+                      <span className="text-xs text-muted">
+                        {row.entityType}
+                        {row.entityId ? ` · ${row.entityId}` : ""}
+                      </span>
+                    </span>
+                    <span className="text-xs text-muted">
+                      {row.actor ? `${row.actor.name} · ` : "System · "}
+                      {dateTime.format(row.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         <div className="space-y-4">
