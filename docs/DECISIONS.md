@@ -198,3 +198,31 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 
 **Impact:** Do not add edit/delete routes for audit, dispute, refund, payout, payment, message, report, or flag rows. Use status fields for lifecycle changes. Do not treat a join click as attendance in no-show logic. The shared `.input` style is the expected admin form control.
 
+
+## D039 — The landing page shows only provable numbers and real approved tutors
+**Decision:** The landing page reads real counts from the database: approved-and-eligible tutors (the same `eligibleTutorWhere()` rule as search), the sum of completed-session counters on those profiles, visible reviews, and the average of visible ratings. A zero value is omitted rather than printed as a hollow badge. Featured tutors reuse the public search projection and ranking, so pending, suspended, or incomplete profiles and private fields can never appear. If the database is unreachable, the page renders an honest empty state instead of failing or inventing data.
+
+**Why:** D026 forbids fake numbers, and the first page a stranger sees is the worst place to guess. Reusing the search eligibility rule also keeps the landing page, search, and sitemap from disagreeing about who is live.
+
+**Impact:** Do not add numeric social proof (student counts, "trusted by", ratings) without a real query behind it. New visibility rules belong in `eligibleTutorWhere()`, not in the landing page. Featured tutors are capped at three and are not a separate ranking system.
+
+## D040 — Policy pages are one versioned registry over the money config
+**Decision:** The four launch policies (Academic Integrity, Terms, Refund, Privacy) live in one registry (`src/config/policies.ts`) and one content module (`src/config/policy-content.ts`). The refund table reads `STUDENT_CANCELLATION_LADDER` and `TUTOR_NO_SHOW_GOODWILL_BDT` from `src/config/payments.ts` instead of restating percentages. Every page shows one `POLICY_LAST_UPDATED` date. The same registry drives the footer, signup consent line, booking payment section, chat report dialog, policy index, and sitemap.
+
+**Why:** Money copy drifts from money code faster than any other text. A policy that quotes a 90% refund while the engine applies 70% is a trust and fairness bug. One registry also guarantees the pages the product promises are the pages that exist.
+
+**Impact:** Changing a refund percentage or the goodwill amount updates the policy table automatically; changing prose still needs a content edit and a new date. Only the four registry slugs render; unknown slugs return 404 via `getPolicy()` + `notFound()`. The pages render per request (no `generateStaticParams`) because the shared header reads the session for display. Policy copy is plain language, not legal advice, and needs a legal review before broad launch.
+
+## D041 — Security headers use a nonce-free CSP, and launch readiness is a script
+**Decision:** `config/security-headers.js` is the single source for headers used by `next.config.js` and the unit tests. The CSP blocks external scripts, framing, objects, and non-self form posts, allows Pusher over HTTPS/WSS, allows the R2 upload host in `connect-src`, and allows cross-origin images/media only from the configured `R2_PUBLIC_BASE_URL` origin. `'unsafe-inline'` stays because the App Router bootstrap needs it; `'unsafe-eval'` is development-only. HSTS is production-only. Production readiness is checked by `npm run check:launch`, which reports PASS/WARN/FAIL without printing secrets and exits non-zero on a failure.
+
+**Why:** A nonce-based CSP needs middleware plumbing and is easy to break during a launch; a strict-but-static policy still removes the largest classes of injection and framing risk. Infrastructure cannot be provisioned from the repository, so the honest deliverable is an explicit, repeatable check rather than a claim that Resend, R2, Pusher, and Vercel are configured.
+
+**Impact:** Adding a third-party script, image host, or websocket host requires updating the header module and its tests in the same change. Do not weaken `frame-ancestors`, `object-src`, or the R2-only media origin. `check:launch` is configuration evidence, not proof that a provider works; the manual smoke in `docs/LAUNCH.md` still has to run.
+
+## D042 — Mobile navigation is a display-only bottom bar with a 44px control baseline
+**Decision:** A mobile-only bottom bar (`md:hidden`) provides four primary destinations based on the session role. It reads the JWT for display only, exactly like the header; every protected page and mutation still performs its own database check. The header hides secondary role links below `md`. Shared inputs are at least 44px tall with 16px text, and small links use a 44px minimum target.
+
+**Why:** The header could not hold dashboard, admin, profile, availability, and log out on a 390px screen without crowding or overflow. A bottom bar is the expected mobile pattern and keeps the most-used destinations in thumb reach. The 16px input baseline also prevents iOS zoom-on-focus.
+
+**Impact:** New primary destinations should be added to the role mapping in `src/components/layout/MobileNav.tsx`, not squeezed into the header. The root layout reserves bottom padding for the bar; remove that padding only if the bar is removed. Do not use the JWT bar as an authorization check.

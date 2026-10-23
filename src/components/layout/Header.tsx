@@ -18,47 +18,52 @@ export async function Header() {
         <nav className="flex items-center gap-2 sm:gap-4">
           {user ? (
             <>
-              <Link
-                href="/dashboard"
-                className="text-sm font-medium text-muted hover:text-ink"
-              >
-                Dashboard
-              </Link>
-              {user.role === "ADMIN" ? (
+              <div className="hidden items-center gap-4 md:flex">
                 <Link
-                  href="/admin"
-                  className="text-sm font-medium text-muted hover:text-ink"
+                  href="/dashboard"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
                 >
-                  Admin
+                  Dashboard
                 </Link>
-              ) : null}
-              {user.role === "TUTOR" ? (
-                <>
+                {user.role === "ADMIN" ? (
                   <Link
-                    href="/tutor/profile"
-                    className="text-sm font-medium text-muted hover:text-ink"
+                    href="/admin"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
                   >
-                    Profile
+                    Admin
                   </Link>
-                  <Link
-                    href="/tutor/availability"
-                    className="text-sm font-medium text-muted hover:text-ink"
-                  >
-                    Availability
-                  </Link>
-                </>
-              ) : null}
+                ) : null}
+                {user.role === "TUTOR" ? (
+                  <>
+                    <Link
+                      href="/tutor/profile"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      href="/tutor/availability"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
+                    >
+                      Availability
+                    </Link>
+                  </>
+                ) : null}
+              </div>
               <SignOutButton />
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="text-sm font-medium text-muted hover:text-ink"
+                className="hidden min-h-11 items-center text-sm font-medium text-muted hover:text-ink sm:inline-flex"
               >
                 Log in
               </Link>
-              <Link href="/register" className="btn-primary min-h-10 px-3 py-2 text-sm">
+              <Link
+                href="/register"
+                className="btn-primary min-h-10 px-3 py-2 text-sm"
+              >
                 Create account
               </Link>
             </>

@@ -1,6 +1,7 @@
 "use client";
 
 import type PusherType from "pusher-js";
+import Link from "next/link";
 import {
   type FormEvent,
   useEffect,
@@ -445,6 +446,23 @@ export function ChatPanel(props: {
                 <p className="mt-1 text-sm leading-6 text-muted">
                   A human on our team will read the conversation. We won&apos;t
                   tell the other person who reported.
+                </p>
+                <p className="mt-2 text-xs leading-5 text-muted">
+                  Reports are handled under the{" "}
+                  <Link
+                    href="/policies/academic-integrity"
+                    className="font-semibold text-brand hover:text-brand-dark"
+                  >
+                    Academic Integrity Policy
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/policies/privacy"
+                    className="font-semibold text-brand hover:text-brand-dark"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </div>
               <button

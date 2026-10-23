@@ -119,6 +119,8 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
             placeholder="Rafiul Islam"
             required
           />
@@ -138,6 +140,10 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             placeholder={
               role === "TUTOR" ? "you@student.sust.edu" : "you@example.com"
             }
@@ -165,6 +171,8 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             autoComplete="tel"
+            inputMode="tel"
+            enterKeyHint="next"
             placeholder="01XXXXXXXXX"
             required
           />
@@ -187,6 +195,8 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
+            minLength={8}
+            enterKeyHint="done"
             placeholder="At least 8 characters"
             required
           />
@@ -282,8 +292,28 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
         </button>
 
         <p className="text-center text-xs leading-5 text-muted">
-          By creating an account you agree to our Academic Integrity Policy and
-          Terms. We&apos;ll ask you to confirm them before your first session.
+          By creating an account you agree to our{" "}
+          <Link
+            href="/policies/academic-integrity"
+            className="font-semibold text-brand hover:text-brand-dark"
+          >
+            Academic Integrity Policy
+          </Link>
+          ,{" "}
+          <Link
+            href="/policies/terms"
+            className="font-semibold text-brand hover:text-brand-dark"
+          >
+            Terms
+          </Link>
+          , and{" "}
+          <Link
+            href="/policies/privacy"
+            className="font-semibold text-brand hover:text-brand-dark"
+          >
+            Privacy Policy
+          </Link>
+          .
         </p>
       </form>
     </AuthCard>

@@ -14,6 +14,7 @@
     "test": "vitest run tests/unit",
     "test:watch": "vitest",
     "test:integration": "vitest run tests/integration --no-file-parallelism",
+    "check:launch": "tsx scripts/check-launch.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",

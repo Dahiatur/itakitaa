@@ -448,6 +448,25 @@ export default async function BookingDetailPage({
               {booking.payment.amountDue}
             </p>
           ) : null}
+
+          <p className="mt-3 text-xs leading-5 text-muted">
+            Money is held by itakitaa until the session is settled. Cancellations
+            and refunds follow the{" "}
+            <Link
+              href="/policies/refund"
+              className="font-semibold text-brand hover:text-brand-dark"
+            >
+              Refund Policy
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/policies/terms"
+              className="font-semibold text-brand hover:text-brand-dark"
+            >
+              Terms
+            </Link>
+            .
+          </p>
         </section>
 
         {completionAvailable ? (
@@ -521,7 +540,14 @@ export default async function BookingDetailPage({
             <h2 className="text-base font-bold">Cancel this session</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
               This is the exact split if you cancel now. The server recalculates
-              it when you confirm.
+              it when you confirm. The full rules are in the{" "}
+              <Link
+                href="/policies/refund"
+                className="font-semibold text-brand hover:text-brand-dark"
+              >
+                Refund Policy
+              </Link>
+              .
             </p>
             <div className="mt-3">
               <CancelConfirmedBooking

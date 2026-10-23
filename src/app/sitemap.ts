@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { POLICIES, policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { listApprovedTutorSlugs } from "@/server/services/search-service";
@@ -6,9 +7,9 @@ import { listApprovedTutorSlugs } from "@/server/services/search-service";
 export const dynamic = "force-dynamic";
 
 /**
- * Public pages plus one entry per approved tutor. The query only selects slugs
- * and timestamps, so no names, emails, media keys, or Meet links reach the
- * generated sitemap.
+ * Public pages plus one entry per approved tutor and each policy page. The tutor
+ * query only selects slugs and timestamps, so no names, emails, media keys, or
+ * Meet links reach the generated sitemap.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getAppUrl();
@@ -27,6 +28,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/policies`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    ...POLICIES.map((policy) => ({
+      url: `${baseUrl}${policyHref(policy.slug)}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
+    })),
   ];
 
   try {

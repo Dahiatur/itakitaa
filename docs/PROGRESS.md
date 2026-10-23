@@ -15,6 +15,7 @@ Last updated: 2026-10-23
 - Milestone 7: **done — verified locally and against the connected Supabase dev database**
 - Milestone 8: **done — verified locally and against the connected Supabase dev database**
 - Milestone 9: **done — verified locally and against the connected Supabase dev database**
+- Milestone 10: **done — verified locally and committed; push still blocked**
 - App code: **started**
 
 ## Milestones
@@ -28,12 +29,12 @@ Last updated: 2026-10-23
 - [x] M7 — Completion, cron jobs, reminders, auto-release
 - [x] M8 — Reviews, ratings, strikes
 - [x] M9 — Admin polish: disputes, flags, audit
-- [ ] M10 — Landing, policies, mobile polish, launch
+- [x] M10 — Landing, policies, mobile polish, launch
 - [ ] M11 — Optional bKash merchant integration
 
 ## Now
 
-M1–M9 are complete. The app now has:
+M1–M10 are complete. The app now has:
 
 - accounts, email/password auth, email verification, password reset, login lockout, role checks, an admin seed, the full schema, a committed initial migration, and CI;
 - a tutor profile editor (bio, studies, photo, courses, rate, Google Meet link, demo video);
@@ -72,20 +73,30 @@ M1–M9 are complete. The app now has:
 - a full admin booking timeline that includes payment, Meet-link clicks, completion, dispute, cancellation, refunds, and payouts. Meet-link clicks are evidence only, never proof of attendance;
 - HTTP 403 for logged-in non-admins on `/admin` pages, while unauthenticated visitors still redirect to login; every admin API uses `requireAdmin()`.
 
-M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. **M9 adds no migration**: it uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models. M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling. M9 adds no new environment variables.
+M10 adds the public face and the launch surface:
+
+- a landing page with a real search box, real-only trust numbers, an honest zero state, how-it-works, three real approved tutors, a refund callout built from the same cancellation config, a tutor CTA, and eight FAQs;
+- four policy pages (Academic Integrity, Terms, Refund, Privacy) from one registry and one content module, with the refund table reading `config/payments.ts` so copy cannot drift from the money engine;
+- policy links in the footer, signup consent line, booking payment section, cancellation quote, chat report dialog, and policy index;
+- a mobile-only bottom navigation for guest/student/tutor/admin roles, a trimmed mobile header, a skip link, a 44px control baseline, 16px inputs, and reduced-motion support;
+- loading skeletons, a warmer 404, an app error boundary, and a root `global-error` fallback with inline styles;
+- a nonce-free Content-Security-Policy with Pusher and the configured R2 origin, production-only HSTS, and the existing baseline headers, shared between `next.config.js` and unit tests;
+- `npm run check:launch`, a secret-free PASS/WARN/FAIL check for the production environment;
+- `docs/LAUNCH.md` (Resend, R2 CORS, Pusher, Vercel, cron, headers, rate limits, soft-launch smoke, Lighthouse, rollback, remaining manual steps) and `docs/ADMIN_RUNBOOK.md` (daily queues, money, disputes, safety, incidents);
+- `deploy/vercel.cron.pro.json` and `deploy/vercel.cron.hobby-daily.json` cron examples, plus a new `NEXT_PUBLIC_SUPPORT_EMAIL` fallback to `EMAIL_FROM`;
+- rate limits on unpaid cancel and Meet-link opens.
+
+M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. **M9 adds no migration**: it uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models. **M10 adds no migration and one optional variable**, `NEXT_PUBLIC_SUPPORT_EMAIL` (falls back to the address in `EMAIL_FROM`). M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M9 is implemented, verified, and committed locally. The commit still needs to be pushed once GitHub authentication is available. Then start **M10 — landing, policies, mobile polish, and launch**:
+M10 is committed locally on top of M9 (`541b84c`). Both still need a push once GitHub authentication is available, then a production deploy.
 
-1. Build the honest landing page, policies, and launch copy.
-2. Do the final mobile and accessibility pass across public and signed-in pages.
-3. Add deployment configuration; keep Vercel Cron and the external-scheduler fallback documented.
-4. Do not add the bKash merchant API; that stays in M11.
+Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
-Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the pay flow is honest but intentionally unavailable while the number is empty. Add real Pusher credentials and repeat the two-browser chat check with live delivery, not only polling. Optional: run one real R2 upload smoke once `R2_*` credentials exist. Local storage is production-blocked by design.
+The Next.js 14 security advisories (D030) must be resolved before broad public traffic. That is a framework migration, not part of M10, and needs its own decision and milestone.
 
 ## Dated log
 
@@ -592,9 +603,49 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 - `DISPUTED` remains the state while the case is open. Release outcomes move to `COMPLETED`; refund outcomes move to `CANCELLED` with `DISPUTE_REFUND`.
 - The `.input` style is now shared. Use `className="input"` for admin form controls instead of relying on browser defaults.
 
+### 2026-10-23 — Milestone 10
+
+**Built**
+
+- An honest public landing page at `/`:
+  - a real search form that submits to `/search`, with the same course/code/name examples used elsewhere;
+  - trust numbers from `getLandingStats()` using `eligibleTutorWhere()`, the same rule as public search; zero values are omitted and a zero-tutor state says plainly that we are onboarding the first tutors, with no invented counts or placeholder reviews;
+  - three featured tutors from the public `searchTutors` projection (max 3), or an honest empty state if none are approved;
+  - how-it-works steps, a refund callout whose percentages come from `STUDENT_CANCELLATION_LADDER` and `TUTOR_NO_SHOW_GOODWILL_BDT`, a tutor CTA, and eight plain-language FAQs;
+  - session-aware hero CTAs for guests, students, tutors, and admins, so a signed-in student is not shown “Create a student account” again. The tutor CTA is hidden for students and admins.
+- Four policy pages from one registry (`src/config/policies.ts`) and one content module (`src/config/policy-content.ts`): Academic Integrity, Terms, Refund, and Privacy. The refund table reads the money config directly so copy cannot drift from the engine. Policy links appear in the footer, signup consent, booking payment section, cancellation quote, chat report dialog, and policy index.
+- Mobile polish: a mobile-only bottom navigation for guest/student/tutor/admin roles, a skip link, a header that trims secondary links below `md`, a 44px minimum control height, 16px inputs (no iOS zoom), reduced-motion support, and safe-area padding.
+- Loading skeletons for the app and public groups, a warmer 404, an app error boundary, and a root `global-error` fallback with inline styles so it renders without the app CSS.
+- Production configuration and headers:
+  - a nonce-free CSP in `config/security-headers.js`, shared by `next.config.js` and the unit tests, with production-only HSTS and `'unsafe-eval'` only in development;
+  - the R2 public origin for images/media and the R2 upload origin in `connect-src`, plus Pusher HTTPS/WSS;
+  - `npm run check:launch`, a secret-free PASS/WARN/FAIL gate for the production environment.
+- `docs/LAUNCH.md` (Resend, R2 CORS, Pusher, Vercel, cron, headers, rate limits, soft-launch smoke, Lighthouse, rollback, manual steps) and `docs/ADMIN_RUNBOOK.md` (daily queues, money, disputes, safety, incidents), plus cron examples for Vercel Pro and Hobby/external schedulers.
+- `NEXT_PUBLIC_SUPPORT_EMAIL` is optional and falls back to the address parsed from `EMAIL_FROM`. Nothing else is new in `.env.example`.
+- Rate limits on unpaid cancellation and Meet-link opens.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 188 unit tests passing across 20 files (16 new in `tests/unit/launch.test.ts`), covering the policy registry, payment-config-derived refund copy, honest stat filtering, CSP assembly (including R2 upload/media origins), and launch readiness.
+- `npm run test:integration` — 57 tests passing across 9 files in 774.75s against `TEST_DATABASE_URL`, including the new landing stats/featured test that proves pending, suspended, and hidden rows are excluded.
+- `npm run build` — clean production build, 34/34 static-generation tasks, with the policy pages rendered per request as intended.
+- `npm run check:launch` in development — 8 pass, 8 warnings, 0 failures. The warnings are the expected local gaps (HTTP URL, console email, local storage, no R2/Pusher/support address) and are documented as launch steps.
+- True 390×844 headless Edge/CDP smoke on the landing page, policy index, all four policy pages, search, an empty search result, register, login, the student dashboard, and a confirmed booking with chat: every measured page reported `innerWidth: 390`, `scrollWidth: 390`, and zero horizontal overflow. The bottom nav showed the correct four links for guest and student roles, the chat report dialog measured 358px wide and fit inside the viewport, and the register form measured 16px inputs, 50px input height, and a 44px submit button. Screenshots were reviewed.
+- After the final session-aware CTA change, the landing page was re-checked as a guest and as a signed-in student: correct CTAs, no horizontal scroll.
+- Temporary smoke student, booking, payment, two messages, screenshots, CDP scripts, and the Edge profile were removed after verification.
+
+**Notes**
+
+- M10 adds **no migration**. It adds one optional environment variable, `NEXT_PUBLIC_SUPPORT_EMAIL`.
+- The shared header reads the session for display and catches a failed read so public pages never crash. That catch also swallows Next’s dynamic-rendering signal, so `/policies/[slug]` uses `dynamic = "force-dynamic"` and no `generateStaticParams`. Without this, Next 14 prerendered the policy pages at build time with the logged-out header.
+- `docs/LAUNCH.md` keeps the Next.js 14 advisories (D030) and the unprovisioned Resend/R2/Pusher/Vercel services as open launch steps. Nothing here claims those are done.
+- The last verified commit before M10 is `541b84c`. The push is still blocked by missing GitHub credentials; no push success is claimed.
+
 ## Known bugs
 
-- None known. M1–M9 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- None known. M1–M10 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
 - Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
 
 ## Deferred / not built
@@ -613,5 +664,6 @@ Before launch, set the real `PLATFORM_BKASH_NUMBER` and `SUPPORT_WHATSAPP`; the 
 ## Blockers / waiting on
 
 - Resend, R2, and Pusher accounts (fallbacks let us build; Pusher live delivery still needs a real two-browser check before launch).
-- Vercel project (needed for M10; cron plan depends on Hobby vs Pro).
+- GitHub push access from this environment is unavailable, so M9 (`541b84c`) and M10 are local commits only. The exact failure is `fatal: could not read Username for 'https://github.com': terminal prompts disabled`.
+- Vercel project (needed for the production deploy; the cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.

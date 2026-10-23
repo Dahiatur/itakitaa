@@ -5,6 +5,7 @@ import {
   handleApiError,
 } from "@/lib/api";
 import { requireVerifiedUser } from "@/lib/current-user";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { hashToken } from "@/lib/tokens";
 import { recordJoinClick } from "@/server/services/join-service";
 
@@ -23,6 +24,17 @@ export async function GET(
 
   try {
     const user = await requireVerifiedUser();
+
+    // Reopening the same Meet link stays easy; a scripted loop does not.
+    const rate = checkRateLimit(`booking-join:${user.id}`, 30, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      throw new ApiError(
+        "RATE_LIMITED",
+        "You've opened this meeting link many times just now. Please wait a moment.",
+        429,
+      );
+    }
+
     const result = await recordJoinClick({
       userId: user.id,
       bookingId: params.id,

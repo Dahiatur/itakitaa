@@ -53,6 +53,21 @@ export function getSupportWhatsapp(): string | null {
   return number ? number : null;
 }
 
+/**
+ * Monitored support inbox for the footer, policies, and error pages. Falls back
+ * to the address inside EMAIL_FROM so a deployment that can send mail always
+ * shows a real reply address instead of an invented one.
+ */
+export function getSupportEmail(): string | null {
+  const explicit = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim();
+  if (explicit) return explicit;
+
+  const from = process.env.EMAIL_FROM?.trim();
+  if (!from) return null;
+  const match = from.match(/[^\s<>"]+@[^\s<>"]+\.[^\s<>"]+/);
+  return match ? match[0] : null;
+}
+
 export type PusherServerConfig = {
   appId: string;
   key: string;

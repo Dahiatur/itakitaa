@@ -3,10 +3,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient, type TutorStatus } from "@prisma/client";
 import type { SearchFilters } from "@/lib/search";
 import {
+  eligibleTutorWhere,
   getPublicTutorBySlug,
   listApprovedTutorSlugs,
   searchTutors,
 } from "@/server/services/search-service";
+import {
+  getFeaturedTutors,
+  getLandingStats,
+} from "@/server/services/landing-service";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -454,6 +459,57 @@ describeWithDatabase("public search and tutor profiles", () => {
       expect(slugs).not.toContain(incomplete.slug);
 
       expect(Object.keys(rows[0]).sort()).toEqual(["slug", "updatedAt"]);
+    },
+    90_000,
+  );
+
+  it(
+    "builds landing numbers and featured tutors from eligible rows only",
+    async () => {
+      const stats = await getLandingStats(prisma);
+      const directCount = await prisma.tutorProfile.count({
+        where: eligibleTutorWhere(),
+      });
+
+      // The landing page must agree with the same eligibility rule as search.
+      expect(stats.tutorCount).toBe(directCount);
+      expect(stats.tutorCount).toBeGreaterThanOrEqual(4);
+      expect(stats.completedSessions).toBeGreaterThanOrEqual(65);
+
+      if (stats.reviewCount === 0) {
+        expect(stats.averageRating).toBeNull();
+      } else {
+        expect(stats.averageRating).not.toBeNull();
+        expect(stats.averageRating ?? 0).toBeGreaterThanOrEqual(1);
+        expect(stats.averageRating ?? 6).toBeLessThanOrEqual(5);
+      }
+
+      const featured = await getFeaturedTutors(3, prisma);
+      expect(featured.length).toBeGreaterThan(0);
+      expect(featured.length).toBeLessThanOrEqual(3);
+
+      const eligibleIds = new Set(
+        (
+          await prisma.tutorProfile.findMany({
+            where: eligibleTutorWhere(),
+            select: { id: true },
+          })
+        ).map((row) => row.id),
+      );
+
+      for (const tutor of featured) {
+        expect(eligibleIds.has(tutor.id)).toBe(true);
+        expect(tutor).not.toHaveProperty("meetLink");
+        expect(tutor).not.toHaveProperty("email");
+      }
+
+      expect(featured.map((tutor) => tutor.id)).not.toContain(
+        pending.profileId,
+      );
+
+      const serialized = JSON.stringify(featured);
+      expect(serialized).not.toContain("meet.google.com");
+      expect(serialized).not.toContain("@example.test");
     },
     90_000,
   );

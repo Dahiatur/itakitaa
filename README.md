@@ -2,7 +2,7 @@
 
 Peer tutoring for Bangladeshi university students. One-on-one sessions with verified seniors, paid through bKash, held by the platform until the session is confirmed.
 
-**Current status:** Milestone 3 — public tutor search with filters and quality ranking, plus server-rendered tutor profiles and sitemap/robots discovery. Availability and booking come next.
+**Current status:** Milestone 10 — honest landing page, policy pages, mobile navigation and polish, and the production launch checklist. Environment integrations (Resend, R2, Pusher, Vercel) still need real credentials. See `docs/LAUNCH.md` and `docs/ADMIN_RUNBOOK.md`.
 
 ## Requirements
 
@@ -110,7 +110,10 @@ Check the database connection at <http://localhost:3000/api/health>.
 9. Open `/admin` and confirm the queue counts reflect the pending or approved profile.
 10. Request a password reset. The old session should be signed out after the reset.
 11. Open `/search` and try the text box, university filter, female-only toggle, and price range. Confirm only approved, complete profiles appear and that the page never shows an email address or a Meet link.
-12. Open a tutor profile from the results. The booking button should be disabled and say booking opens soon. A pending or rejected profile should return the 404 page.
+12. Open a tutor profile from the results. An approved tutor with availability shows a real “Book a session” link; one without open slots keeps the disabled fallback. A pending or rejected profile returns the 404 page.
+13. Book a slot, submit payment evidence on the booking page, then confirm it as the admin. The Meet link appears only after confirmation.
+14. Open `/policies` and confirm the four policies are linked from the footer, signup, booking payment section, and the chat report dialog.
+15. On a phone-width viewport, confirm the bottom navigation, the skip link, and that no page scrolls sideways.
 
 ### Optional: generate local search data
 
@@ -141,6 +144,18 @@ To remove the seeded rows and their media, delete the users whose emails start w
 | `npm run prisma:studio` | Open Prisma Studio |
 | `npm run seed:admin` | Create or promote the admin account |
 | `npm run seed:dev` | Create labelled local search data (refuses production) |
+| `npm run check:launch` | Check production environment readiness without printing secrets |
+
+## Documentation
+
+| File | Purpose |
+|---|---|
+| `docs/LAUNCH.md` | Production environment, Resend/R2/Pusher/Vercel setup, security headers, rate limits, soft-launch smoke |
+| `docs/ADMIN_RUNBOOK.md` | Day-to-day admin operations, money queues, disputes, safety reports, incidents |
+| `docs/HANDOFF.md` | Current state and next steps |
+| `docs/PROGRESS.md` | Milestone log and verification results |
+| `docs/DECISIONS.md` | Locked product and engineering decisions |
+| `docs/PAYMENTS_SPEC.md` | Money state machines and the manual bKash runbook |
 
 ## Common problems
 

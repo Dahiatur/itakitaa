@@ -4,7 +4,7 @@ Last updated: 2026-10-23
 
 ## Current status
 
-Milestones 1–9 are complete in code and verified locally. The workspace contains a working Next.js app with:
+Milestones 1–10 are complete in code and verified locally. The workspace contains a working Next.js app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -46,6 +46,10 @@ Milestones 1–9 are complete in code and verified locally. The workspace contai
 - admin account search/detail at `/admin/users` with strikes, tutor warning emails, suspend/ban/restore actions, and active-strike history;
 - service-level active-account checks on review, booking, and chat writes;
 - `robots.txt`, a dynamic sitemap, and an opt-in `npm run seed:dev`;
+- an honest landing page at `/` with a real search box, real-only trust numbers, an honest zero state, how-it-works, real featured tutors, a config-backed refund callout, a tutor CTA, and eight FAQs;
+- four policy pages (Academic Integrity, Terms, Refund, Privacy) from one registry, with the refund table generated from `src/config/payments.ts` and links from signup, booking, the chat report dialog, and the footer;
+- a mobile-only bottom navigation with role-based destinations, a skip link, a trimmed mobile header, 44px controls, 16px inputs, loading skeletons, and warm 404/error/global-error states;
+- a shared CSP/security-header source, `npm run check:launch`, `docs/LAUNCH.md`, `docs/ADMIN_RUNBOOK.md`, and Vercel cron examples;
 - full Prisma schema and initial migration, including the raw partial unique index;
 - admin seed script;
 - unit and database integration tests;
@@ -59,6 +63,8 @@ M2–M6 required **no schema migration**. The tutor photo reuses `User.avatarKey
 
 **M9 adds no migration** and no new environment variables. Dispute resolution, flag/report adjudication, audit reads, money-queue search, join clicks, and the booking timeline use the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, `SessionJoinLog`, `Refund`, and `Payout` models.
 
+**M10 adds no migration** and one optional variable, `NEXT_PUBLIC_SUPPORT_EMAIL`, which falls back to the address parsed from `EMAIL_FROM`.
+
 M5 reads `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all in `.env.example`). With an empty platform number the pay page shows an honest unconfigured state and disables submission; local `.env` is still empty, so set it before a real manual-payment smoke or launch.
 
 M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER`. They are empty locally, so chat uses polling; live Pusher delivery still needs a real two-browser check.
@@ -66,6 +72,20 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+- Built M10: the landing page, four policy pages, mobile navigation and polish, production headers/readiness checks, and launch/ops docs.
+- Landing stats reuse `eligibleTutorWhere()` and featured tutors reuse the public `searchTutors` projection. Zero values are omitted; a zero-tutor page says we are onboarding the first tutors instead of inventing numbers. The page fails soft on a database error and shows the honest empty state.
+- Hero CTAs are session-aware: guests see signup, students see search/dashboard, tutors see their dashboard/sessions, and admins see the admin console. The tutor apply CTA is hidden for non-tutors.
+- Policies live in `src/config/policies.ts` + `src/config/policy-content.ts`; the refund table reads `STUDENT_CANCELLATION_LADDER` and `TUTOR_NO_SHOW_GOODWILL_BDT` so copy cannot drift. `/policies/[slug]` is `force-dynamic` (no `generateStaticParams`) because the shared header catches session-read failures, which would otherwise let Next prerender the pages with the logged-out header.
+- Added `MobileNav`/`MobileNavBar`, mobile header trimming, safe-area padding, the skip link, loading skeletons, a warmer 404, `error.tsx`, and `global-error.tsx`.
+- Added `config/security-headers.js` (+ `.d.ts`) as the single CSP source, production-only HSTS, the R2 public origin, the R2 upload host in `connect-src`, and Pusher HTTPS/WSS. `next.config.js` consumes it.
+- Added `npm run check:launch` (`src/lib/launch-readiness.ts`, `scripts/check-launch.ts`), `docs/LAUNCH.md`, `docs/ADMIN_RUNBOOK.md`, and Pro/Hobby cron examples in `deploy/`.
+- Added rate limits to unpaid cancel and Meet-link join, and added policy links to signup, booking, the cancellation quote, and the chat report dialog.
+- Verification: lint clean, typecheck clean, 188 unit tests across 20 files, 57 integration tests across 9 files (774.75s), and a clean production build (34/34 static-generation tasks). `check:launch` in development reported 8 pass, 8 expected warnings, 0 failures.
+- True 390×844 headless Edge/CDP smoke on landing, policies index + all four policies, search, empty search, register, login, dashboard, and a confirmed booking with chat: every measured page reported `innerWidth: 390`, `scrollWidth: 390`, zero horizontal overflow, and the correct bottom nav; the report dialog fit at 358px, register inputs measured 16px/50px, and the submit button 44px.
+- Removed the temporary smoke student, booking, payment, two messages, screenshots, CDP scripts, and Edge profile after verification.
+
+## Previous: M9
 
 - Built M9: dispute resolution, flag/report adjudication, expanded user detail, the audit viewer, money-queue search, participant Meet-link click tracking, and the full admin booking timeline.
 - Added `dispute-service.ts`, `audit-queries.ts`, `join-service.ts`, `src/lib/disputes.ts`, `src/lib/validation/admin.ts`, the dispute resolution/flag/report APIs, `/admin/disputes/[id]`, `/admin/audit`, `/api/bookings/[id]/join`, and the admin resolution/search/transcript components.
@@ -81,22 +101,23 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Exact next step
 
-### 1. Push M9
+### 1. Push M9 and M10
 
-M1–M9 are committed locally (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, then the M9 tip `feat: add admin dispute resolution and audit tools`). The working tree is clean.
+M1–M10 are committed locally (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, then the M10 tip). The working tree is clean after the M10 commit.
 
-The M9 tip still needs a successful `git push origin main`. The first push attempt could not authenticate with GitHub in this environment; no credentials are cached. Run it from a shell that has GitHub access.
+The M9 and M10 commits still need a successful `git push origin main`. The first push attempt could not authenticate with GitHub in this environment; no credentials are cached. Run it from a shell that has GitHub access.
 
-M9 has no migration. No `prisma:deploy` step is needed for this milestone.
+M9 and M10 add no migration. No `prisma:deploy` step is needed for either milestone.
 
-### 2. Start M10
+### 2. Deploy and finish launch setup
 
-M10 is **landing, policies, mobile polish, and launch**:
+1. Follow `docs/LAUNCH.md` in order.
+2. Provision Resend, R2, and Pusher; set the real platform bKash number and support contact.
+3. Create the Vercel project, add the production environment, apply migrations, seed the admin, and run `npm run check:launch`.
+4. Do the two-account money smoke on real phones, then decide the cron plan (Pro 5-minute or Hobby/external daily).
+5. Resolve the Next.js 14 security advisories (D030) before broad public traffic.
 
-1. Build the honest landing page, policies, and launch copy.
-2. Do the final mobile and accessibility pass across public and signed-in pages.
-3. Add deployment configuration; keep the Vercel Cron and external-scheduler plan documented.
-4. Keep the bKash merchant API out; that stays in M11.
+M11 (optional bKash merchant integration) is **not started**.
 
 ### 3. Optional: real R2 smoke
 
@@ -180,6 +201,17 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `prisma/migrations/20261021010000_m8_tutor_warning_email_type/` — `EmailType.TUTOR_WARNING`.
 - `prisma/seed-admin.ts` — admin bootstrap.
 - `prisma/seed-dev.ts` — opt-in labelled local search data.
+- `src/app/(public)/page.tsx` — honest landing page with real search, real stats, featured tutors, refund callout, tutor CTA, and FAQ.
+- `src/app/(public)/policies/` — policy index and `/policies/[slug]` pages, rendered per request for the session-aware header.
+- `src/components/policies/` — policy article renderer and navigation.
+- `src/config/policies.ts` and `src/config/policy-content.ts` — policy registry and copy.
+- `src/lib/landing.ts` and `src/server/services/landing-service.ts` — real-only stat filtering and featured tutors.
+- `src/components/layout/MobileNav.tsx` and `MobileNavBar.tsx` — role-based mobile bottom navigation.
+- `src/app/(app)/loading.tsx`, `src/app/(public)/loading.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/app/not-found.tsx` — loading and failure states.
+- `config/security-headers.js` (+ `.d.ts`) and `next.config.js` — shared CSP, HSTS, and baseline headers.
+- `src/lib/launch-readiness.ts` and `scripts/check-launch.ts` — secret-free production configuration gate.
+- `docs/LAUNCH.md` and `docs/ADMIN_RUNBOOK.md` — launch steps and daily operations.
+- `deploy/vercel.cron.pro.json` and `deploy/vercel.cron.hobby-daily.json` — cron examples.
 - `src/app/` — pages and API routes.
 - `src/app/(public)/search/page.tsx` — public search.
 - `src/app/(public)/tutors/[slug]/page.tsx` — public tutor profile + metadata.
@@ -239,7 +271,7 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/server/payments/provider.ts` — manual provider interface; bKash merchant provider is intentionally not implemented.
 - `src/server/storage/` — local and R2 storage drivers, magic-byte checks, public media URLs.
 - `tests/unit/` and `tests/integration/` — tests.
-- `docs/DECISIONS.md` — decision log (D001–D038).
+- `docs/DECISIONS.md` — decision log (D001–D042).
 
 ## Environment setup still needed
 
@@ -251,7 +283,7 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 | Pusher | Not set up | realtime chat | polling fallback (M6) |
 | Vercel | Not set up | hosting/cron | local dev |
 
-Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE_URL`/`DIRECT_URL`, and strong secrets. The app rejects the console email provider and the local storage driver in production.
+Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE_URL`/`DIRECT_URL`, and strong secrets. The app rejects the console email provider and the local storage driver in production. Set `NEXT_PUBLIC_SUPPORT_EMAIL` or `SUPPORT_WHATSAPP` so people can reach a human; the support email falls back to the address parsed from `EMAIL_FROM`. `npm run check:launch` reports the exact gaps.
 
 ## Pitfalls to remember
 
@@ -284,6 +316,11 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - Sorting is score first: never cheapest-first. Price is only a filter.
 - `/tutors/[slug]` returns 404 for pending, rejected, suspended, banned, incomplete, or missing profiles. Do not soften this to a “private profile” page.
 - `sitemap.ts` is `force-dynamic` so the build does not need a database. `robots.ts` bakes `NEXT_PUBLIC_APP_URL` at build time.
+- `/policies/[slug]` is `force-dynamic` and deliberately has no `generateStaticParams`. The shared header catches a failed session read, which also swallows Next’s dynamic-rendering signal; adding static params makes Next prerender the policy pages with the logged-out header. Unknown slugs still return 404 via `getPolicy()` + `notFound()`.
+- Landing trust numbers come only from `getLandingStats()` and `eligibleTutorWhere()`. Zero values are omitted, and a zero-tutor page says we are onboarding the first tutors. Never add a fallback count, testimonial, or placeholder review.
+- Landing CTAs depend on the session role. Do not hard-code “Create a student account” in the hero; a signed-in student must see search/dashboard instead.
+- CSP lives only in `config/security-headers.js` and is shared with the unit tests. When adding a new external script, font, image, or upload origin, update that file and its test together. `'unsafe-inline'` is required by the App Router; `'unsafe-eval'` is development-only. R2 uploads need the account host in `connect-src`, not just the public media origin.
+- Run `npm run check:launch` before a production deploy and after any environment change. It never prints secrets. In development, missing production services are warnings; with production values, required gaps fail.
 - The public profile CTA links to `/book/[slug]` only when `getTutorSlotSummary()` finds a real slot; otherwise keep the disabled fallback. Never render a synthetic “next slot”.
 - Slot generation is pure and lives in `src/lib/slots.ts`: inject `now`, keep `Asia/Dhaka` explicit, and never query the database inside the generator.
 - Lead and horizon boundaries are inclusive; sessions start on the Dhaka wall-clock hour even when a window starts or ends on `:30`.
@@ -336,7 +373,7 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - The remote Supabase pooler can exceed Vitest's 5-second default, so `vitest.config.ts` sets `testTimeout: 60_000`. Keep it for integration runs.
 - After a large change, restart `npm run dev` instead of trusting a long-lived hot-reload session. A stale M4 dev server returned 500 for `/login` and `/tutors/[slug]` until restarted.
 - `npm run seed:dev` is local-only and labelled. Never run it against production or remove its production guard.
-- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M9) instead of iframe or `window.open` sizing.
+- For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M10) instead of iframe or `window.open` sizing. Check `document.documentElement.scrollWidth` on every page, the bottom nav links for the current role, and any open dialog.
 - Integration test files share one database. `npm run test:integration` runs them sequentially to keep cron/reminder counts deterministic; parallel files can see each other's bookings. Keep `--no-file-parallelism` unless the tests get isolated databases.
 
 ## Security debt
@@ -355,6 +392,7 @@ The local repository is initialized. `main` contains:
 - `78ab91e` — M6 booking chat, keyword flags, and safety reports;
 - `59f5d48` — M7 completion, disputes, reminders, and auto-release;
 - `9a7a2b9` — M8 reviews, ratings, and moderation actions;
-- the current `main` tip — M9 admin dispute resolution and audit tools.
+- `541b84c` — M9 admin dispute resolution and audit tools;
+- the current `main` tip — M10 landing, policies, mobile polish, and launch readiness.
 
-The M9 tip is committed but not pushed; the working tree is clean. M7 and M8 migrations are already applied to the connected dev database. M9 adds no migration. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.
+The M9 and M10 tips are committed but not pushed; the working tree is clean. M7 and M8 migrations are already applied to the connected dev database. M9 and M10 add no migration. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.
