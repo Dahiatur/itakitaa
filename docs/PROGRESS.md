@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-10-23
+Last updated: 2026-10-27
 
 ## Status
 
@@ -15,7 +15,8 @@ Last updated: 2026-10-23
 - Milestone 7: **done — verified locally and against the connected Supabase dev database**
 - Milestone 8: **done — verified locally and against the connected Supabase dev database**
 - Milestone 9: **done — verified locally and against the connected Supabase dev database**
-- Milestone 10: **done — verified locally and committed; push still blocked**
+- Milestone 10: **done — verified locally and pushed**
+- D030 (Next.js 16 / React 19 upgrade): **done — verified locally and committed; push still blocked**
 - App code: **started**
 
 ## Milestones
@@ -86,17 +87,19 @@ M10 adds the public face and the launch surface:
 - `deploy/vercel.cron.pro.json` and `deploy/vercel.cron.hobby-daily.json` cron examples, plus a new `NEXT_PUBLIC_SUPPORT_EMAIL` fallback to `EMAIL_FROM`;
 - rate limits on unpaid cancel and Meet-link opens.
 
+D030 then moved the runtime to Next.js 16.4.3 and React 19.3.1: 21 pages and 27 route handlers await Promise-based request APIs, `src/middleware.ts` became `src/proxy.ts`, and lint runs through the flat `eslint.config.mjs`. No product behavior, schema, or environment variable changed.
+
 M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. **M9 adds no migration**: it uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models. **M10 adds no migration and one optional variable**, `NEXT_PUBLIC_SUPPORT_EMAIL` (falls back to the address in `EMAIL_FROM`). M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
 The real Supabase project is connected and migrated. Runtime uses the session pooler on `5432`. Warm page loads are about 0.45s for the dashboard and 0.83s for admin. Stop and restart `npm run dev` after any `.env` change.
 
 ## Next step
 
-M10 is committed locally on top of M9 (`541b84c`). Both still need a push once GitHub authentication is available, then a production deploy.
+M9 (`541b84c`) and M10 (`72aa0ac`) are pushed to `origin/main`; the local remote-tracking ref records both pushes. The D030 commit follows M10 and still needs a push once GitHub authentication is available, then a production deploy.
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
-The Next.js 14 security advisories (D030) must be resolved before broad public traffic. That is a framework migration, not part of M10, and needs its own decision and milestone.
+The Next.js 14 advisories are resolved. The remaining `npm audit` items are dev-only Vitest/Vite advisories and a Zod 3 runtime advisory; D043 records why they are separate migrations and when to revisit them.
 
 ## Dated log
 
@@ -640,13 +643,45 @@ The Next.js 14 security advisories (D030) must be resolved before broad public t
 
 - M10 adds **no migration**. It adds one optional environment variable, `NEXT_PUBLIC_SUPPORT_EMAIL`.
 - The shared header reads the session for display and catches a failed read so public pages never crash. That catch also swallows Next’s dynamic-rendering signal, so `/policies/[slug]` uses `dynamic = "force-dynamic"` and no `generateStaticParams`. Without this, Next 14 prerendered the policy pages at build time with the logged-out header.
-- `docs/LAUNCH.md` keeps the Next.js 14 advisories (D030) and the unprovisioned Resend/R2/Pusher/Vercel services as open launch steps. Nothing here claims those are done.
+- At the time of M10, `docs/LAUNCH.md` still carried the Next.js 14 advisories (D030) and the unprovisioned Resend/R2/Pusher/Vercel services as open launch steps. D030 has since resolved the framework advisories; the provider steps are still open and nothing here claims they are done.
 - The last verified commit before M10 is `541b84c`. The push is still blocked by missing GitHub credentials; no push success is claimed.
+
+### 2026-10-24 — D030: Next.js 16 and React 19
+
+**Built**
+
+- Upgraded the runtime to `next@16.4.3`, `react@19.3.1`, and `react-dom@19.3.1`, and the tooling to `eslint@9.39.5`, `eslint-config-next@16.4.3`, `typescript@5.9.3`, `@types/react@19.3.0`, `@types/react-dom@19.3.0`, `@types/node@20.19.43`, `tsx@4.23.15`, `vitest@2.1.9`, and `postcss@8.5.31`.
+- Converted 21 page components and 27 route handlers to the Next 16 async request API: `params` and `searchParams` are awaited Promises, including `generateMetadata`, the catch-all media key, and the admin detail pages.
+- Replaced `src/middleware.ts` with `src/proxy.ts` and renamed the callback to `proxy`, keeping the same `withAuth` matcher, login redirects, and plain-text 403 for logged-in non-admins on `/admin`.
+- Replaced the legacy `.eslintrc.json` and `next lint` with `eslint.config.mjs` and `eslint .`. Fixed the two new findings honestly: `Date.now()` moved into `isSuspensionActive()` so the render stays pure, and `global-error.tsx` keeps a documented `no-html-link-for-pages` exception because it renders outside the root layout and needs full-page recovery links.
+- Let Next regenerate `tsconfig.json` (`jsx: react-jsx`, `.next/dev/types`). `next-env.d.ts` is now gitignored per the Next 16 docs, which call it a generated implementation detail; CI runs `npx next typegen` before lint and typecheck so a fresh checkout still gets route types. Kept `next-auth@4.24.15` (supports Next 16 and async `cookies()`/`headers()`), `zod@3.24.1`, and `vitest@2.1.9` (Vitest 5 needs Node `^22.12`) as separate future migrations.
+- Added D043 and corrected the README and LAUNCH guidance that still described Next 14 as the locked stack.
+
+**Verification**
+
+- `npm run lint` — clean with ESLint 9.
+- `npm run typecheck` — clean; also clean with `next-env.d.ts` and `.next/dev/types` removed, so a fresh checkout or CI typecheck does not depend on generated dev types. CI runs `npx next typegen` before lint/typecheck.
+- `npm run test` — 188 unit tests passing across 20 files.
+- `npm run test:integration` — 57 tests passing across 9 files in 837.94s against `TEST_DATABASE_URL` on the upgraded dependency set.
+- `npm run build` — clean production build with 35 page routes and 41 API routes (15/15 static-generation tasks); `/policies/[slug]` stays dynamic, `/robots.txt` is static, and the build reports the `proxy` convention.
+- `npm run check:launch` in development — 8 pass, 8 expected local warnings, 0 failures.
+- Production `npm start` with the local `.env`: the built server returned the landing page with its streamed content and rendered the policy pages. `/search` correctly refused to render because `STORAGE_DRIVER=local` is not allowed in production; that is the pre-existing local-config guard, not an upgrade regression. Dev is the supported local smoke mode.
+- True 390×844 headless Edge/CDP smoke: landing, policies index and all four policy pages, search, register, login, the signed-in student dashboard, and 404. Every measured page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, and no horizontal overflow; the fixed bottom nav was 57px high with four links; logged-out `/dashboard` went to `/login?callbackUrl=%2Fdashboard`; a logged-in student got `Forbidden` on `/admin`; `/api/auth/session` returned the student role; register fields measured 16px/50px and the submit button 44px.
+- `npm audit` — the Next.js critical advisory is gone. Remaining: 6 moderate, 2 high, 2 critical. The criticals and one high are Vitest/tinypool/Vite development-only (fix needs Vitest 5 and Node 22); the other high is the Zod 3 memory-exhaustion advisory (fix needs Zod 4). Recorded in D043.
+- Temporary smoke user, CDP script, screenshots, and the Edge profile were removed after verification.
+
+**Notes**
+
+- D030 adds no migration and no environment variable. Product behavior is unchanged.
+- Next 16 uses Turbopack by default; `next dev` writes to `.next/dev`, while `next build`/`next start` use `.next`. `next-env.d.ts` is generated and gitignored; `next dev`, `next build`, or `npx next typegen` recreate it.
+- `AGENTS.md` carries the managed Next.js block that `next dev` writes and re-adds; it is committed so the tree stays clean.
+- Local production-mode smoke is limited by the deliberate `STORAGE_DRIVER=local` refusal. Use `npm run dev` for local UI smoke, or provide real R2 credentials.
+- The D030 commit is local on top of M10 (`72aa0ac`). M9 and M10 are already on `origin/main`; the D030 push is still blocked by missing GitHub credentials, and no push success is claimed.
 
 ## Known bugs
 
-- None known. M1–M10 flows pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
-- Open security debt: `npm audit` reports Next.js 14 advisories with a fix only in Next 16 (React 19). See D030. Must be upgraded before public launch.
+- None known. M1–M10 flows and the Next.js 16 / React 19 upgrade pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- Open security debt: `npm audit` no longer reports a Next.js advisory. It still reports development-only Vitest/tinypool criticals and a Vite high (fixed by Vitest 5, which needs Node 22), six moderate items, and a Zod 3 memory-exhaustion high fixed only in Zod 4. See D043 for the scope and revisit point.
 
 ## Deferred / not built
 
@@ -664,6 +699,6 @@ The Next.js 14 security advisories (D030) must be resolved before broad public t
 ## Blockers / waiting on
 
 - Resend, R2, and Pusher accounts (fallbacks let us build; Pusher live delivery still needs a real two-browser check before launch).
-- GitHub push access from this environment is unavailable, so M9 (`541b84c`) and M10 are local commits only. The exact failure is `fatal: could not read Username for 'https://github.com': terminal prompts disabled`.
+- GitHub push access from this environment is unavailable, so the D030 commit is still local. M9 (`541b84c`) and M10 (`72aa0ac`) are already on `origin/main`. The exact failure for the D030 push is `fatal: could not read Username for 'https://github.com': terminal prompts disabled`.
 - Vercel project (needed for the production deploy; the cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.

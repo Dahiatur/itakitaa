@@ -19,10 +19,11 @@ export const dynamic = "force-dynamic";
 export default async function BookTutorPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const { slug } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/book/${params.slug}`);
+  if (!user) redirect(`/login?callbackUrl=/book/${slug}`);
 
   if (!user.emailVerifiedAt) {
     return (
@@ -44,7 +45,7 @@ export default async function BookTutorPage({
     );
   }
 
-  const tutor = await getBookableTutorBySlug(params.slug);
+  const tutor = await getBookableTutorBySlug(slug);
   if (!tutor) notFound();
 
   if (tutor.userId === user.id) {

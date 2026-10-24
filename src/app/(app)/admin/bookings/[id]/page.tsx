@@ -160,13 +160,14 @@ function bookingTimeline(booking: AdminBookingDetail): TimelineEvent[] {
 export default async function AdminBookingDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/admin/bookings/${params.id}`);
+  if (!user) redirect(`/login?callbackUrl=/admin/bookings/${id}`);
   if (user.role !== "ADMIN") notFound();
 
-  const booking = await getAdminBookingDetail(params.id);
+  const booking = await getAdminBookingDetail(id);
   if (!booking) notFound();
 
   const chat = await getAdminChatData(booking.id);

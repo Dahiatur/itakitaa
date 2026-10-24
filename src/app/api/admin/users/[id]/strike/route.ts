@@ -12,13 +12,14 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
     const admin = await requireAdmin();
     const input = issueStrikeSchema.parse(await readJson(request));
-    const result = await issueStrike(admin.id, params.id, input);
+    const result = await issueStrike(admin.id, id, input);
 
     return jsonOk(result);
   } catch (error) {

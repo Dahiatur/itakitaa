@@ -114,12 +114,13 @@ function cancellationCopy(reason: string | null): string | null {
 export default async function BookingDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/bookings/${params.id}`);
+  if (!user) redirect(`/login?callbackUrl=/bookings/${id}`);
 
-  const booking = await getBookingForParticipant(params.id, user.id);
+  const booking = await getBookingForParticipant(id, user.id);
   if (!booking) notFound();
 
   const isStudent = booking.student.id === user.id;

@@ -13,8 +13,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -53,7 +54,7 @@ export async function POST(
 
     const result = await cancelConfirmedBooking(
       user.id,
-      params.id,
+      id,
       "STUDENT",
       { note },
     );

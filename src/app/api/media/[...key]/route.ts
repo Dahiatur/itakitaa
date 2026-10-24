@@ -12,13 +12,14 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(
   _request: Request,
-  { params }: { params: { key: string[] } },
+  { params }: { params: Promise<{ key: string[] }> },
 ) {
+  const { key: keyParts } = await params;
   if (getStorageDriverName() !== "local") {
     return new Response("Not found", { status: 404 });
   }
 
-  const key = (params.key || []).join("/");
+  const key = (keyParts || []).join("/");
   if (!isSafeMediaKey(key)) {
     return new Response("Not found", { status: 404 });
   }

@@ -21,11 +21,10 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-export default async function AdminPayoutsPage({
-  searchParams,
-}: {
-  searchParams: { q?: string };
+export default async function AdminPayoutsPage(props: {
+  searchParams: Promise<{ q?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payouts");
   if (user.role !== "ADMIN") notFound();

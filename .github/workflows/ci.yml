@@ -50,6 +50,9 @@ jobs:
       - name: Apply migrations
         run: npx prisma migrate deploy
 
+      - name: Generate Next.js route types
+        run: npx next typegen
+
       - name: Lint
         run: npm run lint
 

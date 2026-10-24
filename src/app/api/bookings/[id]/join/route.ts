@@ -18,9 +18,10 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const bookingPath = `/bookings/${params.id}`;
+  const { id } = await params;
+  const bookingPath = `/bookings/${id}`;
 
   try {
     const user = await requireVerifiedUser();
@@ -37,7 +38,7 @@ export async function GET(
 
     const result = await recordJoinClick({
       userId: user.id,
-      bookingId: params.id,
+      bookingId: id,
       ipHash: hashToken(getClientIp(request)),
       userAgent: request.headers.get("user-agent"),
     });

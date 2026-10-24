@@ -18,11 +18,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     const user = await requireVerifiedUser();
-    const view = await getChatParticipantView(params.id, user.id);
+    const view = await getChatParticipantView(id, user.id);
 
     if (!view) {
       throw new ApiError(
@@ -55,8 +56,9 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -72,7 +74,7 @@ export async function POST(
 
     const input = chatMessageSchema.parse(await readJson(request));
     const result = await sendChatMessage({
-      bookingId: params.id,
+      bookingId: id,
       senderId: user.id,
       content: input.content,
     });

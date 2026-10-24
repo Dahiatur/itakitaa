@@ -39,17 +39,16 @@ function pageHref(
   return query ? `/admin/audit?${query}` : "/admin/audit";
 }
 
-export default async function AdminAuditPage({
-  searchParams,
-}: {
-  searchParams: {
+export default async function AdminAuditPage(props: {
+  searchParams: Promise<{
     q?: string;
     action?: string;
     entityType?: string;
     entityId?: string;
     page?: string;
-  };
+  }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/audit");
   if (user.role !== "ADMIN") notFound();

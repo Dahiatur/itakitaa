@@ -32,13 +32,14 @@ const statusStyle: Record<string, string> = {
 export default async function AdminPaymentDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/admin/payments/${params.id}`);
+  if (!user) redirect(`/login?callbackUrl=/admin/payments/${id}`);
   if (user.role !== "ADMIN") notFound();
 
-  const payment = await getPaymentDetail(params.id);
+  const payment = await getPaymentDetail(id);
   if (!payment) notFound();
 
   const isSubmitted = payment.status === "SUBMITTED";

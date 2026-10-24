@@ -28,13 +28,14 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
 export default async function AdminDisputeDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/admin/disputes/${params.id}`);
+  if (!user) redirect(`/login?callbackUrl=/admin/disputes/${id}`);
   if (user.role !== "ADMIN") notFound();
 
-  const dispute = await getDisputeById(params.id);
+  const dispute = await getDisputeById(id);
   if (!dispute) notFound();
 
   const booking = await getAdminBookingDetail(dispute.booking.id);

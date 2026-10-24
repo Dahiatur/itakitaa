@@ -358,11 +358,11 @@ These cannot be completed from the repository and are **not** verified yet:
 - [ ] Run the two-account money smoke with real amounts.
 - [ ] Confirm the cron schedule on the chosen Vercel plan (or external scheduler).
 - [ ] Run Lighthouse on a real phone and fix anything below the targets.
-- [ ] **Resolve the Next.js 14 security advisories (D030).** The locked stack has
-      known advisories fixed only in Next 16 / React 19. The app avoids the
-      highest-risk features and production is Linux, but D030 says this must be
-      fixed before public traffic. It is a framework migration, not an M10 change,
-      and must be scheduled explicitly before broad launch.
+
+The Next.js 16 / React 19 upgrade (D030) is done in the repository. `npm audit`
+still reports development-only Vitest/Vite advisories and a Zod 3 runtime
+advisory; the reasons and the revisit point are recorded in D043. None of those
+are fixed by a production environment variable.
 
 Never invent a successful integration in release notes. If a step above is not
 done, say so and keep the fallback honest.

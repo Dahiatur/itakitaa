@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- global-error renders outside the root layout, so recovery uses a full page navigation. */
 "use client";
 
 /**

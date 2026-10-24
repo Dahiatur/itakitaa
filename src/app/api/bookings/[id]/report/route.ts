@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -31,7 +32,7 @@ export async function POST(
 
     const input = chatReportSchema.parse(await readJson(request));
     const report = await createChatReport({
-      bookingId: params.id,
+      bookingId: id,
       reporterId: user.id,
       category: input.category,
       details: input.details,

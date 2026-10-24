@@ -26,11 +26,10 @@ const statusStyle: Record<string, string> = {
   REJECTED: "bg-danger-soft text-danger",
 };
 
-export default async function AdminTutorsPage({
-  searchParams,
-}: {
-  searchParams: { approved?: string; rejected?: string };
+export default async function AdminTutorsPage(props: {
+  searchParams: Promise<{ approved?: string; rejected?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/tutors");
   if (user.role !== "ADMIN") notFound();

@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -27,7 +28,7 @@ export async function POST(
       );
     }
 
-    const result = await cancelUnpaidBooking(params.id, user.id);
+    const result = await cancelUnpaidBooking(id, user.id);
 
     return jsonOk({ booking: result });
   } catch (error) {

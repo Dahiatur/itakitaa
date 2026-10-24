@@ -3,11 +3,10 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default function LoginPage({
-  searchParams,
-}: {
-  searchParams: { registered?: string; callbackUrl?: string };
+export default async function LoginPage(props: {
+  searchParams: Promise<{ registered?: string; callbackUrl?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   return (
     <LoginForm
       registered={searchParams.registered === "1"}

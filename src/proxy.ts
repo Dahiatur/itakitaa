@@ -2,7 +2,7 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 export default withAuth(
-  function middleware(request) {
+  function proxy(request) {
     if (
       request.nextUrl.pathname.startsWith("/admin") &&
       request.nextauth.token?.role !== "ADMIN"

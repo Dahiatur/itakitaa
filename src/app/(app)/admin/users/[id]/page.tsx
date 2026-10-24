@@ -20,24 +20,27 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
+function isSuspensionActive(until: Date | null): boolean {
+  return Boolean(until) && (until?.getTime() ?? 0) > Date.now();
+}
+
 export default async function AdminUserDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const admin = await getCurrentUser();
-  if (!admin) redirect(`/login?callbackUrl=/admin/users/${params.id}`);
+  if (!admin) redirect(`/login?callbackUrl=/admin/users/${id}`);
   if (admin.role !== "ADMIN") notFound();
 
   const [user, auditRows] = await Promise.all([
-    getAdminUserDetail(params.id),
-    listAuditForUser(params.id),
+    getAdminUserDetail(id),
+    listAuditForUser(id),
   ]);
   if (!user) notFound();
 
-  const suspendedActive =
-    Boolean(user.suspendedUntil) &&
-    (user.suspendedUntil?.getTime() ?? 0) > Date.now();
+  const suspendedActive = isSuspensionActive(user.suspendedUntil);
 
   return (
     <div className="mx-auto max-w-4xl">

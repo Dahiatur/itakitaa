@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
     const admin = await requireAdmin();
@@ -21,7 +22,7 @@ export async function POST(
     const input = adminCancelBookingSchema.parse(await readJson(request));
     const result = await cancelConfirmedBooking(
       admin.id,
-      params.id,
+      id,
       input.cancelledBy,
       { note: input.note },
     );

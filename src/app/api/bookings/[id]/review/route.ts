@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -30,7 +31,7 @@ export async function POST(
     }
 
     const input = createReviewSchema.parse(await readJson(request));
-    const result = await createReview(user.id, params.id, input);
+    const result = await createReview(user.id, id, input);
 
     return jsonOk(
       {

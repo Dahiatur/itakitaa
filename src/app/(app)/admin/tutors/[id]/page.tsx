@@ -35,13 +35,14 @@ const statusStyle: Record<string, string> = {
 export default async function AdminTutorDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/admin/tutors/${params.id}`);
+  if (!user) redirect(`/login?callbackUrl=/admin/tutors/${id}`);
   if (user.role !== "ADMIN") notFound();
 
-  const profile = await getTutorProfileById(params.id);
+  const profile = await getTutorProfileById(id);
   if (!profile) notFound();
 
   const blockers = getTutorApprovalBlockers(readinessFromProfile(profile));

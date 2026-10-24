@@ -29,11 +29,10 @@ function accountStatus(row: {
   return { label: "active", className: "bg-brand-soft text-brand-dark" };
 }
 
-export default async function AdminUsersPage({
-  searchParams,
-}: {
-  searchParams: { q?: string };
+export default async function AdminUsersPage(props: {
+  searchParams: Promise<{ q?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/users");
   if (user.role !== "ADMIN") notFound();

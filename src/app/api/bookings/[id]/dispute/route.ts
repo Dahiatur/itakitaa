@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -34,7 +35,7 @@ export async function POST(
     }
 
     const input = openDisputeSchema.parse(await readJson(request));
-    const result = await openBookingDispute(user.id, params.id, input);
+    const result = await openBookingDispute(user.id, id, input);
     return jsonOk(result, 201);
   } catch (error) {
     return handleApiError(error);

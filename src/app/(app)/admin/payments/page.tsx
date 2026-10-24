@@ -26,11 +26,10 @@ const decisionStyle: Record<string, string> = {
   FAILED: "bg-danger-soft text-danger",
 };
 
-export default async function AdminPaymentsPage({
-  searchParams,
-}: {
-  searchParams: { confirmed?: string; rejected?: string; q?: string };
+export default async function AdminPaymentsPage(props: {
+  searchParams: Promise<{ confirmed?: string; rejected?: string; q?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payments");
   if (user.role !== "ADMIN") notFound();

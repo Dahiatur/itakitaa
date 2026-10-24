@@ -12,14 +12,15 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
     const admin = await requireAdmin();
 
     const input = rejectPaymentSchema.parse(await readJson(request));
-    const result = await rejectPayment(admin.id, params.id, input);
+    const result = await rejectPayment(admin.id, id, input);
 
     return jsonOk({
       ...result,

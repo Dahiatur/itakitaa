@@ -22,11 +22,10 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-export default async function TutorProfilePage({
-  searchParams,
-}: {
-  searchParams: { submitted?: string };
+export default async function TutorProfilePage(props: {
+  searchParams: Promise<{ submitted?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/tutor/profile");
   if (user.role === "ADMIN") redirect("/admin");

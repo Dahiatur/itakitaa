@@ -1,10 +1,10 @@
 # Handoff
 
-Last updated: 2026-10-23
+Last updated: 2026-10-27
 
 ## Current status
 
-Milestones 1–10 are complete in code and verified locally. The workspace contains a working Next.js app with:
+Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. The workspace contains a working app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -53,7 +53,8 @@ Milestones 1–10 are complete in code and verified locally. The workspace conta
 - full Prisma schema and initial migration, including the raw partial unique index;
 - admin seed script;
 - unit and database integration tests;
-- GitHub Actions CI.
+- GitHub Actions CI;
+- Next.js 16.4.3 + React 19.3.1, async `params`/`searchParams`, `src/proxy.ts` instead of middleware, and flat ESLint 9 config (D030/D043).
 
 M2–M6 required **no schema migration**. The tutor photo reuses `User.avatarKey`, M4 uses the existing `AvailabilityWindow`, `Booking`, `Payment`, and `Booking_active_tutor_start_key` index, M5 uses the existing `Payment`, `Refund`, `Payout`, `Strike`, `AuditLog`, and `EmailLog` models, and M6 uses the existing `Message`, `FraudFlag`, and `ChatReport` models.
 
@@ -72,6 +73,19 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### D030 — Next.js 16 and React 19
+
+- Upgraded to `next@16.4.3`, `react@19.3.1`, `react-dom@19.3.1`, `eslint@9.39.5`, `eslint-config-next@16.4.3`, `typescript@5.9.3`, React 19 type packages, `tsx@4.23.15`, `vitest@2.1.9`, and `postcss@8.5.31`.
+- All 21 pages and 27 route handlers now await Promise-based `params`/`searchParams`. `src/middleware.ts` became `src/proxy.ts` with the same `withAuth` matcher, login redirects, and 403 for authenticated non-admins on `/admin`. `next-env.d.ts` is gitignored as generated output, and CI runs `npx next typegen` before lint/typecheck.
+- Replaced `.eslintrc.json` + `next lint` with flat `eslint.config.mjs` + `eslint .`. The two new findings were fixed without rule-linting the app away: the suspension clock moved into a helper, and `global-error.tsx` keeps one documented link exception because it renders outside the root layout.
+- Kept `next-auth@4.24.15`, `zod@3.24.1`, and `vitest@2.1.9` on purpose; D043 records why those are separate migrations, along with the remaining audit debt.
+- Verification: lint clean, typecheck clean (also without generated dev types), 188 unit tests across 20 files, 57 integration tests across 9 files (837.94s), and a clean production build with 35 page routes and 41 API routes. `check:launch` in development reported 8 pass, 8 expected warnings, 0 failures.
+- True 390×844 headless Edge/CDP smoke on landing, policies index + all four policies, search, register, login, the signed-in student dashboard, and 404: every page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, no horizontal overflow, the correct 57px/four-link bottom nav, the logged-out redirect to `/login?callbackUrl=%2Fdashboard`, student 403 on `/admin`, and register inputs at 16px/50px with a 44px submit button.
+- `npm audit`: the Next.js critical advisory is gone. Remaining are development-only Vitest/tinypool/Vite items and the Zod 3 memory-exhaustion high, all recorded in D043.
+- Removed the temporary smoke user, CDP script, screenshots, and Edge profile after verification. No migration and no new environment variable.
+
+## Previous: M10
 
 - Built M10: the landing page, four policy pages, mobile navigation and polish, production headers/readiness checks, and launch/ops docs.
 - Landing stats reuse `eligibleTutorWhere()` and featured tutors reuse the public `searchTutors` projection. Zero values are omitted; a zero-tutor page says we are onboarding the first tutors instead of inventing numbers. The page fails soft on a database error and shows the honest empty state.
@@ -101,13 +115,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Exact next step
 
-### 1. Push M9 and M10
+### 1. Push D030
 
-M1–M10 are committed locally (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, then the M10 tip). The working tree is clean after the M10 commit.
+M1–M10 are pushed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`). D030 is committed locally on top of M10 and is the only unpushed commit. The working tree is clean.
 
-The M9 and M10 commits still need a successful `git push origin main`. The first push attempt could not authenticate with GitHub in this environment; no credentials are cached. Run it from a shell that has GitHub access.
+The D030 commit still needs a successful `git push origin main`. Push attempts from this environment cannot read GitHub credentials; no credentials are cached. Run it from a shell that has GitHub access.
 
-M9 and M10 add no migration. No `prisma:deploy` step is needed for either milestone.
+D030 adds no migration. No `prisma:deploy` step is needed.
 
 ### 2. Deploy and finish launch setup
 
@@ -115,7 +129,7 @@ M9 and M10 add no migration. No `prisma:deploy` step is needed for either milest
 2. Provision Resend, R2, and Pusher; set the real platform bKash number and support contact.
 3. Create the Vercel project, add the production environment, apply migrations, seed the admin, and run `npm run check:launch`.
 4. Do the two-account money smoke on real phones, then decide the cron plan (Pro 5-minute or Hobby/external daily).
-5. Resolve the Next.js 14 security advisories (D030) before broad public traffic.
+5. Plan the two deferred dependency migrations in D043 before broad public traffic: Vitest 5 when the Node baseline can move to 22, and Zod 4 as its own runtime migration. The Next.js critical advisory is already gone.
 
 M11 (optional bKash merchant integration) is **not started**.
 

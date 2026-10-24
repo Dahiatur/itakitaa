@@ -17,8 +17,9 @@ export const dynamic = "force-dynamic";
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -38,7 +39,7 @@ export async function PATCH(
 
     const body = await readJson(request);
     const input = availabilityWindowSchema.parse(body);
-    const window = await updateAvailabilityWindow(user.id, params.id, input);
+    const window = await updateAvailabilityWindow(user.id, id, input);
 
     return jsonOk({ window });
   } catch (error) {
@@ -48,8 +49,9 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     assertSameOrigin(request);
 
@@ -67,7 +69,7 @@ export async function DELETE(
       );
     }
 
-    const result = await deleteAvailabilityWindow(user.id, params.id);
+    const result = await deleteAvailabilityWindow(user.id, id);
 
     return jsonOk(result);
   } catch (error) {

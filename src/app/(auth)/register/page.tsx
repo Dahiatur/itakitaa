@@ -3,11 +3,10 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default function RegisterPage({
-  searchParams,
-}: {
-  searchParams: { role?: string };
+export default async function RegisterPage(props: {
+  searchParams: Promise<{ role?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   return (
     <RegisterForm
       initialRole={searchParams.role === "tutor" ? "TUTOR" : "STUDENT"}

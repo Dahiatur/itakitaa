@@ -16,12 +16,13 @@ import { getAppUrl } from "@/lib/env";
  */
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
-}): Metadata {
-  const policy = getPolicy(params.slug);
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const policy = getPolicy(slug);
   if (!policy) return { title: "Policy not found", robots: { index: false } };
 
   const canonical = `${getAppUrl()}${policyHref(policy.slug)}`;
@@ -38,8 +39,13 @@ export function generateMetadata({
   };
 }
 
-export default function PolicyPage({ params }: { params: { slug: string } }) {
-  const policy = getPolicy(params.slug);
+export default async function PolicyPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const policy = getPolicy(slug);
   if (!policy) notFound();
 
   return <PolicyArticle policy={policy} />;

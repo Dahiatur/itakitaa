@@ -26,11 +26,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
+export default async function SearchPage(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const searchParams = await props.searchParams;
   const { filters, error } = parseSearchFilters(searchParams);
   const hasFilters = Boolean(
     filters.q ||

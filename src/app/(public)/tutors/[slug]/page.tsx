@@ -25,9 +25,10 @@ function shorten(text: string, max = 155): string {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const tutor = await getTutor(params.slug);
+  const { slug } = await params;
+  const tutor = await getTutor(slug);
 
   if (!tutor) {
     return {
@@ -81,9 +82,10 @@ export async function generateMetadata({
 export default async function TutorProfilePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const tutor = await getTutor(params.slug);
+  const { slug } = await params;
+  const tutor = await getTutor(slug);
   if (!tutor) notFound();
 
   const summary = await getTutorSlotSummary(tutor.id);
