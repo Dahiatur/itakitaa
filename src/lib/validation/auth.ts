@@ -24,7 +24,7 @@ const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email("That email address doesn't look right.");
+  .pipe(z.email("That email address doesn't look right."));
 
 const passwordSchema = z
   .string()
@@ -52,7 +52,7 @@ export const registerSchema = z
 
     if (!isUniversityEmail(value.email)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["email"],
         message:
           "Tutors need a university email (ending in .edu.bd or .ac.bd). It's how students know you're real.",
@@ -61,7 +61,7 @@ export const registerSchema = z
 
     if (!value.gender) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["gender"],
         message: "Please choose a gender — students use this filter for safety.",
       });
@@ -69,7 +69,7 @@ export const registerSchema = z
 
     if (!value.department) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["department"],
         message: "Which department are you in?",
       });
@@ -77,7 +77,7 @@ export const registerSchema = z
 
     if (!value.year) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["year"],
         message: "Which year are you in?",
       });

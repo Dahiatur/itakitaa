@@ -84,7 +84,7 @@ export const tutorProfileSchema = z.object({
     .max(MAX_BIO_LENGTH, "That bio is a little too long. Keep it under 1500 characters."),
   hourlyRate: z.coerce
     .number({
-      invalid_type_error: "Enter your hourly rate in whole taka.",
+      error: "Enter your hourly rate in whole taka.",
     })
     .int("Use a whole number of taka — no decimals.")
     .min(MIN_HOURLY_RATE, "The minimum hourly rate is ৳150.")
@@ -113,7 +113,7 @@ export const tutorProfileSchema = z.object({
     .min(1, "Choose your current year.")
     .max(6, "Choose your current year."),
   gender: z.enum(["MALE", "FEMALE", "OTHER"], {
-    errorMap: () => ({ message: "Please choose a gender." }),
+    error: "Please choose a gender.",
   }),
   photoKey: z
     .string()

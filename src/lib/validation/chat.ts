@@ -7,7 +7,7 @@ import {
 
 export const chatMessageSchema = z.object({
   content: z
-    .string({ required_error: "Write a message first." })
+    .string({ error: "Write a message first." })
     .trim()
     .min(1, "Write a message first.")
     .max(
@@ -18,7 +18,7 @@ export const chatMessageSchema = z.object({
 
 export const chatReportSchema = z.object({
   category: z.enum(chatReportCategories, {
-    required_error: "Choose what happened.",
+    error: "Choose what happened.",
   }),
   details: z
     .string()

@@ -24,14 +24,14 @@ const optionalNote = z
   .string()
   .trim()
   .max(500, "Please keep the note under 500 characters.")
-  .optional()
-  .transform((value) => (value ? value : undefined));
+  .transform((value) => (value ? value : undefined))
+  .optional();
 
 export const submitPaymentSchema = z.object({
   senderPhone,
   trxId,
   claimedAmount: z.coerce
-    .number({ invalid_type_error: "Enter the amount you sent, in taka." })
+    .number({ error: "Enter the amount you sent, in taka." })
     .int("Enter a whole taka amount, without paisa.")
     .min(1, "Enter the amount you sent, in taka.")
     .max(100_000, "That amount looks too large. Check it and try again."),
@@ -51,7 +51,7 @@ export const rejectPaymentSchema = z.object({
     .min(10, "Write a short, human reason the student will understand.")
     .max(600, "Please keep the reason under 600 characters."),
   moneyReceived: z.boolean({
-    invalid_type_error: "Tell us whether the money reached our bKash account.",
+    error: "Tell us whether the money reached our bKash account.",
   }),
 });
 
@@ -71,14 +71,14 @@ export const markPayoutPaidSchema = markRefundPaidSchema;
 
 export const adminCancelBookingSchema = z.object({
   cancelledBy: z.enum(["STUDENT", "TUTOR", "ADMIN"], {
-    errorMap: () => ({ message: "Choose who cancelled the booking." }),
+    error: "Choose who cancelled the booking.",
   }),
   note: optionalNote,
 });
 
 export const adminNoShowSchema = z.object({
   party: z.enum(["STUDENT", "TUTOR"], {
-    errorMap: () => ({ message: "Choose whether the student or tutor didn't join." }),
+    error: "Choose whether the student or tutor didn't join.",
   }),
   note: optionalNote,
 });

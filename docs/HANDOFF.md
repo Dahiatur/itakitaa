@@ -4,7 +4,7 @@ Last updated: 2026-10-27
 
 ## Current status
 
-Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. The workspace contains a working app with:
+Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7. The workspace contains a working app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -74,15 +74,25 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### D030 — Next.js 16 and React 19
+### D044 — Zod 4
+
+- Upgraded `zod@3.24.1` to `zod@4.6.7` exactly, clearing the last runtime advisory (memory exhaustion, fixed in 4.6.6+).
+- Every schema in `src/lib/validation` now uses v4 params: `error` instead of `errorMap`/`invalid_type_error`/`required_error`, and `code: "custom"` instead of `z.ZodIssueCode.custom`. All warm messages were preserved.
+- Email fields trim and lowercase, then `.pipe(z.email("..."))`. `optionalNote` applies `.transform(...)` before `.optional()` so an omitted note stays optional.
+- Verification: lint clean, typecheck clean, 190 unit tests across 20 files, 57 integration tests across 9 files (651.43s), clean production build with 35 page routes and 41 API routes, `check:launch` at 8 pass / 8 expected warnings / 0 failures.
+- True 390×844 headless Edge/CDP smoke on the student and tutor register forms: no horizontal overflow, inputs 16px/50px, 44px submit, and the existing empty-field, invalid-email, and tutor study-detail messages still render. All submissions were rejected with HTTP 400, so no data was created.
+- `npm audit`: the Zod advisory is gone. Remaining are the development-only Vitest/tinypool/Vite items recorded in D043.
+- No migration, no environment variable, and no API or UI shape change. Temporary Edge profile and smoke script were removed.
+
+## Previous: D030 — Next.js 16 and React 19
 
 - Upgraded to `next@16.4.3`, `react@19.3.1`, `react-dom@19.3.1`, `eslint@9.39.5`, `eslint-config-next@16.4.3`, `typescript@5.9.3`, React 19 type packages, `tsx@4.23.15`, `vitest@2.1.9`, and `postcss@8.5.31`.
 - All 21 pages and 27 route handlers now await Promise-based `params`/`searchParams`. `src/middleware.ts` became `src/proxy.ts` with the same `withAuth` matcher, login redirects, and 403 for authenticated non-admins on `/admin`. `next-env.d.ts` is gitignored as generated output, and CI runs `npx next typegen` before lint/typecheck.
 - Replaced `.eslintrc.json` + `next lint` with flat `eslint.config.mjs` + `eslint .`. The two new findings were fixed without rule-linting the app away: the suspension clock moved into a helper, and `global-error.tsx` keeps one documented link exception because it renders outside the root layout.
-- Kept `next-auth@4.24.15`, `zod@3.24.1`, and `vitest@2.1.9` on purpose; D043 records why those are separate migrations, along with the remaining audit debt.
+- Kept `next-auth@4.24.15`, `zod@3.24.1`, and `vitest@2.1.9` on purpose; D043 records why those are separate migrations, along with the remaining audit debt. Zod has since moved to 4.6.7 in D044.
 - Verification: lint clean, typecheck clean (also without generated dev types), 188 unit tests across 20 files, 57 integration tests across 9 files (837.94s), and a clean production build with 35 page routes and 41 API routes. `check:launch` in development reported 8 pass, 8 expected warnings, 0 failures.
 - True 390×844 headless Edge/CDP smoke on landing, policies index + all four policies, search, register, login, the signed-in student dashboard, and 404: every page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, no horizontal overflow, the correct 57px/four-link bottom nav, the logged-out redirect to `/login?callbackUrl=%2Fdashboard`, student 403 on `/admin`, and register inputs at 16px/50px with a 44px submit button.
-- `npm audit`: the Next.js critical advisory is gone. Remaining are development-only Vitest/tinypool/Vite items and the Zod 3 memory-exhaustion high, all recorded in D043.
+- `npm audit`: the Next.js critical advisory is gone. Remaining are development-only Vitest/tinypool/Vite items and the Zod 3 memory-exhaustion high, all recorded in D043. D044 has since cleared the Zod item.
 - Removed the temporary smoke user, CDP script, screenshots, and Edge profile after verification. No migration and no new environment variable.
 
 ## Previous: M10
@@ -115,13 +125,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Exact next step
 
-### 1. Push D030
+### 1. Push D044
 
-M1–M10 are pushed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`). D030 is committed locally on top of M10 and is the only unpushed commit. The working tree is clean.
+M1–M10 are pushed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`), and D030 (`bd17703`) is pushed too. The D044 Zod 4 commit is the only unpushed commit. The working tree is clean.
 
-The D030 commit still needs a successful `git push origin main`. Push attempts from this environment cannot read GitHub credentials; no credentials are cached. Run it from a shell that has GitHub access.
+The D044 commit still needs a successful `git push origin main`. Push attempts from this environment cannot read GitHub credentials; no credentials are cached. Run it from a shell that has GitHub access.
 
-D030 adds no migration. No `prisma:deploy` step is needed.
+D030 and D044 add no migration. No `prisma:deploy` step is needed.
 
 ### 2. Deploy and finish launch setup
 
@@ -129,7 +139,7 @@ D030 adds no migration. No `prisma:deploy` step is needed.
 2. Provision Resend, R2, and Pusher; set the real platform bKash number and support contact.
 3. Create the Vercel project, add the production environment, apply migrations, seed the admin, and run `npm run check:launch`.
 4. Do the two-account money smoke on real phones, then decide the cron plan (Pro 5-minute or Hobby/external daily).
-5. Plan the two deferred dependency migrations in D043 before broad public traffic: Vitest 5 when the Node baseline can move to 22, and Zod 4 as its own runtime migration. The Next.js critical advisory is already gone.
+5. Plan the remaining deferred dependency migration in D043 before broad public traffic: Vitest 5 when the Node baseline can move to 22. The Next.js critical advisory and the Zod 3 runtime advisory are already gone (D030, D044).
 
 M11 (optional bKash merchant integration) is **not started**.
 

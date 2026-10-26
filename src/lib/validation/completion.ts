@@ -6,10 +6,10 @@ import {
 
 export const openDisputeSchema = z.object({
   reason: z.enum(disputeReasons, {
-    required_error: "Choose what went wrong.",
+    error: "Choose what went wrong.",
   }),
   details: z
-    .string({ required_error: "Tell us a little about what happened." })
+    .string({ error: "Tell us a little about what happened." })
     .trim()
     .min(10, "Please add a little detail so our team can help.")
     .max(

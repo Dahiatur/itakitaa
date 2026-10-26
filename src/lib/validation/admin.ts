@@ -24,7 +24,7 @@ const resolutionNote = z
 const optionalStrike = {
   strikeType: z
     .enum(strikeTypes, {
-      errorMap: () => ({ message: "Choose a strike type." }),
+      error: "Choose a strike type.",
     })
     .optional(),
   strikeReason: z
@@ -40,7 +40,7 @@ function checkStrike(
 ) {
   if (value.strikeType && (value.strikeReason?.length ?? 0) < 10) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["strikeReason"],
       message: "Write a short, factual reason for the strike.",
     });
@@ -48,7 +48,7 @@ function checkStrike(
 
   if (!value.strikeType && value.strikeReason) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["strikeType"],
       message: "Choose a strike type as well.",
     });
@@ -58,15 +58,15 @@ function checkStrike(
 export const resolveDisputeSchema = z
   .object({
     outcome: z.enum(disputeOutcomes, {
-      errorMap: () => ({ message: "Choose what should happen to the money." }),
+      error: "Choose what should happen to the money.",
     }),
     refundAmount: z.coerce
-      .number({ invalid_type_error: "Enter a whole taka amount." })
+      .number({ error: "Enter a whole taka amount." })
       .int("Enter a whole taka amount.")
       .min(0, "A refund can't be negative.")
       .optional(),
     payoutAmount: z.coerce
-      .number({ invalid_type_error: "Enter a whole taka amount." })
+      .number({ error: "Enter a whole taka amount." })
       .int("Enter a whole taka amount.")
       .min(0, "A payout can't be negative.")
       .optional(),
@@ -79,7 +79,7 @@ export const resolveDisputeSchema = z
     ) {
       if (value.refundAmount === undefined) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["refundAmount"],
           message: "Enter the refund amount for a partial outcome.",
         });
@@ -87,7 +87,7 @@ export const resolveDisputeSchema = z
 
       if (value.outcome === "RELEASE_PARTIAL" && value.payoutAmount === undefined) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["payoutAmount"],
           message: "Enter the tutor payout for a partial release.",
         });
@@ -100,7 +100,7 @@ export type ResolveDisputeInput = z.infer<typeof resolveDisputeSchema>;
 export const resolveFlagSchema = z
   .object({
     status: z.enum(["RESOLVED", "DISMISSED"], {
-      errorMap: () => ({ message: "Choose resolve or dismiss." }),
+      error: "Choose resolve or dismiss.",
     }),
     resolutionNote: resolutionNote,
     ...optionalStrike,
@@ -112,16 +112,16 @@ export type ResolveFlagInput = z.infer<typeof resolveFlagSchema>;
 export const resolveReportSchema = z
   .object({
     status: z.enum(["RESOLVED", "DISMISSED"], {
-      errorMap: () => ({ message: "Choose resolve or dismiss." }),
+      error: "Choose resolve or dismiss.",
     }),
     resolutionNote: resolutionNote,
     accountAction: z
       .enum(["NONE", "SUSPEND", "BAN"], {
-        errorMap: () => ({ message: "Choose an account action." }),
+        error: "Choose an account action.",
       })
       .default("NONE"),
     suspendDays: z.coerce
-      .number({ invalid_type_error: "Choose how many days to suspend." })
+      .number({ error: "Choose how many days to suspend." })
       .int("Choose a whole number of days.")
       .min(1, "Suspend for at least 1 day.")
       .max(
@@ -142,7 +142,7 @@ export const resolveReportSchema = z
     if (value.accountAction !== "NONE") {
       if ((value.accountReason?.length ?? 0) < 10) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["accountReason"],
           message: "Write a short reason for the account action.",
         });
@@ -150,7 +150,7 @@ export const resolveReportSchema = z
 
       if (value.accountAction === "SUSPEND" && !value.suspendDays) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["suspendDays"],
           message: "Choose how many days to suspend.",
         });

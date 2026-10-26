@@ -17,6 +17,18 @@ describe("registration validation", () => {
     expect(result.success).toBe(true);
   });
 
+  it("normalizes a registration email before validating it", () => {
+    const result = registerSchema.safeParse({
+      ...base,
+      role: "STUDENT",
+      email: "  RAFIUL@GMAIL.COM  ",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("rafiul@gmail.com");
+    }
+  });
+
   it("normalizes Bangladeshi phone formats", () => {
     expect(normalizePhone("+880 1712-345678")).toBe("01712345678");
     expect(normalizePhone("8801712345678")).toBe("01712345678");

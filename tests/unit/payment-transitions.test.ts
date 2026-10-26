@@ -83,6 +83,23 @@ describe("payment validation", () => {
     expect(parsed.studentNote).toBe("sent from my father's phone");
   });
 
+  it("accepts an omitted or blank student note as undefined", () => {
+    const withoutNote = submitPaymentSchema.parse({
+      senderPhone: "01712345678",
+      trxId: "BKH8X2Q9L1",
+      claimedAmount: 220,
+    });
+    expect(withoutNote.studentNote).toBeUndefined();
+
+    const blankNote = submitPaymentSchema.parse({
+      senderPhone: "01712345678",
+      trxId: "BKH8X2Q9L1",
+      claimedAmount: 220,
+      studentNote: "   ",
+    });
+    expect(blankNote.studentNote).toBeUndefined();
+  });
+
   it("rejects bad phones, ids, float amounts, and long notes", () => {
     expect(
       submitPaymentSchema.safeParse({

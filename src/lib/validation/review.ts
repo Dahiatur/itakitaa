@@ -10,7 +10,7 @@ import {
 
 export const createReviewSchema = z.object({
   rating: z.coerce
-    .number({ invalid_type_error: "Choose a rating from 1 to 5." })
+    .number({ error: "Choose a rating from 1 to 5." })
     .int("Choose a whole number from 1 to 5.")
     .min(REVIEW_MIN_RATING, "Choose a rating from 1 to 5.")
     .max(REVIEW_MAX_RATING, "Choose a rating from 1 to 5."),
@@ -42,7 +42,7 @@ export type HideReviewInput = z.infer<typeof hideReviewSchema>;
 
 export const issueStrikeSchema = z.object({
   type: z.enum(strikeTypes, {
-    errorMap: () => ({ message: "Choose a strike type." }),
+    error: "Choose a strike type.",
   }),
   reason: z
     .string()
@@ -66,7 +66,7 @@ export type TutorWarningInput = z.infer<typeof tutorWarningSchema>;
 export const restrictUserSchema = z
   .object({
     action: z.enum(["SUSPEND", "BAN", "RESTORE"], {
-      errorMap: () => ({ message: "Choose an account action." }),
+      error: "Choose an account action.",
     }),
     reason: z
       .string()
@@ -74,7 +74,7 @@ export const restrictUserSchema = z
       .max(600, "Please keep the reason under 600 characters.")
       .optional(),
     suspendDays: z.coerce
-      .number({ invalid_type_error: "Choose how many days to suspend." })
+      .number({ error: "Choose how many days to suspend." })
       .int("Choose a whole number of days.")
       .min(1, "Suspend for at least 1 day.")
       .max(SUSPENSION_MAX_DAYS, `Suspend for at most ${SUSPENSION_MAX_DAYS} days.`)
@@ -83,7 +83,7 @@ export const restrictUserSchema = z
   .superRefine((value, context) => {
     if (value.action !== "RESTORE" && (value.reason?.length ?? 0) < 10) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["reason"],
         message: "Write a short reason the team can understand.",
       });
@@ -91,7 +91,7 @@ export const restrictUserSchema = z
 
     if (value.action === "SUSPEND" && !value.suspendDays) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["suspendDays"],
         message: "Choose how many days to suspend.",
       });

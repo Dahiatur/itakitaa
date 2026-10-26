@@ -185,11 +185,12 @@ Stop the dev server before running `npm run build`. Windows locks the Prisma eng
 
 ## Security note
 
-The framework stack is Next.js 16.4.3 with React 19.3.1 (D030/D043). The Next 14
-critical advisory is gone. `npm audit` still reports development-only Vitest and
-Vite advisories (fixed only by Vitest 5, which needs Node 22) and a Zod 3
-memory-exhaustion advisory (fixed only in Zod 4). Both are tracked as separate
-migrations in D043; neither should be "fixed" by changing a production setting.
+The framework stack is Next.js 16.4.3 with React 19.3.1 (D030/D043), and
+validation runs on Zod 4.6.7 (D044). The Next 14 critical advisory and the Zod 3
+memory-exhaustion advisory are gone. `npm audit` still reports development-only
+Vitest and Vite advisories, which are fixed only by Vitest 5 and a Node 22
+baseline; that tooling migration is tracked in D043. None of these should be
+"fixed" by changing a production setting.
 
 Other rules:
 

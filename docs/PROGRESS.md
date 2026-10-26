@@ -16,7 +16,8 @@ Last updated: 2026-10-27
 - Milestone 8: **done — verified locally and against the connected Supabase dev database**
 - Milestone 9: **done — verified locally and against the connected Supabase dev database**
 - Milestone 10: **done — verified locally and pushed**
-- D030 (Next.js 16 / React 19 upgrade): **done — verified locally and committed; push still blocked**
+- D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
+- D044 (Zod 4): **done — verified locally and committed; push still blocked**
 - App code: **started**
 
 ## Milestones
@@ -87,7 +88,7 @@ M10 adds the public face and the launch surface:
 - `deploy/vercel.cron.pro.json` and `deploy/vercel.cron.hobby-daily.json` cron examples, plus a new `NEXT_PUBLIC_SUPPORT_EMAIL` fallback to `EMAIL_FROM`;
 - rate limits on unpaid cancel and Meet-link opens.
 
-D030 then moved the runtime to Next.js 16.4.3 and React 19.3.1: 21 pages and 27 route handlers await Promise-based request APIs, `src/middleware.ts` became `src/proxy.ts`, and lint runs through the flat `eslint.config.mjs`. No product behavior, schema, or environment variable changed.
+D030 then moved the runtime to Next.js 16.4.3 and React 19.3.1: 21 pages and 27 route handlers await Promise-based request APIs, `src/middleware.ts` became `src/proxy.ts`, and lint runs through the flat `eslint.config.mjs`. No product behavior, schema, or environment variable changed. D044 then moved validation to `zod@4.6.7` with the same warm messages, which cleared the last runtime advisory; no schema, API shape, or environment variable changed.
 
 M2–M6 needed **no schema migration**: the existing models, the raw partial unique index, and the `User.avatarKey` photo covered all five. **M7 adds one migration** for `EmailLog.subject`, `EmailLog.html`, and `EmailLog.text`, so a failed send can be retried with the exact message and any one-time link intact. **M8 adds one migration** for the `EmailType.TUTOR_WARNING` enum value used by admin-triggered tutor warnings. **M9 adds no migration**: it uses the existing `Dispute`, `FraudFlag`, `ChatReport`, `AuditLog`, and `SessionJoinLog` models. **M10 adds no migration and one optional variable**, `NEXT_PUBLIC_SUPPORT_EMAIL` (falls back to the address in `EMAIL_FROM`). M5 uses `PLATFORM_BKASH_NUMBER`, `SUPPORT_WHATSAPP`, and `PAYMENT_PROVIDER` (all already in `.env.example`); an empty platform number is handled as an honest “payments not configured” state rather than inventing instructions. M6 uses the existing `PUSHER_*` keys; with them empty, chat runs on polling.
 
@@ -95,11 +96,11 @@ The real Supabase project is connected and migrated. Runtime uses the session po
 
 ## Next step
 
-M9 (`541b84c`) and M10 (`72aa0ac`) are pushed to `origin/main`; the local remote-tracking ref records both pushes. The D030 commit follows M10 and still needs a push once GitHub authentication is available, then a production deploy.
+M9 (`541b84c`), M10 (`72aa0ac`), and D030 (`bd17703`) are pushed to `origin/main`; the local remote-tracking ref records all three pushes. The D044 commit follows D030 and still needs a push once GitHub authentication is available, then a production deploy.
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
-The Next.js 14 advisories are resolved. The remaining `npm audit` items are dev-only Vitest/Vite advisories and a Zod 3 runtime advisory; D043 records why they are separate migrations and when to revisit them.
+The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, which clears the last runtime advisory. The remaining `npm audit` items are development-only Vitest/Vite advisories; D043 records why that tooling change needs a separate Node 22 baseline and when to revisit it.
 
 ## Dated log
 
@@ -676,12 +677,40 @@ The Next.js 14 advisories are resolved. The remaining `npm audit` items are dev-
 - Next 16 uses Turbopack by default; `next dev` writes to `.next/dev`, while `next build`/`next start` use `.next`. `next-env.d.ts` is generated and gitignored; `next dev`, `next build`, or `npx next typegen` recreate it.
 - `AGENTS.md` carries the managed Next.js block that `next dev` writes and re-adds; it is committed so the tree stays clean.
 - Local production-mode smoke is limited by the deliberate `STORAGE_DRIVER=local` refusal. Use `npm run dev` for local UI smoke, or provide real R2 credentials.
-- The D030 commit is local on top of M10 (`72aa0ac`). M9 and M10 are already on `origin/main`; the D030 push is still blocked by missing GitHub credentials, and no push success is claimed.
+- The D030 commit sits on top of M10 (`72aa0ac`) and was pushed to `origin/main` as `bd17703`; the remote-tracking ref records the push.
+
+### 2026-10-27 — D044: Zod 4
+
+**Built**
+
+- Upgraded `zod@3.24.1` to `zod@4.6.7` exactly, so the runtime memory-exhaustion advisory fixed in 4.6.6+ cannot return through a routine install.
+- Migrated every schema in `src/lib/validation` to the v4 params: `error` replaces `errorMap`, `invalid_type_error`, and `required_error`, and custom issues use `code: "custom"` instead of the removed `z.ZodIssueCode.custom`. No schema lost its existing user-facing copy.
+- Email fields keep trim and lowercase, then run through `.pipe(z.email("..."))`, because v4 split string formats into top-level APIs.
+- `optionalNote` in the payment schema now applies `.transform(...)` before `.optional()`, so an omitted note stays optional in the inferred input type instead of becoming required.
+- Added two unit tests: a registration email is normalized before validation, and an omitted or blank `studentNote` parses to `undefined`.
+- Updated `docs/DECISIONS.md` (D044), `README.md`, `docs/LAUNCH.md`, and the audit-debt notes so only the development-only Vitest/Vite items remain.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 190 unit tests passing across 20 files.
+- `npm run test:integration` — 57 tests passing across 9 files in 651.43s against `TEST_DATABASE_URL` on Zod 4.
+- `npm run build` — clean production build with 35 page routes and 41 API routes.
+- `npm run check:launch` in development — 8 pass, 8 expected local warnings, 0 failures.
+- `npm audit` — 3 moderate, 1 high, 2 critical, all in the development-only Vitest/Vite chain (`vitest`, `tinypool`, `vite`, `@vitest/mocker`, `esbuild`, `vite-node`). The Zod advisory is gone.
+- True 390×844 headless Edge/CDP smoke on `/register` as a student and a tutor: `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, no horizontal overflow; inputs measured 16px/50px and the submit button 44px. An empty submit returned the four existing warm messages, an invalid email returned “That email address doesn't look right.”, and a tutor without study details returned the custom gender, department, and year messages. All submissions were rejected with HTTP 400, so no account or database row was created; the temporary Edge profile and smoke script were removed.
+
+**Notes**
+
+- D044 adds no migration and no environment variable. The API error shape is unchanged: `src/lib/api.ts` still maps `ZodError.issues` to field errors.
+- No UI copy or layout changed; the smoke re-confirmed the same messages at 390px.
+- The D044 commit follows D030 (`bd17703`). D030 is already on `origin/main`; the D044 push is still blocked by missing GitHub credentials, and no push success is claimed.
 
 ## Known bugs
 
-- None known. M1–M10 flows and the Next.js 16 / React 19 upgrade pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
-- Open security debt: `npm audit` no longer reports a Next.js advisory. It still reports development-only Vitest/tinypool criticals and a Vite high (fixed by Vitest 5, which needs Node 22), six moderate items, and a Zod 3 memory-exhaustion high fixed only in Zod 4. See D043 for the scope and revisit point.
+- None known. M1–M10 flows, the Next.js 16 / React 19 upgrade, and the Zod 4 migration pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- Open security debt: `npm audit` no longer reports a runtime advisory. It still reports six development-only items: critical `vitest` and `tinypool`, high `vite`, and moderate `@vitest/mocker`, `esbuild`, and `vite-node` (fixed by Vitest 5, which needs Node 22). See D043 for the scope and revisit point.
 
 ## Deferred / not built
 
@@ -699,6 +728,6 @@ The Next.js 14 advisories are resolved. The remaining `npm audit` items are dev-
 ## Blockers / waiting on
 
 - Resend, R2, and Pusher accounts (fallbacks let us build; Pusher live delivery still needs a real two-browser check before launch).
-- GitHub push access from this environment is unavailable, so the D030 commit is still local. M9 (`541b84c`) and M10 (`72aa0ac`) are already on `origin/main`. The exact failure for the D030 push is `fatal: could not read Username for 'https://github.com': terminal prompts disabled`.
+- GitHub push access from this environment is unavailable, so the D044 commit is still local. M9 (`541b84c`), M10 (`72aa0ac`), and D030 (`bd17703`) are already on `origin/main`. The current failure for the D044 push is `fatal: Cannot prompt because user interactivity has been disabled.` / `fatal: unable to get password from user`.
 - Vercel project (needed for the production deploy; the cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.
