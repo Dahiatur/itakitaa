@@ -1,10 +1,10 @@
 # Handoff
 
-Last updated: 2026-10-27
+Last updated: 2026-10-28
 
 ## Current status
 
-Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7. The workspace contains a working app with:
+Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, and D045 is a launch-hardening pass over headers, rate limits, and recovery docs. The workspace contains a working app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -74,7 +74,21 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### D044 — Zod 4
+### D045 — Launch hardening
+
+- Lighthouse accessibility, best-practices, and SEO each scored 100 on the landing page, search, login, register, all four policy pages, the student dashboard, the admin console, the payment queue, user search, the audit viewer, review moderation, and the 404 page.
+- True 390×844 headless Edge/CDP pass on `/`, `/search`, `/login`, `/register`, `/policies/refund`, `/policies/privacy`, and `/does-not-exist`: every page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, and no horizontal overflow. The skip link, wordmark, and inline footer links are shorter than 44px but meet the WCAG 2.5.8 24px target-size rule with their spacing; primary controls were already 44px.
+- Added `src/app/icon.svg`, which removed the `/favicon.ico` 404 that showed up in the console on every page.
+- `src/lib/rate-limit.ts` is now bounded: 2,000 buckets maximum, expired entries pruned at most once a minute (`SWEEP_INTERVAL_MS`), and the oldest active entries evicted only under an extreme key spray. Added `rateLimitBucketCount()` for tests.
+- `/api/chat/auth` (Pusher private-channel auth) gained a 60/minute per-user limit. Admin mutations stay guarded by `requireAdmin()` and audit rows rather than a per-instance limit.
+- `config/security-headers.js` adds `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`, `X-Permitted-Cross-Domain-Policies: none`, and replaces the deprecated `interest-cohort` permission with `browsing-topics=()`.
+- `check:launch` fails when `NEXTAUTH_SECRET === CRON_SECRET` and warns when `DATABASE_URL` lacks `sslmode=require` (or stricter). The parameter is documented in `README.md`, `.env.example`, and `docs/LAUNCH.md`.
+- Added `docs/BACKUP_AND_RECOVERY.md` (Supabase retention/PITR, manual `pg_dump`, scratch-database restore drill with sanity queries, R2 recovery, secret rotation, restore cadence, incident severity and first-15-minutes guidance). Linked it from `docs/LAUNCH.md`, `docs/ADMIN_RUNBOOK.md`, and `README.md`, and added data-loss and restore rows to the runbook incident table.
+- Raised `vitest.config.ts` `hookTimeout` to 120s. The remote Supabase pooler made the completion suite's 10-second cleanup hook time out on the first full run even though all 57 tests passed; the rerun finished cleanly and the leftover `m7-*` users were removed.
+- Verification: lint clean, typecheck clean, 194 unit tests across 20 files, 57 integration tests across 9 files (648.28s), clean production build with 35 page routes and 41 API routes (16/16 static tasks), and `check:launch` at 9 pass / 9 expected local warnings / 0 failures.
+- No migration, no schema change, no money or copy change, and no new environment variable (only a documented query parameter). The temporary admin/student smoke account, its session, the Edge profile, and the smoke scripts were removed.
+
+## Previous: D044 — Zod 4
 
 - Upgraded `zod@3.24.1` to `zod@4.6.7` exactly, clearing the last runtime advisory (memory exhaustion, fixed in 4.6.6+).
 - Every schema in `src/lib/validation` now uses v4 params: `error` instead of `errorMap`/`invalid_type_error`/`required_error`, and `code: "custom"` instead of `z.ZodIssueCode.custom`. All warm messages were preserved.
@@ -235,6 +249,7 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `config/security-headers.js` (+ `.d.ts`) and `next.config.js` — shared CSP, HSTS, and baseline headers.
 - `src/lib/launch-readiness.ts` and `scripts/check-launch.ts` — secret-free production configuration gate.
 - `docs/LAUNCH.md` and `docs/ADMIN_RUNBOOK.md` — launch steps and daily operations.
+- `docs/BACKUP_AND_RECOVERY.md` — backups, restore drill, secret rotation, and incident response.
 - `deploy/vercel.cron.pro.json` and `deploy/vercel.cron.hobby-daily.json` — cron examples.
 - `src/app/` — pages and API routes.
 - `src/app/(public)/search/page.tsx` — public search.
@@ -295,7 +310,7 @@ Set `CRON_SECRET` in the Vercel project; Vercel sends it as the `Authorization: 
 - `src/server/payments/provider.ts` — manual provider interface; bKash merchant provider is intentionally not implemented.
 - `src/server/storage/` — local and R2 storage drivers, magic-byte checks, public media URLs.
 - `tests/unit/` and `tests/integration/` — tests.
-- `docs/DECISIONS.md` — decision log (D001–D042).
+- `docs/DECISIONS.md` — decision log (D001–D045).
 
 ## Environment setup still needed
 

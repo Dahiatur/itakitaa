@@ -8,6 +8,7 @@ export default defineConfig({
     reporters: "default",
     // Integration tests use the remote Supabase pooler; allow for latency.
     testTimeout: 60_000,
+    hookTimeout: 120_000,
   },
   resolve: {
     alias: {

@@ -106,12 +106,27 @@ export function evaluateLaunchReadiness(
     "Generate one with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
   );
 
+  const authSecret = value(env, "NEXTAUTH_SECRET");
+  const cronSecret = value(env, "CRON_SECRET");
+  required(
+    "secrets-differ",
+    "NEXTAUTH_SECRET and CRON_SECRET are different",
+    !authSecret || !cronSecret || authSecret !== cronSecret,
+    "Use a separate random secret for CRON_SECRET so a leaked session secret cannot trigger cron.",
+  );
+
   const databaseUrl = value(env, "DATABASE_URL");
   required(
     "database-url",
     "DATABASE_URL is a Postgres URL",
     /^postgres(ql)?:\/\//i.test(databaseUrl),
     "Set DATABASE_URL to the production Supabase session-pooler URL.",
+  );
+  recommended(
+    "database-ssl",
+    "DATABASE_URL requires TLS",
+    /[?&]sslmode=(require|verify-ca|verify-full)(&|$)/i.test(databaseUrl),
+    "Add ?sslmode=require to DATABASE_URL so the driver refuses a plaintext connection.",
   );
   recommended(
     "direct-url",

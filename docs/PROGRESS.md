@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-10-27
+Last updated: 2026-10-28
 
 ## Status
 
@@ -18,6 +18,7 @@ Last updated: 2026-10-27
 - Milestone 10: **done — verified locally and pushed**
 - D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
 - D044 (Zod 4): **done — verified locally and pushed**
+- D045 (launch hardening): **done — verified locally, pending commit**
 - App code: **started**
 
 ## Milestones
@@ -706,6 +707,39 @@ The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, whic
 - D044 adds no migration and no environment variable. The API error shape is unchanged: `src/lib/api.ts` still maps `ZodError.issues` to field errors.
 - No UI copy or layout changed; the smoke re-confirmed the same messages at 390px.
 - The D044 commit follows D030 (`bd17703`) and was pushed to `origin/main` as `6ef0de1`; both the local branch and the remote-tracking ref are at it.
+
+### 2026-10-28 — Launch hardening
+
+**Built**
+
+- Lighthouse accessibility, best-practices, and SEO all scored 100 on the landing page, search, login, register, all four policy pages, the student dashboard, the admin console, the payment queue, user search, the audit viewer, review moderation, and the 404 page.
+- True 390×844 headless Edge/CDP pass on seven public paths: every page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, and no horizontal overflow. The skip link, wordmark, and inline footer links are under 44px tall but meet the WCAG 2.5.8 24px target-size rules with their spacing; the primary controls were already 44px.
+- Added `src/app/icon.svg` and confirmed browsers request and receive it, removing the `/favicon.ico` console 404.
+- Bounded the in-memory rate limiter at 2,000 buckets, pruning expired entries at most once a minute and evicting the oldest active entries only under an extreme key spray. Added `rateLimitBucketCount()` for tests and capped the chat-auth channel.
+- Added a 60/minute per-user limit to Pusher private-channel auth (`/api/chat/auth`).
+- Security headers now include `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`, `X-Permitted-Cross-Domain-Policies: none`, and `browsing-topics=()` in place of the deprecated `interest-cohort`.
+- `check:launch` now fails when `NEXTAUTH_SECRET` equals `CRON_SECRET`, and warns when `DATABASE_URL` has no explicit `sslmode=require` (or stricter). Documented the parameter in `README.md`, `.env.example`, and `docs/LAUNCH.md`.
+- Added `docs/BACKUP_AND_RECOVERY.md`: Supabase backup/PITR expectations, manual `pg_dump`, a scratch-database restore drill with sanity queries, R2 media recovery, secret rotation, restore cadence, and incident severity/first-15-minutes/breach guidance. Linked it from launch, the admin runbook, and the README, and added data-loss and restore rows to the runbook's incident table.
+- Added D045 recording the bounded-limiter, header, and backup-doc decisions.
+- Raised the Vitest `hookTimeout` to 120s. Against the remote Supabase pooler this suite is latency-sensitive: one full run passed all 57 tests but the completion suite's 10-second cleanup hook timed out, and a later run hit the 20-second interactive-transaction timeout inside completion. Both files passed on rerun and the final full run was green; no product timeout was changed, and the temporary `m7-*` users from the failed runs were removed.
+
+**Verification**
+
+- `npm run lint` — clean.
+- `npm run typecheck` — clean.
+- `npm run test` — 194 unit tests across 20 files.
+- `npm run test:integration` — 57 tests passing across 9 files (648.28s).
+- `npm run build` — clean production build with 35 page routes and 41 API routes (16/16 static-generation tasks).
+- `npm run check:launch` in development — 9 pass, 9 expected local warnings (including the new DATABASE_URL TLS warning), 0 failures.
+- `npm audit` — unchanged: 3 moderate, 1 high, 2 critical, all development-only Vitest/Vite items in D043.
+- The temporary admin/student smoke account and its session were removed; a follow-up query confirmed no leftover `m7-*` users. The Edge profile and smoke scripts were deleted.
+
+**Notes**
+
+- These changes do not alter product behavior, copy, money transitions, or the schema. Admin mutations remain guarded by `requireAdmin()` and audited, not rate-limited; a future admin limit should be database-backed.
+- `assertSameOrigin` still allows requests with no `Origin` header, which keeps non-browser clients working; session cookies are `SameSite=Lax`, and NextAuth keeps its own CSRF token.
+- The local `.env` does not include `sslmode=require`, so `check:launch` warns there by design. Production must set it; the docs and `.env.example` now show it.
+- The backup procedure is documented but not yet drilled. `docs/LAUNCH.md` keeps the restore drill as an open manual launch step, and nothing here claims a backup exists.
 
 ## Known bugs
 

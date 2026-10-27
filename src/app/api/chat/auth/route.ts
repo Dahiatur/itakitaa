@@ -3,8 +3,10 @@ import {
   ApiError,
   assertSameOrigin,
   handleApiError,
+  jsonError,
 } from "@/lib/api";
 import { requireVerifiedUser } from "@/lib/current-user";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { authorizeChatChannel } from "@/lib/realtime/pusher-server";
 import { getChatParticipantView } from "@/server/services/chat-service";
 
@@ -46,6 +48,16 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
 
     const user = await requireVerifiedUser();
+
+    const rate = checkRateLimit(`chat-auth:${user.id}`, 60, 60_000);
+    if (!rate.allowed) {
+      return jsonError(
+        "RATE_LIMITED",
+        "That chat connection is reconnecting too quickly. Give it a moment and refresh.",
+        429,
+      );
+    }
+
     const { socketId, channelName } = await readAuthBody(request);
 
     const match = channelName.match(CHANNEL_PATTERN);

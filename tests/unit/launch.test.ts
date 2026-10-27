@@ -24,8 +24,10 @@ const completeProductionEnv: Record<string, string> = {
   NEXT_PUBLIC_APP_URL: "https://itakitaa.com",
   NEXTAUTH_URL: "https://itakitaa.com",
   NEXTAUTH_SECRET: "a".repeat(40),
-  DATABASE_URL: "postgresql://user:pass@db.example.com:5432/postgres",
-  DIRECT_URL: "postgresql://user:pass@db.example.com:5432/postgres",
+  DATABASE_URL:
+    "postgresql://user:pass@db.example.com:5432/postgres?sslmode=require",
+  DIRECT_URL:
+    "postgresql://user:pass@db.example.com:5432/postgres?sslmode=require",
   EMAIL_PROVIDER: "resend",
   RESEND_API_KEY: "re_test_key",
   EMAIL_FROM: "itakitaa <hello@itakitaa.com>",
@@ -224,6 +226,9 @@ describe("security headers", () => {
     expect(keys(production)).toContain("X-Content-Type-Options");
     expect(keys(production)).toContain("X-Frame-Options");
     expect(keys(production)).toContain("Referrer-Policy");
+    expect(keys(production)).toContain("Cross-Origin-Resource-Policy");
+    expect(keys(production)).toContain("Origin-Agent-Cluster");
+    expect(keys(production)).toContain("X-Permitted-Cross-Domain-Policies");
   });
 });
 
@@ -274,6 +279,33 @@ describe("launch readiness", () => {
     expect(statusOf(result.checks, "cron-secret")).toBe("fail");
     expect(statusOf(result.checks, "payment-provider")).toBe("fail");
     expect(statusOf(result.checks, "bkash-number")).toBe("fail");
+  });
+
+  it("fails when the session and cron secrets are the same", () => {
+    const result = evaluateLaunchReadiness(
+      {
+        ...completeProductionEnv,
+        NEXTAUTH_SECRET: "c".repeat(40),
+        CRON_SECRET: "c".repeat(40),
+      },
+      { production: true },
+    );
+
+    expect(result.ready).toBe(false);
+    expect(statusOf(result.checks, "secrets-differ")).toBe("fail");
+  });
+
+  it("warns when DATABASE_URL does not require TLS", () => {
+    const result = evaluateLaunchReadiness(
+      {
+        ...completeProductionEnv,
+        DATABASE_URL: "postgresql://user:pass@db.example.com:5432/postgres",
+      },
+      { production: true },
+    );
+
+    expect(result.ready).toBe(true);
+    expect(statusOf(result.checks, "database-ssl")).toBe("warn");
   });
 
   it("treats partial Pusher config as broken and absent Pusher as a warning", () => {

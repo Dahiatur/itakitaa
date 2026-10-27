@@ -178,6 +178,8 @@ If cron stops:
 | Chat not live | Pusher keys and private-channel auth | Leave polling running while you fix Pusher |
 | Double-booked slot | Active-booking unique index, timeline | Keep the later booking's money held; resolve with a refund/compensation decision and document it |
 | Refund or payout paid twice | Money queues and audit | Escalate immediately; do not delete rows; record the correction |
+| Suspected data loss or breach | Supabase backups, recent deploys, audit | SEV1: pause risky writes, preserve evidence, follow `docs/BACKUP_AND_RECOVERY.md` |
+| Database restore needed | Latest dump and Supabase backup window | Restore into a scratch database first, verify, then cut over; never restore over production |
 
 ## Do not
 

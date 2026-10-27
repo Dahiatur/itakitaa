@@ -26,7 +26,7 @@ separately for Preview, with a **non-production database**).
 
 | Variable | Production value |
 |---|---|
-| `DATABASE_URL` | Supabase **session pooler**, port `5432`, `?connection_limit=1&connect_timeout=15&pool_timeout=20` |
+| `DATABASE_URL` | Supabase **session pooler**, port `5432`, `?connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require` |
 | `DIRECT_URL` | Direct or session-pooler URL used by `prisma migrate deploy` |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` (no trailing slash) |
 | `NEXTAUTH_URL` | Same origin as `NEXT_PUBLIC_APP_URL` |
@@ -216,12 +216,14 @@ depends on the plan. Commit the one you choose.
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy: strict-origin-when-cross-origin`,
   `Cross-Origin-Opener-Policy: same-origin`,
-  `X-DNS-Prefetch-Control: off`, and a restrictive `Permissions-Policy`.
+  `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`,
+  `X-Permitted-Cross-Domain-Policies: none`, `X-DNS-Prefetch-Control: off`, and a
+  restrictive `Permissions-Policy` (including `browsing-topics=()`).
 
 Verify after deploy:
 
 ```bash
-curl -sI https://<your-domain>/ | grep -iE "content-security|strict-transport|frame|referrer|permissions"
+curl -sI https://<your-domain>/ | grep -iE "content-security|strict-transport|frame|referrer|permissions|cross-origin|origin-agent|cross-domain"
 ```
 
 If a new third-party script, image host, or websocket host is added, update
@@ -233,7 +235,9 @@ If a new third-party script, image host, or websocket host is added, update
 
 The in-memory limiter is per server instance. It is best-effort on Vercel, not a
 security boundary. Database checks cover the sensitive paths: login lockout,
-resend cooldown, and the message timestamp count.
+resend cooldown, and the message timestamp count. The limiter caps its bucket
+map (2,000 keys, expired entries pruned first) so a spray of unique keys cannot
+grow memory without bound.
 
 | Action | Limit |
 |---|---|
@@ -249,6 +253,7 @@ resend cooldown, and the message timestamp count.
 | Completion confirmation | per user (see route) |
 | Open a dispute | 5/hour |
 | Send a chat message | 20/minute, plus a database count |
+| Pusher private-channel auth | 60/minute per user |
 | Submit a safety report | 5/hour |
 | Post a review | 10/hour |
 | Open a Meet link | 30/10 minutes |
@@ -343,6 +348,9 @@ upload is a future improvement, not an M10 change.
 6. If cron is broken, run the endpoint manually with the secret until the
    schedule is fixed.
 
+Backups, restore drills, secret rotation, and incident severity are in
+`docs/BACKUP_AND_RECOVERY.md`. Read it before the first production migration.
+
 ---
 
 ## 12. Remaining manual launch steps
@@ -357,6 +365,8 @@ These cannot be completed from the repository and are **not** verified yet:
 - [ ] Set the real platform bKash number and support contact.
 - [ ] Run the two-account money smoke with real amounts.
 - [ ] Confirm the cron schedule on the chosen Vercel plan (or external scheduler).
+- [ ] Confirm the Supabase backup retention window and complete one restore drill
+      into a scratch database (`docs/BACKUP_AND_RECOVERY.md`).
 - [ ] Run Lighthouse on a real phone and fix anything below the targets.
 
 The Next.js 16 / React 19 upgrade (D030) and the Zod 4 migration (D044) are done

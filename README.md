@@ -19,10 +19,10 @@ In Supabase: **Project Settings → Database → Connection string**.
 You need two URLs:
 
 - **Runtime (`DATABASE_URL`)** — the **session pooler** on port `5432`. Append:
-  `?connection_limit=1&connect_timeout=15&pool_timeout=20`
-- **Migrations (`DIRECT_URL`)** — the direct connection on port `5432`, or the same session pooler.
+  `?connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require`
+- **Migrations (`DIRECT_URL`)** — the direct connection on port `5432`, or the same session pooler. Add `?sslmode=require` as well.
 
-The transaction pooler on `6543` also works, but it was about **5x slower** per query in testing and caused prepared-statement errors. Use it only if your host needs serverless connection pooling. If you do, append `?pgbouncer=true&connection_limit=1&connect_timeout=15&pool_timeout=20`.
+The transaction pooler on `6543` also works, but it was about **5x slower** per query in testing and caused prepared-statement errors. Use it only if your host needs serverless connection pooling. If you do, append `?pgbouncer=true&connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require`.
 
 If your database password contains characters like `@`, `#`, or `:`, URL-encode them. For example, `p@ss` becomes `p%40ss`.
 
@@ -33,8 +33,8 @@ Never commit these URLs.
 Copy `.env.example` to `.env` (or edit your existing `.env`), then fill at least:
 
 ```env
-DATABASE_URL="postgresql://...pooler.supabase.com:5432/postgres?connection_limit=1&connect_timeout=15&pool_timeout=20"
-DIRECT_URL="postgresql://...pooler.supabase.com:5432/postgres"
+DATABASE_URL="postgresql://...pooler.supabase.com:5432/postgres?connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require"
+DIRECT_URL="postgresql://...pooler.supabase.com:5432/postgres?sslmode=require"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 NEXTAUTH_URL="http://localhost:3000"
 ```
@@ -152,6 +152,7 @@ To remove the seeded rows and their media, delete the users whose emails start w
 |---|---|
 | `docs/LAUNCH.md` | Production environment, Resend/R2/Pusher/Vercel setup, security headers, rate limits, soft-launch smoke |
 | `docs/ADMIN_RUNBOOK.md` | Day-to-day admin operations, money queues, disputes, safety reports, incidents |
+| `docs/BACKUP_AND_RECOVERY.md` | Backups, restore drills, secret rotation, and incident response |
 | `docs/HANDOFF.md` | Current state and next steps |
 | `docs/PROGRESS.md` | Milestone log and verification results |
 | `docs/DECISIONS.md` | Locked product and engineering decisions |
@@ -169,7 +170,7 @@ You are pointing at a database that already has tables. For a fresh Supabase pro
 Local email uses the console provider. Check the terminal running `npm run dev` and the `.emails/` folder. Set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY` to send real email.
 
 **Login says the password is wrong, but it isn't**
-Check the terminal for Prisma connection errors such as `Can't reach database server` or `prepared statement ... does not exist`. The runtime `DATABASE_URL` should use the session pooler on port `5432` and end with `?connection_limit=1&connect_timeout=15&pool_timeout=20`. Stop and restart `npm run dev` after changing `.env`.
+Check the terminal for Prisma connection errors such as `Can't reach database server` or `prepared statement ... does not exist`. The runtime `DATABASE_URL` should use the session pooler on port `5432` and end with `?connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require`. Stop and restart `npm run dev` after changing `.env`.
 
 **Pages feel slow on the first load**
 The first request opens a database connection. With the session pooler, later page loads should be around half a second. If every page is slow, confirm `DATABASE_URL` uses port `5432`, not the slower transaction pooler on `6543`. Also check the Supabase project region: Singapore or Mumbai is much closer to Bangladesh than Sydney.
