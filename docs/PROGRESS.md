@@ -18,7 +18,7 @@ Last updated: 2026-10-28
 - Milestone 10: **done — verified locally and pushed**
 - D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
 - D044 (Zod 4): **done — verified locally and pushed**
-- D045 (launch hardening): **done — verified locally, pending commit**
+- D045 (launch hardening): **done — verified locally and pushed**
 - App code: **started**
 
 ## Milestones

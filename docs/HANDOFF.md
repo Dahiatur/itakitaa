@@ -141,11 +141,11 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ### 1. Push state
 
-Everything through D044 is pushed: `1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`, `bd17703` (D030), and `6ef0de1` (D044). `main` and `origin/main` are at the same commit and the working tree is clean.
+Everything through D045 is pushed: `1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`, `bd17703` (D030), `6ef0de1` (D044), `01c9448` (docs), and `60656a8` (D045). `main` and `origin/main` are at the same commit and the working tree is clean.
 
 If a future push fails with a credential prompt, run it from a shell that has GitHub access; the agent environment stores no credentials.
 
-D030 and D044 add no migration. No `prisma:deploy` step is needed.
+D030, D044, and D045 add no migration. No `prisma:deploy` step is needed.
 
 ### 2. Deploy and finish launch setup
 
@@ -432,6 +432,9 @@ The local repository is initialized. `main` contains:
 - `59f5d48` — M7 completion, disputes, reminders, and auto-release;
 - `9a7a2b9` — M8 reviews, ratings, and moderation actions;
 - `541b84c` — M9 admin dispute resolution and audit tools;
-- the current `main` tip — M10 landing, policies, mobile polish, and launch readiness.
+- `72aa0ac` — M10 landing, policies, mobile polish, and launch readiness;
+- `bd17703` — D030 Next.js 16 and React 19;
+- `6ef0de1` — D044 Zod 4;
+- `60656a8` — D045 launch hardening.
 
-The M9 and M10 tips are committed but not pushed; the working tree is clean. M7 and M8 migrations are already applied to the connected dev database. M9 and M10 add no migration. The GitHub remote still needs authentication before pushing. Never commit `.env`, `.uploads/`, or `.emails/`.
+`main` and `origin/main` are at the same commit and the working tree is clean. M7 and M8 migrations are already applied to the connected dev database. M9, M10, D030, D044, and D045 add no migration. Never commit `.env`, `.uploads/`, or `.emails/`.
