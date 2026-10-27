@@ -125,11 +125,11 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Exact next step
 
-### 1. Push D044
+### 1. Push state
 
-M1–M10 are pushed (`1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`), and D030 (`bd17703`) is pushed too. The D044 Zod 4 commit is the only unpushed commit. The working tree is clean.
+Everything through D044 is pushed: `1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `acdc7e3`, `78ab91e`, `59f5d48`, `9a7a2b9`, `541b84c`, `72aa0ac`, `bd17703` (D030), and `6ef0de1` (D044). `main` and `origin/main` are at the same commit and the working tree is clean.
 
-The D044 commit still needs a successful `git push origin main`. Push attempts from this environment cannot read GitHub credentials; no credentials are cached. Run it from a shell that has GitHub access.
+If a future push fails with a credential prompt, run it from a shell that has GitHub access; the agent environment stores no credentials.
 
 D030 and D044 add no migration. No `prisma:deploy` step is needed.
 

@@ -17,7 +17,7 @@ Last updated: 2026-10-27
 - Milestone 9: **done — verified locally and against the connected Supabase dev database**
 - Milestone 10: **done — verified locally and pushed**
 - D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
-- D044 (Zod 4): **done — verified locally and committed; push still blocked**
+- D044 (Zod 4): **done — verified locally and pushed**
 - App code: **started**
 
 ## Milestones
@@ -96,7 +96,7 @@ The real Supabase project is connected and migrated. Runtime uses the session po
 
 ## Next step
 
-M9 (`541b84c`), M10 (`72aa0ac`), and D030 (`bd17703`) are pushed to `origin/main`; the local remote-tracking ref records all three pushes. The D044 commit follows D030 and still needs a push once GitHub authentication is available, then a production deploy.
+M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), and D044 (`6ef0de1`) are pushed to `origin/main`; the local remote-tracking ref records all four pushes. The next step is the production deploy.
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
@@ -705,7 +705,7 @@ The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, whic
 
 - D044 adds no migration and no environment variable. The API error shape is unchanged: `src/lib/api.ts` still maps `ZodError.issues` to field errors.
 - No UI copy or layout changed; the smoke re-confirmed the same messages at 390px.
-- The D044 commit follows D030 (`bd17703`). D030 is already on `origin/main`; the D044 push is still blocked by missing GitHub credentials, and no push success is claimed.
+- The D044 commit follows D030 (`bd17703`) and was pushed to `origin/main` as `6ef0de1`; both the local branch and the remote-tracking ref are at it.
 
 ## Known bugs
 
@@ -728,6 +728,6 @@ The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, whic
 ## Blockers / waiting on
 
 - Resend, R2, and Pusher accounts (fallbacks let us build; Pusher live delivery still needs a real two-browser check before launch).
-- GitHub push access from this environment is unavailable, so the D044 commit is still local. M9 (`541b84c`), M10 (`72aa0ac`), and D030 (`bd17703`) are already on `origin/main`. The current failure for the D044 push is `fatal: Cannot prompt because user interactivity has been disabled.` / `fatal: unable to get password from user`.
+- GitHub push access worked on retry: M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), and D044 (`6ef0de1`) are all on `origin/main`. If a future push fails with a credential prompt, run it from a shell that has GitHub access; the agent environment stores no credentials.
 - Vercel project (needed for the production deploy; the cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.
