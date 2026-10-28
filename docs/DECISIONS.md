@@ -237,6 +237,8 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 
 **Update (D044):** the Zod 3 memory-exhaustion high recorded here was cleared by the Zod 4 migration, so only the development-only Vitest/Vite items remain.
 
+**Update (D046):** the tooling migration is done. The Node baseline is now `>=22.12.0`, Vitest is `5.0.5`, and `npm audit` reports 0 vulnerabilities. Nothing in this decision about the framework, NextAuth, or lint changes.
+
 ## D044 — Validation moves to Zod 4 with the same user-facing messages
 
 **Decision:** The app runs `zod@4.6.7` exactly (no caret), so the runtime memory-exhaustion advisory that was fixed only in 4.6.6+ cannot be reintroduced by a routine install. Every schema keeps its existing warm copy, but passes it through v4 params: `error` replaces `errorMap`, `invalid_type_error`, and `required_error`, and custom issues use `code: "custom"` instead of the removed `z.ZodIssueCode.custom`. Email fields keep trim and lowercase and then run through `.pipe(z.email("..."))`, because v4 split string formats into top-level APIs. `optionalNote` in the payment schema applies `.transform(...)` before `.optional()`, so an omitted note stays optional in the inferred input type. `src/lib/api.ts` still maps `ZodError.issues` to API field errors; the issue shape did not change for our use.
@@ -252,3 +254,11 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 **Why:** These are the gaps a pre-launch review can close without inventing credentials, changing product behavior, or pretending an external provider is configured. The limiter remains best-effort by design; the database lockout, resend cooldown, and message-count checks are still the security boundary. Admin mutations stay protected by `requireAdmin()` and an audit row rather than a per-instance limit, because a trusted admin cannot meaningfully be throttled by a map that resets on every serverless instance.
 
 **Impact:** Do not raise the bucket cap without measuring memory, and do not remove the database-backed checks in favour of the limiter. New response headers must be added to `config/security-headers.js` and its unit tests in the same change. A future admin rate limit should be database-backed if it needs to survive instance restarts. The restore procedure is a drill, not a claim: the launch checklist still requires one successful restore into a scratch database before go-live.
+
+## D046 — Node 22 baseline and Vitest 5 close the tooling advisory debt
+
+**Decision:** The project now requires Node `>=22.12.0` (`engines` and CI both target Node 22) and runs `vitest@5.0.5` with `vite@8.3.5`. `@types/node` moves to `22.20.5`. Vitest 5 clears the last item in D043's tooling debt: `npm audit` now reports 0 vulnerabilities, so no runtime or development advisory remains. `vite` is a dev dependency because Vitest 5 makes it a required peer dependency, and pinning it keeps the resolved version from drifting.
+
+**Why:** Vitest 2.1.9 carried critical advisories in `vitest`/`tinypool` and a high in `vite`. They were development-only, but the pre-launch bar in D043 was "no known advisories at all". Vitest 5 requires Node 22.12+ and Vite 6.4+, so the version bump and the runtime baseline are one migration. The app already runs on Node 24 locally and on Vercel's Node 22 runtime, so this raises the documented floor rather than changing production behaviour.
+
+**Impact:** Do not lower `engines.node` or the CI `node-version` below 22.12 without checking Vitest's requirement; `npm ci` on Node 20 will fail. Keep `vite` and `vitest` aligned when either is bumped, and do not remove `vite` from `devDependencies`. Vitest 5 enables `clearMocks` by default and fails on unawaited async assertions; the suite relies on neither old behaviour. `testTimeout` (60s) and `hookTimeout` (120s) stay as they are because the remote Supabase pooler latency is unchanged, and the integration suite still runs with `--no-file-parallelism`.

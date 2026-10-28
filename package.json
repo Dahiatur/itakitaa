@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@types/bcryptjs": "2.4.6",
     "@types/luxon": "3.4.2",
-    "@types/node": "20.19.43",
+    "@types/node": "22.20.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "autoprefixer": "10.4.20",
@@ -49,7 +49,8 @@
     "tailwindcss": "3.4.17",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "2.1.9"
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
   },
   "allowScripts": {
     "@prisma/client@5.22.0": true,

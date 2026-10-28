@@ -4,7 +4,7 @@ Last updated: 2026-10-28
 
 ## Current status
 
-Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, and D045 is a launch-hardening pass over headers, rate limits, and recovery docs. The workspace contains a working app with:
+Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, D045 is a launch-hardening pass over headers, rate limits, and recovery docs, and D046 raised the Node baseline to 22.12 with Vitest 5. The workspace contains a working app with:
 
 - student/tutor registration, login, logout;
 - email verification (console email in dev);
@@ -54,7 +54,7 @@ Milestones 1–10 are complete in code and verified locally, and D030 moved the 
 - admin seed script;
 - unit and database integration tests;
 - GitHub Actions CI;
-- Next.js 16.4.3 + React 19.3.1, async `params`/`searchParams`, `src/proxy.ts` instead of middleware, and flat ESLint 9 config (D030/D043).
+- Next.js 16.4.3 + React 19.3.1, async `params`/`searchParams`, `src/proxy.ts` instead of middleware, flat ESLint 9 config (D030/D043), and Vitest 5 on Node 22.12+ (D046).
 
 M2–M6 required **no schema migration**. The tutor photo reuses `User.avatarKey`, M4 uses the existing `AvailabilityWindow`, `Booking`, `Payment`, and `Booking_active_tutor_start_key` index, M5 uses the existing `Payment`, `Refund`, `Payout`, `Strike`, `AuditLog`, and `EmailLog` models, and M6 uses the existing `Message`, `FraudFlag`, and `ChatReport` models.
 
@@ -74,7 +74,16 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### D045 — Launch hardening
+### D046 — Node 22 and Vitest 5
+
+- Raised `engines.node` to `>=22.12.0` and moved the CI `node-version` from 20 to 22. Node 24.19.0 is installed locally.
+- Upgraded `vitest@2.1.9` to `vitest@5.0.5`, `@types/node@20.19.43` to `22.20.5`, and added `vite@8.3.5` as a pinned dev dependency because Vitest 5 makes Vite a required peer.
+- `npm audit` reports 0 vulnerabilities. The critical `vitest`/`tinypool`, high `vite`, and moderate `@vitest/mocker`/`esbuild`/`vite-node` items from D043 are gone.
+- Checked the Vitest 2→5 breaking changes against this suite: no `vi.fn<T>` generics, `test.sequential`, unawaited `.resolves`/`.rejects`, `toThrow("")`, fake timers, or browser mode. The only `vi.mock` is a top-level factory in `tutor-flow.test.ts`; its resolved implementation survives `clearMocks`, which is now `true` by default.
+- No production code, schema, API shape, copy, or environment variable changed.
+- Verification: lint clean, typecheck clean against Node 22 types, 194 unit tests across 20 files, 57 integration tests across 9 files (1094.5s against the remote Supabase pooler; D045's run on Vitest 2 took 648s, so the gap is pooler latency, not the runner), clean production build, and `check:launch` at 9 pass / 9 expected local warnings / 0 failures. The first unit run spent 14.2s building Vite's dependency cache; the next run took 1.9s.
+
+## Previous: D045 — Launch hardening
 
 - Lighthouse accessibility, best-practices, and SEO each scored 100 on the landing page, search, login, register, all four policy pages, the student dashboard, the admin console, the payment queue, user search, the audit viewer, review moderation, and the 404 page.
 - True 390×844 headless Edge/CDP pass on `/`, `/search`, `/login`, `/register`, `/policies/refund`, `/policies/privacy`, and `/does-not-exist`: every page reported `innerWidth: 390`, `scrollWidth: 390`, `bodyScrollWidth: 390`, and no horizontal overflow. The skip link, wordmark, and inline footer links are shorter than 44px but meet the WCAG 2.5.8 24px target-size rule with their spacing; primary controls were already 44px.
@@ -409,7 +418,9 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - Safety reports allow at most one open report per reporter per booking. Duplicate taps should return the warm “already with the team” response, not create another row.
 - Keyword flags are advisory and can be triggered by a legitimate bKash refund conversation. Flag resolution requires a human note; a strike is a separate choice. Report resolution can also apply a suspend/ban action, and every path writes audit rows.
 - Never add an edit/delete route for messages, flags, reports, payments, reviews, or audit logs. Use status fields for any future lifecycle.
-- The remote Supabase pooler can exceed Vitest's 5-second default, so `vitest.config.ts` sets `testTimeout: 60_000`. Keep it for integration runs.
+- The remote Supabase pooler can exceed Vitest's 5-second default, so `vitest.config.ts` sets `testTimeout: 60_000` and `hookTimeout: 120_000`. Keep both for integration runs.
+- Node 22.12+ is required (D046). Vitest 5 needs it, `engines.node` enforces it, and CI runs Node 22. `vite` stays a pinned dev dependency because Vitest 5 makes it a peer; do not remove it or let the versions drift apart.
+- Vitest 5 clears mock history before every test (`clearMocks: true`) and fails a test whose async assertion is not awaited. New tests should not depend on call history leaking between tests, and every `.resolves`/`.rejects` must be awaited.
 - After a large change, restart `npm run dev` instead of trusting a long-lived hot-reload session. A stale M4 dev server returned 500 for `/login` and `/tutors/[slug]` until restarted.
 - `npm run seed:dev` is local-only and labelled. Never run it against production or remove its production guard.
 - For 390px checks, the in-app browser cannot force a mobile viewport. Use headless Edge/Chrome with `Emulation.setDeviceMetricsOverride` (as done for M2–M10) instead of iframe or `window.open` sizing. Check `document.documentElement.scrollWidth` on every page, the bottom nav links for the current role, and any open dialog.
@@ -417,7 +428,7 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 
 ## Security debt
 
-Next.js 14 is the locked stack, but `npm audit` reports critical advisories fixed only in Next 16 (React 19 migration). The app avoids `next/image`, rewrites, Server Actions, custom servers, and CSP nonces, and production is Vercel/Linux. This is still **pre-launch debt**: upgrade the framework before public traffic. See D030.
+No known advisories. `npm audit` reports 0 vulnerabilities: the Next.js 16 / React 19 migration cleared the critical framework advisory (D030/D043), Zod 4 cleared the memory-exhaustion high (D044), and the Node 22 + Vitest 5 migration cleared the development-only Vitest/Vite items (D046). The app avoids `next/image`, rewrites, Server Actions, custom servers, and CSP nonces, and production is Vercel/Linux. Do not lower the Node baseline or reintroduce an older Vitest/Vite pair; that would bring the advisories back.
 
 ## Git
 

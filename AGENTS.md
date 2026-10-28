@@ -4,14 +4,14 @@ Read `/docs/HANDOFF.md` and `/docs/PROGRESS.md` first in every session.
 
 ## Stack
 
-- Next.js 14 (App Router), TypeScript strict, Tailwind CSS.
+- Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS.
 - Prisma + Supabase Postgres.
 - NextAuth (Credentials, JWT sessions) with a DB user check on protected actions.
 - Pusher Channels for chat (polling fallback in dev).
 - Cloudflare R2 via presigned POST (local disk fallback in dev).
 - Resend for email (console provider in dev).
 - Vercel hosting + Vercel Cron.
-- Vitest for unit/integration tests.
+- Vitest 5 for unit/integration tests on Node 22.12+.
 
 No Express. No Redis. No second app.
 

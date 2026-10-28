@@ -97,11 +97,11 @@ The real Supabase project is connected and migrated. Runtime uses the session po
 
 ## Next step
 
-M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), and D044 (`6ef0de1`) are pushed to `origin/main`; the local remote-tracking ref records all four pushes. The next step is the production deploy.
+M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), D044 (`6ef0de1`), and D045 (`60656a8`) are pushed to `origin/main`. D046 (Node 22 + Vitest 5) is verified locally, and its commit hash is recorded in `docs/HANDOFF.md` once pushed. The next step is the production deploy.
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
-The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, which clears the last runtime advisory. The remaining `npm audit` items are development-only Vitest/Vite advisories; D043 records why that tooling change needs a separate Node 22 baseline and when to revisit it.
+The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only Vitest/Vite advisories are all resolved. `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest 5, Vite 8).
 
 ## Dated log
 
@@ -741,10 +741,37 @@ The Next.js 14 advisories are resolved, and D044 moved validation to Zod 4, whic
 - The local `.env` does not include `sslmode=require`, so `check:launch` warns there by design. Production must set it; the docs and `.env.example` now show it.
 - The backup procedure is documented but not yet drilled. `docs/LAUNCH.md` keeps the restore drill as an open manual launch step, and nothing here claims a backup exists.
 
+### 2026-10-28 - Node 22 and Vitest 5
+
+**Built**
+
+- Raised the Node baseline to `>=22.12.0` in `package.json` and moved CI from Node 20 to Node 22.
+- Upgraded `vitest@2.1.9` to `vitest@5.0.5` and `@types/node@20.19.43` to `22.20.5`. Added `vite@8.3.5` as a pinned dev dependency because Vitest 5 makes Vite a required peer.
+- `npm audit` now reports 0 vulnerabilities; the critical Vitest/tinypool, high Vite, and moderate transitive advisories are gone.
+- Reviewed the Vitest 2 to 5 breaking changes against this suite: no `vi.fn<T>` generics, no `test.sequential`, no unawaited `.resolves`/`.rejects`, no `toThrow("")`, no fake timers, no browser mode, and the only `vi.mock` is a top-level factory whose resolved implementation survives `clearMocks`.
+- Updated `AGENTS.md` to the actual stack (Next.js 16, React 19, Vitest 5 on Node 22.12+) and the README requirement and security note.
+- No production code, schema, API shape, copy, or environment variable changed.
+
+**Verification**
+
+- `npm run lint` - clean.
+- `npm run typecheck` - clean against the Node 22 type definitions.
+- `npm run test` - 194 tests across 20 files on Vitest 5.
+- `npm run test:integration` - 57 tests across 9 files in 1094.5s (the same suite took 648s on Vitest 2; the extra time is remote Supabase pooler latency, not the runner).
+- `npm run build` - clean production build: 35 page routes (34 `page.tsx` plus `_not-found`) and 42 API route handlers, compiled in 13.7s with 16/16 static-generation tasks and the `proxy` convention reported.
+- `npm run check:launch` in development - 9 pass, 9 expected local warnings, 0 failures.
+- `npm audit` - 0 vulnerabilities.
+
+**Notes**
+
+- The first unit run after the upgrade took 14.2s because Vite 8 built its dependency cache; the next run took 1.9s.
+- Node 24.19.0 is installed locally; CI runs Node 22, which is the documented floor.
+- This pass recounted the route table instead of copying it: there are 42 API route handlers (`src/app/api/**/route.ts`) and 35 page routes (34 `page.tsx` plus `_not-found`). Earlier entries said 41 API routes, which was an off-by-one in a hand count.
+
 ## Known bugs
 
-- None known. M1–M10 flows, the Next.js 16 / React 19 upgrade, and the Zod 4 migration pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
-- Open security debt: `npm audit` no longer reports a runtime advisory. It still reports six development-only items: critical `vitest` and `tinypool`, high `vite`, and moderate `@vitest/mocker`, `esbuild`, and `vite-node` (fixed by Vitest 5, which needs Node 22). See D043 for the scope and revisit point.
+- None known. M1–M10 flows, the Next.js 16 / React 19 upgrade, the Zod 4 migration, and the Node 22 / Vitest 5 migration pass lint, typecheck, unit and integration tests, the production build, manual smoke, and the 390px viewport check.
+- No open security debt: `npm audit` reports 0 vulnerabilities after D046.
 
 ## Deferred / not built
 

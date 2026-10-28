@@ -369,10 +369,10 @@ These cannot be completed from the repository and are **not** verified yet:
       into a scratch database (`docs/BACKUP_AND_RECOVERY.md`).
 - [ ] Run Lighthouse on a real phone and fix anything below the targets.
 
-The Next.js 16 / React 19 upgrade (D030) and the Zod 4 migration (D044) are done
-in the repository, so no runtime advisory remains. `npm audit` still reports
-development-only Vitest/Vite advisories; the reasons and the revisit point are
-recorded in D043. None of those are fixed by a production environment variable.
+The Next.js 16 / React 19 upgrade (D030), the Zod 4 migration (D044), and the
+Node 22 + Vitest 5 tooling migration (D046) are done in the repository.
+`npm audit` reports 0 vulnerabilities, so no runtime or development advisory
+remains. None of that is fixed by a production environment variable.
 
 Never invent a successful integration in release notes. If a step above is not
 done, say so and keep the fallback honest.

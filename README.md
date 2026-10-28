@@ -6,7 +6,7 @@ Peer tutoring for Bangladeshi university students. One-on-one sessions with veri
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 22.12 or newer (Vitest 5 and Vite 8 require it)
 - A Supabase Postgres project
 - npm
 
@@ -187,11 +187,11 @@ Stop the dev server before running `npm run build`. Windows locks the Prisma eng
 ## Security note
 
 The framework stack is Next.js 16.4.3 with React 19.3.1 (D030/D043), and
-validation runs on Zod 4.6.7 (D044). The Next 14 critical advisory and the Zod 3
-memory-exhaustion advisory are gone. `npm audit` still reports development-only
-Vitest and Vite advisories, which are fixed only by Vitest 5 and a Node 22
-baseline; that tooling migration is tracked in D043. None of these should be
-"fixed" by changing a production setting.
+validation runs on Zod 4.6.7 (D044). The Next 14 critical advisory, the Zod 3
+memory-exhaustion advisory, and the development-only Vitest/Vite advisories are
+all gone; `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest
+5.0.5, Vite 8.3.5). None of these should be "fixed" by changing a production
+setting.
 
 Other rules:
 
