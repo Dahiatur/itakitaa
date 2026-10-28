@@ -97,7 +97,7 @@ The real Supabase project is connected and migrated. Runtime uses the session po
 
 ## Next step
 
-M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), D044 (`6ef0de1`), and D045 (`60656a8`) are pushed to `origin/main`. D046 (Node 22 + Vitest 5) is verified locally, and its commit hash is recorded in `docs/HANDOFF.md` once pushed. The next step is the production deploy.
+M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), D044 (`6ef0de1`), D045 (`60656a8`), and D046 (`8a234a7`) are pushed to `origin/main`, and `origin/main` matches `HEAD`. The next step is the production deploy.
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
