@@ -74,7 +74,17 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### D046 — Node 22 and Vitest 5
+### 2026-10-29 — Local two-account money smoke
+
+- Ran the whole money path through the real UI in headless Edge at a true 390×844 viewport (CDP device emulation), with three labelled `@example.test` accounts and an approved ৳300/hour tutor.
+- 39 page measurements across 6 phases and 0 horizontal overflow. Booking A went hold → payment → admin confirm → student confirm → tutor confirm → review → payout. Booking B went hold → payment → admin confirm → cancel 14 days out → refund paid.
+- 14/14 money checks passed: commission ৳45, tutor payout ৳255 PAID, review saved, and on the cancelled booking a 100% ৳300 refund PAID with no payout. Platform retained ৳45 overall.
+- Admin audit rows written for both confirms, the payout, and the refund. Console email provider logged 10 messages.
+- No bug found. No app code, schema, copy, or environment variable changed. Booking A's times were moved into the past in the dev database so completion would open; that is a fixture, not a code path.
+- All smoke data was deleted afterwards (bookings, payments, payout, refund, review, audit rows, email logs, accounts, profile, course, windows, media, email files), and the database is back to 4 users / 1 tutor / 1 booking / 1 payment / 1 audit row.
+- This is a rehearsal, not the launch smoke. The real two-phone run with real amounts is still open in `docs/LAUNCH.md`.
+
+## Previous: D046 — Node 22 and Vitest 5
 
 - Raised `engines.node` to `>=22.12.0` and moved the CI `node-version` from 20 to 22. Node 24.19.0 is installed locally.
 - Upgraded `vitest@2.1.9` to `vitest@5.0.5`, `@types/node@20.19.43` to `22.20.5`, and added `vite@8.3.5` as a pinned dev dependency because Vitest 5 makes Vite a required peer.
@@ -154,15 +164,15 @@ Everything through D046 is pushed: `1bb8d51`, `f06f52d`, `54c195f`, `20cac40`, `
 
 If a future push fails with a credential prompt, run it from a shell that has GitHub access; the agent environment stores no credentials.
 
-D030, D044, and D045 add no migration. No `prisma:deploy` step is needed.
+D030, D044, D045, and D046 add no migration. No `prisma:deploy` step is needed.
 
 ### 2. Deploy and finish launch setup
 
 1. Follow `docs/LAUNCH.md` in order.
 2. Provision Resend, R2, and Pusher; set the real platform bKash number and support contact.
 3. Create the Vercel project, add the production environment, apply migrations, seed the admin, and run `npm run check:launch`.
-4. Do the two-account money smoke on real phones, then decide the cron plan (Pro 5-minute or Hobby/external daily).
-5. Plan the remaining deferred dependency migration in D043 before broad public traffic: Vitest 5 when the Node baseline can move to 22. The Next.js critical advisory and the Zod 3 runtime advisory are already gone (D030, D044).
+4. Do the two-account money smoke on real phones, then decide the cron plan (Pro 5-minute or Hobby/external daily). The local rehearsal of that path passed on 2026-10-29: the whole flow works through the UI at 390px with correct money, so the remaining risk in this step is the real payment rail and real devices, not the app logic.
+5. No deferred dependency migration remains: Next 16 (D030/D043), Zod 4 (D044), and Node 22 + Vitest 5 (D046) are all done, and `npm audit` reports 0 vulnerabilities. The next audit item to watch is a major upgrade of Prisma, NextAuth, or Next itself, each of which needs its own decision record.
 
 M11 (optional bKash merchant integration) is **not started**.
 

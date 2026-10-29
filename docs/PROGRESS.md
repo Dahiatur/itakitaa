@@ -101,6 +101,8 @@ M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), D044 (`6ef0de1`), D045 (`6065
 
 Before launch, follow `docs/LAUNCH.md` in order: set the real platform bKash number and support contact; provision Resend, R2, and Pusher; create the Vercel project and environment; apply migrations and seed the admin; then run the two-account money smoke on a real phone. `npm run check:launch` is the quick configuration gate.
 
+The local money-path rehearsal passed on 2026-10-29: 39 pages measured at 390px with no overflow, 14/14 money checks (৳45 commission, ৳255 payout, ৳300 full refund), audited admin actions, and a clean database afterwards. The real-phone run with real amounts is still open.
+
 The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only Vitest/Vite advisories are all resolved. `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest 5, Vite 8).
 
 ## Dated log
@@ -767,6 +769,31 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 - The first unit run after the upgrade took 14.2s because Vite 8 built its dependency cache; the next run took 1.9s.
 - Node 24.19.0 is installed locally; CI runs Node 22, which is the documented floor.
 - This pass recounted the route table instead of copying it: there are 42 API route handlers (`src/app/api/**/route.ts`) and 35 page routes (34 `page.tsx` plus `_not-found`). Earlier entries said 41 API routes, which was an off-by-one in a hand count.
+
+### 2026-10-29 - Two-account money smoke (local rehearsal)
+
+**Ran**
+
+- Created three labelled, dev-only accounts (`smoke-student-*`, `smoke-tutor-*`, `smoke-admin-*` at `@example.test`), an approved tutor profile at ৳300/hour with one course, and daily 08:00–22:00 Dhaka windows.
+- Drove the real UI in headless Edge at a true 390×844 viewport through CDP device emulation: 6 phases, 39 page measurements, 0 horizontal overflow, screenshots captured per step.
+- Booking A walked hold → payment evidence → admin confirm → student confirm → tutor confirm → review → payout. Its start and end were moved into the past in the dev database so completion would open; that is a smoke fixture, not app code.
+- Booking B walked hold → payment evidence → admin confirm → student cancels 14 days out → admin marks the refund paid.
+
+**Money results - 14/14 checks passed**
+
+- Booking A: fee ৳300, commission ৳45 (15%), tutor payout ৳255, payout PAID, payment RELEASED, review 5 stars.
+- Booking B: cancelled 24+ hours before start, so 100% refund of ৳300 PAID, payment REFUNDED, `refundedAmount` ৳300, no tutor payout.
+- Platform retained ৳45 across both bookings, which is exactly the commission on the completed session and nothing on the fully refunded one.
+- Admin audit: 2× `PAYMENT_CONFIRMED`, `PAYOUT_PAID`, `REFUND_PAID`. The console email provider logged 10 messages for the pair.
+
+**Cleaned up**
+
+- Deleted both bookings, their payments, the payout, the refund, the review, 8 audit rows, the email logs, the 3 accounts, the tutor profile, the course, 7 availability windows, the placeholder media, and the 10 generated email files. The database is back to 4 users, 1 tutor, 1 booking, 1 payment, 0 payouts, 0 refunds, 0 reviews, and 1 audit row.
+
+**Notes**
+
+- No bug found, so no app code, schema, copy, or environment variable changed.
+- This was a rehearsal, not the launch smoke: it used the local bKash number and the console email provider. The two-phone smoke in `docs/LAUNCH.md` still needs real accounts and real amounts.
 
 ## Known bugs
 
