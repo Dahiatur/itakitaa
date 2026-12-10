@@ -11,7 +11,9 @@ import {
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
 import { MIN_REVIEWS_FOR_RATING, shouldShowRating } from "@/lib/format";
+import type { PublicCohort } from "@/server/services/cohort-service";
 import type { PublicTutorProfile } from "@/server/services/search-service";
+import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { DemoVideo } from "./DemoVideo";
 import { ShareButton } from "./ShareButton";
 
@@ -27,9 +29,11 @@ const reviewDate = new Intl.DateTimeFormat("en-BD", {
 export function PublicTutorProfileView({
   tutor,
   booking,
+  cohorts = [],
 }: {
   tutor: PublicTutorProfile;
   booking: { href: string | null; nextSlotLabel: string | null };
+  cohorts?: PublicCohort[];
 }) {
   const studyLine = [
     [tutor.department, tutor.university].filter(Boolean).join(", "),
@@ -182,6 +186,27 @@ export function PublicTutorProfileView({
               </p>
             )}
           </section>
+
+          {cohorts.length > 0 ? (
+            <section className="mt-8" aria-labelledby="classes-heading">
+              <h2 id="classes-heading" className="text-title font-bold">
+                Upcoming group classes
+              </h2>
+              <p className="mt-1 text-muted">
+                Small classes with {firstName}. Each seat is booked and paid on
+                its own.
+              </p>
+              <div className="mt-3 grid gap-3">
+                {cohorts.map((cohort) => (
+                  <CohortSummaryCard
+                    key={cohort.id}
+                    cohort={cohort}
+                    showTutor={false}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="mt-8" aria-labelledby="reviews-heading">
             <h2 id="reviews-heading" className="text-title font-bold">

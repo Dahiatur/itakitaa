@@ -5,6 +5,7 @@ import {
   SESSION_MINUTES,
   TIMEZONE,
 } from "@/config/booking";
+import { COMMISSION_PERCENT } from "@/config/payments";
 import { DateTime } from "luxon";
 import { ApiError } from "@/lib/api";
 import {
@@ -64,6 +65,7 @@ export const bookingViewSelect = {
   courseName: true,
   university: true,
   createdAt: true,
+  cohort: { select: { code: true, title: true, status: true } },
   student: { select: { id: true, name: true } },
   tutor: {
     select: {
@@ -122,6 +124,7 @@ export const bookingListSelect = {
   courseName: true,
   sessionFee: true,
   holdExpiresAt: true,
+  cohort: { select: { title: true } },
   tutor: { select: { user: { select: { name: true } } } },
 } satisfies Prisma.BookingSelect;
 
@@ -138,6 +141,7 @@ export const tutorBookingListSelect = {
   courseName: true,
   sessionFee: true,
   holdExpiresAt: true,
+  cohort: { select: { title: true } },
   student: { select: { name: true } },
 } satisfies Prisma.BookingSelect;
 
@@ -220,7 +224,7 @@ export async function getTutorSlots(
   now: Date = new Date(),
   client: DbClient = prisma,
 ): Promise<BookingSlot[]> {
-  const [windows, busy] = await Promise.all([
+  const [windows, bookings, cohorts] = await Promise.all([
     client.availabilityWindow.findMany({
       where: { tutorId },
       select: { dayOfWeek: true, startMinute: true, endMinute: true },
@@ -229,9 +233,20 @@ export async function getTutorSlots(
       where: activeBookingWhere(tutorId, now),
       select: { startAt: true, endAt: true },
     }),
+    // A scheduled group class blocks the tutor's time even before any seat
+    // is sold (D049).
+    client.cohort.findMany({
+      where: {
+        tutorId,
+        status: "OPEN",
+        endAt: { gt: now },
+        startAt: { lte: horizonEnd(now) },
+      },
+      select: { startAt: true, endAt: true },
+    }),
   ]);
 
-  return generateSlots({ now, windows, busy });
+  return generateSlots({ now, windows, busy: [...bookings, ...cohorts] });
 }
 
 export type TutorSlotSummary = {
@@ -305,14 +320,15 @@ export type CreatedBooking = {
   sessionFee: number;
 };
 
-export async function createBooking(
+/**
+ * Shared gate for 1-on-1 bookings and group-class seats: a verified, active
+ * student account.
+ */
+export async function assertStudentCanBook(
   studentId: string,
-  input: CreateBookingInput,
-  options: { now?: Date } = {},
+  now: Date,
   client: DbClient = prisma,
-): Promise<CreatedBooking> {
-  const now = options.now ?? new Date();
-
+): Promise<void> {
   const student = await client.user.findUnique({
     where: { id: studentId },
     select: {
@@ -354,6 +370,17 @@ export async function createBooking(
       403,
     );
   }
+}
+
+export async function createBooking(
+  studentId: string,
+  input: CreateBookingInput,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CreatedBooking> {
+  const now = options.now ?? new Date();
+
+  await assertStudentCanBook(studentId, now, client);
 
   const tutor = await getBookableTutorBySlug(input.tutorSlug, now, client);
 
@@ -430,6 +457,7 @@ export async function createBooking(
             durationMinutes,
             hourlyRate,
             sessionFee,
+            commissionPercent: COMMISSION_PERCENT,
             status: "PENDING_PAYMENT",
             holdExpiresAt,
           },

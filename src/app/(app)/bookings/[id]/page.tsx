@@ -96,7 +96,7 @@ function cancellationCopy(reason: string | null): string | null {
     case "TUTOR_NO_SHOW":
       return "The tutor didn't join this session. You get a full refund plus ৳20 goodwill from itakitaa.";
     case "STUDENT_NO_SHOW":
-      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor receives 50% compensation.";
+      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor is paid as for a completed session.";
     case "TUTOR_CANCELLED":
       return "The tutor cancelled this confirmed session. You get a full refund and the tutor isn't paid.";
     case "STUDENT_EARLY":
@@ -224,6 +224,22 @@ export default async function BookingDetailPage({
               <dt className="text-muted">Course</dt>
               <dd className="text-right font-medium">{booking.courseName}</dd>
             </div>
+            {booking.cohort ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Group class</dt>
+                <dd className="text-right font-medium">
+                  <Link
+                    href={`/classes/${booking.cohort.code}`}
+                    className="text-brand hover:text-brand-dark"
+                  >
+                    {booking.cohort.title}
+                  </Link>
+                  <span className="block text-xs font-normal text-muted">
+                    One seat · everyone shares the same Meet
+                  </span>
+                </dd>
+              </div>
+            ) : null}
             <div className="flex justify-between gap-4">
               <dt className="text-muted">When</dt>
               <dd className="text-right font-medium">

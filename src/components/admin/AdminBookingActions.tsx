@@ -51,16 +51,16 @@ export function AdminBookingActions({ bookingId }: { bookingId: string }) {
       endpoint: "no-show",
       payload: { party: "STUDENT", note },
       confirmText:
-        "Record a student no-show? The student gets 0% back and the tutor receives 50% compensation.",
+        "Record a student no-show? The student gets 0% back and the tutor is paid as for a completed session.",
       danger: true,
     },
     {
       key: "no-show-tutor",
-      label: "Tutor no-show",
+      label: "Tutor no-show — refund",
       endpoint: "no-show",
       payload: { party: "TUTOR", note },
       confirmText:
-        "Record a tutor no-show? This creates a 100% refund, ৳20 goodwill, no payout, and a NO_SHOW strike.",
+        "Record a tutor no-show and refund? This creates a 100% refund, ৳20 goodwill, no payout, and a NO_SHOW strike. If the student would rather have a new time, use Reschedule instead.",
       danger: true,
     },
   ];

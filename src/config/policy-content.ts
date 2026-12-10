@@ -1,8 +1,11 @@
 import {
+  COHORT_COMMISSION_PERCENT,
+  COMMISSION_PERCENT,
   PAYMENT_REVIEW_HOURS,
   STUDENT_CANCELLATION_LADDER,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
+import { COHORT_RULES } from "@/config/cohorts";
 import type { PolicySlug } from "@/config/policies";
 
 /**
@@ -192,7 +195,7 @@ const terms: PolicySection[] = [
       },
       {
         kind: "paragraph",
-        text: "itakitaa keeps 15% of the session fee as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.",
+        text: `itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee, or ${COHORT_COMMISSION_PERCENT}% of a group-class seat, as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.`,
       },
     ],
   },
@@ -368,13 +371,31 @@ const refund: PolicySection[] = [
         kind: "list",
         items: [
           "If a tutor cancels a confirmed session, you get 100% back and the tutor is not paid. The tutor may also be reviewed for a strike.",
-          "If a tutor does not join, you get 100% back plus the goodwill amount above, the tutor is not paid, and a no-show strike is recorded.",
-          "If you do not join a confirmed session, no refund is due and the tutor receives 50% of the session fee as compensation.",
+          "If a tutor does not join, you choose: 100% back plus the goodwill amount above, or a new time that suits you both. Either way the tutor gets a no-show strike.",
+          "A tutor who is more than 15 minutes late counts as not joining, unless you choose to go ahead with the session.",
+          "If you do not join a confirmed session and the tutor does, no refund is due. The tutor is paid as if the session happened, because they kept the time for you. Joining late doesn't extend the session.",
         ],
       },
       {
         kind: "paragraph",
         text: "A no-show is decided by a human using the booking, chat, and join evidence. Opening the Meet link is evidence, not proof of attendance.",
+      },
+    ],
+  },
+  {
+    heading: "Group classes",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "A group-class seat is a booking of its own, so everything above applies to your seat: the cancellation table, no-shows, disputes, and reviews. Nothing that happens to another student's seat changes yours.",
+          `The first ${COHORT_RULES.baseSeats} seats cost the tutor's base price, and each seat after that costs a little more. Your price is fixed when you take the seat.`,
+          `A class runs only if at least ${COHORT_RULES.baseSeats} students have paid ${COHORT_RULES.fillDeadlineHours} hours before it starts. If it falls short, we cancel it and every paid seat gets 100% back.`,
+          "If the tutor doesn't join, we either move the class to a new time or refund everyone. If you can't make the new time, you get 100% back.",
+          "If you don't join a class that runs, no refund is due.",
+          "If the tutor cancels a group class, every paid seat gets 100% back.",
+          "If a class is cut short, for example the tutor drops out partway, report it from your booking within the completion window and a person reviews it, which can mean a partial refund.",
+        ],
       },
     ],
   },

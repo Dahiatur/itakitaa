@@ -567,7 +567,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
   );
 
   it(
-    "applies a student no-show (0% refund, 50% payout) and releases the payment",
+    "applies a student no-show (0% refund, normal tutor payout) and releases the payment",
     async () => {
       const booking = await confirmedBooking(220);
 
@@ -581,8 +581,8 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
 
       expect(result.amounts).toMatchObject({
         refundAmount: 0,
-        tutorCompensation: 110,
-        platformRetained: 110,
+        tutorCompensation: 187,
+        platformRetained: 33,
       });
 
       const row = await prisma.booking.findUniqueOrThrow({
@@ -592,7 +592,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       expect(row.status).toBe("CANCELLED");
       expect(row.cancellationReason).toBe("STUDENT_NO_SHOW");
       expect(row.refunds).toHaveLength(0);
-      expect(row.payout).toMatchObject({ amount: 110, status: "PENDING" });
+      expect(row.payout).toMatchObject({ amount: 187, status: "PENDING" });
       expect(row.payment?.status).toBe("HELD");
 
       await markPayoutPaid(

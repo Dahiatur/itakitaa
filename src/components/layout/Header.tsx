@@ -25,6 +25,14 @@ export async function Header() {
                 >
                   Dashboard
                 </Link>
+                {user.role === "STUDENT" ? (
+                  <Link
+                    href="/classes"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
+                  >
+                    Group classes
+                  </Link>
+                ) : null}
                 {user.role === "ADMIN" ? (
                   <Link
                     href="/admin"
@@ -46,6 +54,12 @@ export async function Header() {
                       className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
                     >
                       Availability
+                    </Link>
+                    <Link
+                      href="/tutor/classes"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
+                    >
+                      Classes
                     </Link>
                   </>
                 ) : null}

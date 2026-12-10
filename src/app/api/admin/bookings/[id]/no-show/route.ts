@@ -27,7 +27,7 @@ export async function POST(
       message:
         input.party === "TUTOR"
           ? "Tutor no-show recorded. A 100% + ৳20 goodwill refund and a NO_SHOW strike were created."
-          : "Student no-show recorded. The tutor's 50% compensation payout is waiting in the queue.",
+          : "Student no-show recorded. The tutor's normal payout is waiting in the queue.",
     });
   } catch (error) {
     return handleApiError(error);

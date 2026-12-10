@@ -62,7 +62,11 @@ export async function sendReminderEmails(input: {
   const templateFor = input.window === "REMINDER_24H"
     ? reminder24hEmail
     : reminder2hEmail;
-  const keyPart = input.window === "REMINDER_24H" ? "reminder_24h" : "reminder_2h";
+  // The start time is part of the key so a rescheduled session gets fresh
+  // reminders for its new time (D049).
+  const keyPart = `${
+    input.window === "REMINDER_24H" ? "reminder_24h" : "reminder_2h"
+  }@${booking.startAt.getTime()}`;
 
   const studentTemplate = templateFor({
     name: booking.student.name,
@@ -141,7 +145,7 @@ export async function sendCompletionPromptEmails(input: {
 
   const results = await Promise.all([
     sendTrackedEmail({
-      dedupeKey: `booking:${booking.id}:completion_prompt_student`,
+      dedupeKey: `booking:${booking.id}:completion_prompt@${booking.endAt.getTime()}_student`,
       type: "COMPLETION_PROMPT",
       to: booking.student.email,
       userId: booking.student.id,
@@ -152,7 +156,7 @@ export async function sendCompletionPromptEmails(input: {
       client: input.client,
     }),
     sendTrackedEmail({
-      dedupeKey: `booking:${booking.id}:completion_prompt_tutor`,
+      dedupeKey: `booking:${booking.id}:completion_prompt@${booking.endAt.getTime()}_tutor`,
       type: "COMPLETION_PROMPT",
       to: booking.tutor.email,
       userId: booking.tutor.id,

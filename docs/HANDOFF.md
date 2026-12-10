@@ -74,7 +74,15 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 4a (For tutors, For parents)
+### 2026-12-10 — D049 group classes (cohorts)
+
+- Tutors publish group classes at `/tutor/classes`; students browse `/classes` and take a seat at `/classes/[code]`, which creates a normal 15-minute hold and the usual bKash payment page. Admin watches fill, moves or cancels classes at `/admin/cohorts` (new console tile), and sets maximum seats at `/admin/settings`.
+- Owner rules: base 3 seats, default max 10 (admin-editable), seats after the 3rd cost 3% of base more each, student no-show = no refund and normal tutor payout, tutor no-show = refund or reschedule. Full list in D049 and the refund policy page.
+- Admin reschedule for a 1-on-1 lives on `/admin/bookings/[id]`.
+- One migration, `20261210010000_d049_cohorts` (after D048's): `Cohort`, `PlatformSetting`, `Booking.cohortId`, `Booking.commissionPercent` (default 15 for existing rows), the `BOOKING_RESCHEDULED` email type, and the index changes in D049. Applied to production Supabase on 2026-12-10 (with D048).
+- Verification: lint, typecheck, 239 unit tests, 69 integration tests against a local Postgres 16 (including seven students racing for five seats), and a 390px smoke of the tutor, student, public, admin and settings pages with no horizontal overflow.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 4a (For tutors, For parents)
 
 - `/for-tutors`: recruitment page with the earnings calculator, how payouts work (from `AUTO_RELEASE_HOURS` and `COMMISSION_PERCENT`), what approval checks, and the three fairness rules.
 - `/for-parents`: Bangla first (`lang="bn"`, parents addressed as আপনি) with an English summary at `#english`. Copy was written by Claude, not machine-translated, but a native speaker should read it before launch.

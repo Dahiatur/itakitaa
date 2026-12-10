@@ -86,9 +86,11 @@ const paymentContextInclude = {
       startAt: true,
       endAt: true,
       sessionFee: true,
+      commissionPercent: true,
       holdExpiresAt: true,
       paymentReviewExpiresAt: true,
       cancellationReason: true,
+      cohort: { select: { id: true, status: true } },
       student: { select: { id: true, name: true, email: true } },
       tutor: {
         select: {
@@ -345,7 +347,19 @@ export async function confirmPayment(
     );
   }
 
-  const split = completionSplit(payment.amount);
+  if (payment.booking.cohort?.status === "CANCELLED") {
+    throw new ApiError(
+      "COHORT_CANCELLED",
+      "This group class was cancelled, so the seat can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
+      409,
+    );
+  }
+
+  // The rate was snapshotted on the booking when the seat or slot was taken.
+  const split = completionSplit(
+    payment.amount,
+    payment.booking.commissionPercent,
+  );
   const meetLink = payment.booking.tutor.meetLink;
 
   await client.$transaction(
@@ -401,6 +415,7 @@ export async function confirmPayment(
             amountDue: payment.amountDue,
             claimedAmount: payment.claimedAmount,
             commission: split.commission,
+            commissionPercent: payment.booking.commissionPercent,
             tutorPayout: split.tutorPayout,
             trxId: payment.trxId,
             provider: payment.provider,
@@ -610,7 +625,15 @@ export async function cancelConfirmedBooking(
   actorId: string,
   bookingId: string,
   cancelledBy: "STUDENT" | "TUTOR" | "ADMIN",
-  options: { note?: string; now?: Date } = {},
+  options: {
+    note?: string;
+    now?: Date;
+    /**
+     * False when the cancellation is not the tutor's doing, such as a group
+     * class that didn't reach its minimum (D049). Keeps search ranking fair.
+     */
+    countAgainstTutor?: boolean;
+  } = {},
   client: DbClient = prisma,
 ): Promise<CancellationResult> {
   const now = options.now ?? new Date();
@@ -710,10 +733,12 @@ export async function cancelConfirmedBooking(
         );
       }
 
-      await tx.tutorProfile.update({
-        where: { id: booking.tutorId },
-        data: { sessionsCancelled: { increment: 1 } },
-      });
+      if (options.countAgainstTutor !== false) {
+        await tx.tutorProfile.update({
+          where: { id: booking.tutorId },
+          data: { sessionsCancelled: { increment: 1 } },
+        });
+      }
 
       if (amounts.refundAmount > 0 && booking.payment) {
         const refund = await tx.refund.create({
@@ -1158,7 +1183,7 @@ export type NoShowResult = {
 /**
  * Admin declares a no-show (D014). Only CONFIRMED bookings are eligible. A
  * tutor no-show creates a NO_SHOW strike and the platform-funded goodwill;
- * a student no-show grants the tutor 50% compensation and no refund.
+ * a student no-show refunds nothing and pays the tutor as for a completed session (D049).
  */
 export async function markNoShow(
   adminId: string,
@@ -1178,6 +1203,7 @@ export async function markNoShow(
       status: true,
       startAt: true,
       sessionFee: true,
+      commissionPercent: true,
       tutorId: true,
       studentId: true,
       student: { select: { id: true, name: true, email: true } },
@@ -1212,11 +1238,29 @@ export async function markNoShow(
     input.party === "STUDENT" ? STUDENT_NO_SHOW_TERMS : TUTOR_NO_SHOW_TERMS;
   assertTermsTransition(terms);
 
-  const amounts = computeCancellationAmounts({
+  const baseAmounts = computeCancellationAmounts({
     amountDue: booking.payment?.amountDue ?? booking.sessionFee,
     sessionFee: booking.sessionFee,
     terms,
   });
+  // Student no-show: the tutor turned up, so they get the normal completed
+  // payout at this booking's own commission rate, floored the same way as a
+  // completion (D049).
+  const amounts =
+    input.party === "STUDENT"
+      ? (() => {
+          const split = completionSplit(
+            baseAmounts.amountDue,
+            booking.commissionPercent,
+          );
+          return {
+            ...baseAmounts,
+            tutorCompPercent: 100 - booking.commissionPercent,
+            tutorCompensation: split.tutorPayout,
+            platformRetained: split.commission,
+          };
+        })()
+      : baseAmounts;
   const reasonLabel = cancellationRuleLabel(terms);
 
   const refundIds: string[] = [];
@@ -1243,10 +1287,13 @@ export async function markNoShow(
         );
       }
 
-      await tx.tutorProfile.update({
-        where: { id: booking.tutorId },
-        data: { sessionsCancelled: { increment: 1 } },
-      });
+      // A student no-show isn't the tutor's cancellation.
+      if (input.party === "TUTOR") {
+        await tx.tutorProfile.update({
+          where: { id: booking.tutorId },
+          data: { sessionsCancelled: { increment: 1 } },
+        });
+      }
 
       if (amounts.refundAmount > 0 && booking.payment) {
         const refund = await tx.refund.create({

@@ -234,7 +234,9 @@ export function bookingCancelledEmail(input: {
   refundAmount: number;
   goodwill: number;
   url: string;
+  recipient?: "student" | "tutor";
 }): { subject: string; html: string; text: string } {
+  if (input.recipient === "tutor") return bookingCancelledTutorEmail(input);
   const name = escapeHtml(input.name.split(" ")[0] || "there");
   const code = escapeHtml(input.bookingCode);
   const reason = escapeHtml(input.reason);
@@ -258,6 +260,64 @@ export function bookingCancelledEmail(input: {
       <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and a human will help.</p>
     `),
     text: `Hi ${input.name},\n\nBooking ${input.bookingCode} was cancelled. ${input.reason}.\n\n${total > 0 ? `A refund of ৳${total} is being arranged to your bKash number.${input.goodwill > 0 ? ` That includes ৳${input.goodwill} goodwill.` : ""}\n\n` : "No refund is due under the cancellation policy.\n\n"}Open the booking: ${input.url}\n`,
+  };
+}
+
+/**
+ * The tutor's copy says what happens to their money, not the student's refund
+ * (the original single template told tutors a refund was coming to them).
+ */
+function bookingCancelledTutorEmail(input: {
+  name: string;
+  bookingCode: string;
+  reason: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const code = escapeHtml(input.bookingCode);
+  const reason = escapeHtml(input.reason);
+  const money =
+    "If any payout is due to you under the policy, it will appear on the booking and be sent by bKash.";
+
+  return {
+    subject: `Booking cancelled (${input.bookingCode})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, this booking is cancelled.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> was cancelled. ${reason}.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">${money}</p>
+      ${button(input.url, "Open the booking")}
+      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and a human will help.</p>
+    `),
+    text: `Hi ${input.name},\n\nBooking ${input.bookingCode} was cancelled. ${input.reason}.\n\n${money}\n\nOpen the booking: ${input.url}\n`,
+  };
+}
+
+export function bookingRescheduledEmail(input: {
+  name: string;
+  bookingCode: string;
+  courseName: string;
+  oldStartLabel: string;
+  newStartLabel: string;
+  note: string;
+  recipient: "student" | "tutor";
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const studentLine =
+    "If the new time doesn't work for you, reply to this email or contact support and we'll refund you in full instead.";
+  const tutorLine = "Please be there on time. The Meet link stays the same.";
+  const extra = input.recipient === "student" ? studentLine : tutorLine;
+
+  return {
+    subject: `New time for ${input.courseName} (${input.bookingCode})`,
+    html: layout(`
+      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, your session has a new time.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;"><strong>${escapeHtml(input.courseName)}</strong> moved from ${escapeHtml(input.oldStartLabel)} to <strong>${escapeHtml(input.newStartLabel)}</strong> (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">${escapeHtml(input.note)}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">${extra}</p>
+      ${button(input.url, "Open the booking")}
+    `),
+    text: `Hi ${input.name},\n\n${input.courseName} moved from ${input.oldStartLabel} to ${input.newStartLabel} (Dhaka time).\n\n${input.note}\n\n${extra}\n\nOpen the booking: ${input.url}\n`,
   };
 }
 

@@ -46,6 +46,12 @@ export function Footer() {
               Find a tutor
             </Link>
             <Link
+              href="/classes"
+              className="inline-flex min-h-11 items-center hover:text-ink"
+            >
+              Group classes
+            </Link>
+            <Link
               href="/login"
               className="inline-flex min-h-11 items-center hover:text-ink"
             >

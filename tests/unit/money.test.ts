@@ -139,7 +139,7 @@ describe("student cancellation boundaries", () => {
 });
 
 describe("no-show and declared cancellation rules", () => {
-  it("gives the tutor 50% and the student nothing on a student no-show", () => {
+  it("pays the tutor the normal 1-on-1 share and refunds nothing on a student no-show", () => {
     const amounts = computeCancellationAmounts({
       amountDue: 220,
       sessionFee: 220,
@@ -148,8 +148,8 @@ describe("no-show and declared cancellation rules", () => {
 
     expect(amounts).toMatchObject({
       refundAmount: 0,
-      tutorCompensation: 110,
-      platformRetained: 110,
+      tutorCompensation: 187,
+      platformRetained: 33,
       goodwill: 0,
       studentTotalRefund: 0,
     });

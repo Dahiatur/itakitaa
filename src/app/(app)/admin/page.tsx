@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { COHORT_RULES } from "@/config/cohorts";
 import { LOW_RATING_THRESHOLD } from "@/config/reviews";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
@@ -25,6 +26,7 @@ export default async function AdminPage() {
     openDisputes: bigint;
     lowRatings: bigint;
     restrictedUsers: bigint;
+    underFilledCohorts: bigint;
   };
 
   const [counts] = await prisma.$queryRaw<AdminQueueCounts[]>`
@@ -37,7 +39,15 @@ export default async function AdminPage() {
       (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
       (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes",
       (SELECT COUNT(*) FROM "Review" WHERE "isHidden" = false AND "rating" <= ${LOW_RATING_THRESHOLD}) AS "lowRatings",
-      (SELECT COUNT(*) FROM "User" WHERE "isBanned" = true OR ("suspendedUntil" IS NOT NULL AND "suspendedUntil" > NOW())) AS "restrictedUsers"
+      (SELECT COUNT(*) FROM "User" WHERE "isBanned" = true OR ("suspendedUntil" IS NOT NULL AND "suspendedUntil" > NOW())) AS "restrictedUsers",
+      (SELECT COUNT(*) FROM "Cohort" c
+        WHERE c."status" = 'OPEN'
+          AND c."startAt" > NOW()
+          AND c."startAt" <= NOW() + make_interval(hours => ${COHORT_RULES.fillDeadlineHours})
+          AND (SELECT COUNT(*) FROM "Booking" b
+                WHERE b."cohortId" = c."id"
+                  AND b."status" IN ('PAYMENT_SUBMITTED', 'CONFIRMED', 'COMPLETION_PENDING', 'DISPUTED')
+              ) < c."minSeats") AS "underFilledCohorts"
   `;
 
   const pendingTutors = Number(counts?.pendingTutors ?? 0);
@@ -49,6 +59,7 @@ export default async function AdminPage() {
   const openDisputes = Number(counts?.openDisputes ?? 0);
   const lowRatings = Number(counts?.lowRatings ?? 0);
   const restrictedUsers = Number(counts?.restrictedUsers ?? 0);
+  const underFilledCohorts = Number(counts?.underFilledCohorts ?? 0);
 
   const queues: Array<{ label: string; value: number; href?: string }> = [
     {
@@ -70,6 +81,11 @@ export default async function AdminPage() {
       label: "Payouts to send",
       value: pendingPayouts,
       href: "/admin/payouts",
+    },
+    {
+      label: "Group classes below minimum",
+      value: underFilledCohorts,
+      href: "/admin/cohorts",
     },
     {
       label: "Open disputes",
@@ -111,12 +127,20 @@ export default async function AdminPage() {
           flagged chats are live now.
         </p>
       </div>
-      <Link
-        href="/admin/audit"
-        className="btn-secondary mt-3 inline-flex min-h-10 px-3 py-2 text-sm"
-      >
-        Open audit log
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          href="/admin/audit"
+          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
+        >
+          Open audit log
+        </Link>
+        <Link
+          href="/admin/settings"
+          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
+        >
+          Settings
+        </Link>
+      </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {queues.map((queue) => {

@@ -10,8 +10,19 @@ import type { CancellationReason } from "@prisma/client";
  * `Booking.sessionFee`.
  */
 
-/** Platform commission on a completed session (D010). */
+/**
+ * Platform commission on a completed 1-on-1 session (D010). Each booking
+ * snapshots its rate in `Booking.commissionPercent` when it is created, so
+ * changing this number only affects new bookings (D049).
+ */
 export const COMMISSION_PERCENT = 15;
+
+/**
+ * Platform commission on a group-class (cohort) seat (D049). Proposed default,
+ * pending owner confirmation; change it here. Each cohort snapshots the rate
+ * when it is created, and each seat booking copies it from the cohort.
+ */
+export const COHORT_COMMISSION_PERCENT = 25;
 
 /** Admin has 12 hours to review a submitted payment (D008). */
 export const PAYMENT_REVIEW_HOURS = 12;
@@ -87,12 +98,18 @@ export const STUDENT_CANCELLATION_LADDER: readonly CancellationTerms[] = [
   },
 ] as const;
 
+/**
+ * Student didn't join but the tutor did (owner rule, D049): no refund, and the
+ * tutor is paid exactly as for a completed session. `markNoShow` replaces the
+ * percent with the booking's own payout share (100 minus its snapshotted
+ * commission), so a group seat pays out at its 25% rate.
+ */
 export const STUDENT_NO_SHOW_TERMS: CancellationTerms = {
   key: "STUDENT_NO_SHOW",
   cancellationReason: "STUDENT_NO_SHOW",
   minHoursBeforeStart: null,
   refundPercent: 0,
-  tutorCompPercent: 50,
+  tutorCompPercent: 100 - COMMISSION_PERCENT,
   goodwill: 0,
 };
 

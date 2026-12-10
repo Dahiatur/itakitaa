@@ -19,6 +19,7 @@ import {
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
+  COHORT_COMMISSION_PERCENT,
   COMMISSION_PERCENT,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
@@ -76,7 +77,7 @@ const faqs = [
   },
   {
     question: "What if the tutor doesn't join?",
-    answer: `You get a full refund plus ৳${TUTOR_NO_SHOW_GOODWILL_BDT} goodwill from itakitaa, the tutor is not paid, and a no-show is recorded. Raise it from the booking page so a person can review the chat and join evidence.`,
+    answer: `You choose a full refund plus ৳${TUTOR_NO_SHOW_GOODWILL_BDT} goodwill from itakitaa, or a new time that suits you both. The tutor is not paid for the missed session, and a no-show is recorded. Raise it from the booking page so a person can review the chat and join evidence.`,
   },
   {
     question: "Can I choose a female tutor?",
@@ -85,8 +86,7 @@ const faqs = [
   },
   {
     question: "How much does itakitaa keep?",
-    answer:
-      "The price on the profile is what you pay. itakitaa keeps 15% of the session fee as commission, and the rest is the tutor's payout after the session is settled. The tutor is never paid before the session is completed, cancelled under the policy, or resolved through a dispute.",
+    answer: `The price on the profile is what you pay. itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee and ${COHORT_COMMISSION_PERCENT}% of a group-class seat as commission, and the rest is the tutor's payout after the session is settled. The tutor is never paid before the session is completed, cancelled under the policy, or resolved through a dispute.`,
   },
   {
     question: "How do I report something uncomfortable?",

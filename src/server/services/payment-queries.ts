@@ -115,11 +115,13 @@ const paymentDetailInclude = {
       startAt: true,
       endAt: true,
       sessionFee: true,
+      commissionPercent: true,
       meetLink: true,
       holdExpiresAt: true,
       paymentReviewExpiresAt: true,
       cancellationReason: true,
       cancellationNote: true,
+      cohort: { select: { id: true, code: true, title: true, status: true } },
       student: {
         select: {
           id: true,

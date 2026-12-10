@@ -3,6 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminBookingActions } from "@/components/admin/AdminBookingActions";
 import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
+import { AdminRescheduleForm } from "@/components/admin/AdminRescheduleForm";
+import { DateTime } from "luxon";
+import { TIMEZONE } from "@/config/booking";
 import { disputeReasonLabel } from "@/config/completion";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
@@ -478,6 +481,29 @@ export default async function AdminBookingDetailPage({
         </div>
 
         <div className="space-y-4">
+          {(booking.status === "CONFIRMED" ||
+            booking.status === "COMPLETION_PENDING") ? (
+            <section className="card p-5">
+              <h2 className="text-base font-bold">Reschedule</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                {booking.cohortId
+                  ? "This is a seat in a group class. Move the whole class from the group classes page."
+                  : "If the tutor didn't show and the student would rather have a new time than a refund, move the session here."}
+              </p>
+              <div className="mt-3">
+                {booking.cohortId ? (
+                  <Link href="/admin/cohorts" className="btn-secondary min-h-10 px-3 py-2 text-sm">
+                    Open group classes
+                  </Link>
+                ) : (
+                  <AdminRescheduleForm
+                    endpoint={`/api/admin/bookings/${booking.id}/reschedule`}
+                    minDate={DateTime.now().setZone(TIMEZONE).toISODate() ?? ""}
+                  />
+                )}
+              </div>
+            </section>
+          ) : null}
           {booking.status === "CONFIRMED" ? (
             <AdminBookingActions bookingId={booking.id} />
           ) : (
