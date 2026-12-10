@@ -125,11 +125,12 @@ export function getPhoneVerificationMode(): PhoneVerificationMode {
   throw new Error(`Unknown PHONE_VERIFICATION: ${value}`);
 }
 
-export type SmsProviderName = "console";
+export type SmsProviderName = "console" | "bulksmsbd";
 
 export function getSmsProviderName(): SmsProviderName {
   const value = (process.env.SMS_PROVIDER || "console").toLowerCase();
   if (value === "console") return "console";
+  if (value === "bulksmsbd") return "bulksmsbd";
   throw new Error(`Unknown SMS_PROVIDER: ${value}`);
 }
 

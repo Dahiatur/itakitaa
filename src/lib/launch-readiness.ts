@@ -227,6 +227,14 @@ export function evaluateLaunchReadiness(
       (smsProvider !== "" && smsProvider !== "console"),
     "PHONE_VERIFICATION=signup_and_login needs a real SMS_PROVIDER; the console provider refuses to run in production.",
   );
+  if (smsProvider === "bulksmsbd") {
+    required(
+      "bulksmsbd-keys",
+      "BULKSMSBD_API_KEY and BULKSMSBD_SENDER_ID are set",
+      value(env, "BULKSMSBD_API_KEY").length > 0 && value(env, "BULKSMSBD_SENDER_ID").length > 0,
+      "Copy the API key and sender ID from the BulkSMSBD panel.",
+    );
+  }
 
   required(
     "payment-provider",
