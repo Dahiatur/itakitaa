@@ -1,19 +1,37 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
-import { TutorCard } from "@/components/tutors/TutorCard";
+import {
+  ArrowRight,
+  ChatCircleText,
+  MagnifyingGlass,
+  ShieldCheck,
+  VideoCamera,
+  Wallet,
+} from "@phosphor-icons/react/dist/ssr";
+import { EarningsCalculator } from "@/components/home/EarningsCalculator";
+import { RefundLadder } from "@/components/home/RefundLadder";
+import {
+  ButtonLink,
+  CourseSearch,
+  EmptyState,
+  Highlight,
+  TutorSummaryCard,
+} from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
-  STUDENT_CANCELLATION_LADDER,
+  COMMISSION_PERCENT,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
 import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
+import { toTutorSummary } from "@/lib/home";
 import { landingStatItems } from "@/lib/landing";
 import { logger } from "@/lib/logger";
+import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
 import {
   getFeaturedTutors,
   getLandingStats,
+  getPopularCourses,
 } from "@/server/services/landing-service";
 
 export const dynamic = "force-dynamic";
@@ -39,13 +57,6 @@ export const metadata: Metadata = {
       "Peer tutoring from verified university students in Bangladesh. Book a real slot, pay by bKash, meet on Google Meet.",
   },
 };
-
-const cancellationWindows = [
-  "24 hours or more before",
-  "4–24 hours before",
-  "1–4 hours before",
-  "Under 1 hour",
-];
 
 const faqs = [
   {
@@ -90,398 +101,327 @@ const faqs = [
 ];
 
 export default async function HomePage() {
-  const [statsResult, featuredResult, sessionResult] = await Promise.allSettled([
-    getLandingStats(),
-    getFeaturedTutors(3),
-    getServerSession(authOptions),
-  ]);
+  const [statsResult, featuredResult, coursesResult, sessionResult] =
+    await Promise.allSettled([
+      getLandingStats(),
+      getFeaturedTutors(3),
+      getPopularCourses(6),
+      getServerSession(authOptions),
+    ]);
 
-  if (statsResult.status === "rejected") {
-    logger.warn("Landing stats unavailable", {
-      error:
-        statsResult.reason instanceof Error
-          ? statsResult.reason.message
-          : String(statsResult.reason),
-    });
-  }
-  if (featuredResult.status === "rejected") {
-    logger.warn("Featured tutors unavailable", {
-      error:
-        featuredResult.reason instanceof Error
-          ? featuredResult.reason.message
-          : String(featuredResult.reason),
-    });
+  for (const [label, result] of [
+    ["Landing stats unavailable", statsResult],
+    ["Featured tutors unavailable", featuredResult],
+    ["Popular courses unavailable", coursesResult],
+  ] as const) {
+    if (result.status === "rejected") {
+      logger.warn(label, {
+        error:
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
+      });
+    }
   }
 
   const stats = statsResult.status === "fulfilled" ? statsResult.value : null;
   const featured =
     featuredResult.status === "fulfilled" ? featuredResult.value : [];
+  const courses =
+    coursesResult.status === "fulfilled" ? coursesResult.value : [];
   const statItems = stats ? landingStatItems(stats) : [];
   const hasTutors = Boolean(stats && stats.tutorCount > 0);
   const user =
-    sessionResult.status === "fulfilled" ? sessionResult.value?.user : undefined;
+    sessionResult.status === "fulfilled"
+      ? sessionResult.value?.user
+      : undefined;
 
-  // The hero CTA should match who is already signed in. A student seeing
-  // "Create a student account" again is both confusing and untrue.
-  const heroCtas = !user
-    ? [
-        { href: "/register", label: "Create a student account", primary: true },
-        { href: "/register?role=tutor", label: "I want to tutor", primary: false },
-      ]
-    : user.role === "ADMIN"
-      ? [
-          { href: "/admin", label: "Open admin console", primary: true },
-          { href: "/search", label: "Find a tutor", primary: false },
-        ]
-      : user.role === "TUTOR"
-        ? [
-            { href: "/tutor", label: "Open your dashboard", primary: true },
-            { href: "/tutor/bookings", label: "Your sessions", primary: false },
-          ]
-        : [
-            { href: "/search", label: "Find a tutor", primary: true },
-            { href: "/dashboard", label: "Your dashboard", primary: false },
-          ];
+  // Signed-in people get a shortcut to where they work, not "create an account".
+  const signedInCta =
+    user?.role === "ADMIN"
+      ? { href: "/admin", label: "Open admin console" }
+      : user?.role === "TUTOR"
+        ? { href: "/tutor", label: "Open your dashboard" }
+        : user
+          ? { href: "/dashboard", label: "Your dashboard" }
+          : null;
 
   return (
     <div>
-      <section className="container-page pb-10 pt-8 sm:pt-14">
-        <div className="max-w-3xl">
-          <span className="pill bg-brand-soft text-brand-dark">
-            Peer tutoring, human-reviewed
-          </span>
-          <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-            Some chapters just make no sense.
-            <span className="block text-brand">
-              Find a bhaiya or apu who gets it.
-            </span>
+      {/* 1. Hero + course search: the main action, above the fold. */}
+      <section className="ruled border-b border-rule">
+        <div className="container-page pb-10 pt-8 sm:pb-14 sm:pt-14">
+          <h1 className="max-w-[16ch] text-display font-bold text-balance sm:text-[3.25rem]">
+            Stuck on a course? Learn it from a senior who{" "}
+            <Highlight swipe>already passed it.</Highlight>
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">
-            1-on-1 peer tutoring from verified university students who passed
-            the same course, know the same exam pattern, and can explain it in
-            Bangla without making you feel stupid.
+          <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
+            Verified university students, 1-on-1 on Google Meet. Pay with bKash.
+            Full refund if your tutor doesn&apos;t show.
           </p>
-        </div>
-
-        <form
-          method="get"
-          action="/search"
-          className="card mt-7 max-w-2xl p-3 sm:p-4"
-          role="search"
-        >
-          <label htmlFor="home-q" className="sr-only">
-            Course, course code, or tutor name
-          </label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id="home-q"
-              name="q"
-              type="search"
-              className="field flex-1"
-              placeholder="Try “EEE 101”, “Signals”, or “Calculus”"
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            <button type="submit" className="btn-primary sm:w-auto">
-              Search tutors
-            </button>
-          </div>
-          <p className="mt-2 px-1 text-xs leading-5 text-muted">
-            Search by course, course code, university, or a tutor&apos;s name.
-            Every profile is reviewed by a person before it appears.
-          </p>
-        </form>
-
-        {statItems.length > 0 ? (
-          <dl className="mt-7 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-            {statItems.map((item) => (
-              <div key={item.label} className="card p-4">
-                <dt className="text-2xl font-extrabold tracking-tight">
-                  {item.value}
-                </dt>
-                <dd className="mt-1 text-xs leading-5 text-muted">
-                  {item.label}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="mt-7 max-w-2xl text-sm leading-6 text-muted">
-            We&apos;re onboarding our first tutors right now. There are no
-            invented counts or placeholder reviews on this page — real profiles
-            and real reviews appear here only after a person reviews them.
-          </p>
-        )}
-
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          {heroCtas.map((cta) => (
-            <Link
-              key={cta.href}
-              href={cta.href}
-              className={cta.primary ? "btn-primary" : "btn-secondary"}
-            >
-              {cta.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="container-page pb-12" aria-labelledby="why-heading">
-        <h2 id="why-heading" className="sr-only">
-          Why students use itakitaa
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="card p-5">
-            <h3 className="text-base font-bold">Real seniors, verified</h3>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              University email, student photo, and a demo video. Every tutor is
-              reviewed by a human before they appear in search.
+          <CourseSearch courses={courses} className="mt-6 max-w-xl" />
+          {statItems.length > 0 ? (
+            <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              {statItems.map((item) => (
+                <div key={item.label} className="flex items-baseline gap-1.5">
+                  <dt className="font-display text-title font-bold">
+                    {item.value}
+                  </dt>
+                  <dd className="text-small text-muted">{item.label}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-6 max-w-xl text-small text-muted">
+              We&apos;re onboarding our first tutors now. No invented counts or
+              placeholder reviews here: real profiles appear only after a person
+              checks them.
             </p>
-          </div>
-          <div className="card p-5">
-            <h3 className="text-base font-bold">Your money is held</h3>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Pay through the platform. We hold the money until the session is
-              settled, and refunds follow a written policy with exact
-              percentages.
-            </p>
-          </div>
-          <div className="card p-5">
-            <h3 className="text-base font-bold">Talk before you book</h3>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Chat about the chapter, the exam, and what you actually need help
-              with. One tap to report anything uncomfortable.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="container-page pb-12"
-        aria-labelledby="how-heading"
-      >
-        <div className="card overflow-hidden">
-          <div className="p-6 sm:p-8">
-            <h2
-              id="how-heading"
-              className="text-2xl font-extrabold tracking-tight"
+          )}
+          {signedInCta ? (
+            <ButtonLink
+              href={signedInCta.href}
+              variant="secondary"
+              className="mt-6"
             >
-              How it works
-            </h2>
-            <ol className="mt-5 grid gap-4 sm:grid-cols-2">
-              <li className="rounded-xl border border-line bg-white p-4">
-                <p className="text-sm font-bold text-brand">1. Search honestly</p>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Filter by course, university, price, or female tutors only.
-                  New tutors are labelled “New tutor” instead of showing a
-                  made-up rating.
-                </p>
-              </li>
-              <li className="rounded-xl border border-line bg-white p-4">
-                <p className="text-sm font-bold text-brand">
-                  2. Pick a real slot
-                </p>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Times come from the tutor&apos;s own weekly availability in
-                  Dhaka time. Sessions are 60 minutes and start on the hour.
-                </p>
-              </li>
-              <li className="rounded-xl border border-line bg-white p-4">
-                <p className="text-sm font-bold text-brand">
-                  3. Pay by bKash
-                </p>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Your slot is held for 15 minutes. Send the exact amount, submit
-                  the transaction ID, and a human confirms it.
-                </p>
-              </li>
-              <li className="rounded-xl border border-line bg-white p-4">
-                <p className="text-sm font-bold text-brand">
-                  4. Meet, then confirm
-                </p>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  The Google Meet link appears after confirmation. Both sides
-                  confirm the session at the end, and then the tutor is paid.
-                </p>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="container-page pb-12"
-        aria-labelledby="featured-heading"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="featured-heading"
-            className="text-2xl font-extrabold tracking-tight"
-          >
-            Approved tutors right now
-          </h2>
-          {featured.length > 0 ? (
-            <Link
-              href="/search"
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:text-brand-dark"
-            >
-              See everyone →
-            </Link>
+              {signedInCta.label}
+            </ButtonLink>
           ) : null}
         </div>
+      </section>
 
+      {/* 2. Proof that exists before reviews do. */}
+      <section
+        className="container-page py-12"
+        aria-labelledby="featured-heading"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="featured-heading" className="text-[1.75rem] font-bold">
+              Seniors you can book now
+            </h2>
+            <p className="mt-1 text-muted">
+              Every profile is checked by a person: university email, real
+              photo, demo video.
+            </p>
+          </div>
+          {featured.length > 0 ? (
+            <ButtonLink href="/search" variant="ghost" className="-mr-2">
+              See everyone <ArrowRight aria-hidden className="size-4" />
+            </ButtonLink>
+          ) : null}
+        </div>
         {featured.length > 0 ? (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
             {featured.map((tutor) => (
               <li key={tutor.id} className="min-w-0">
-                <TutorCard tutor={tutor} />
+                <TutorSummaryCard tutor={toTutorSummary(tutor)} />
               </li>
             ))}
           </ul>
         ) : (
-          <div className="card mt-4 p-6 sm:p-8">
-            <h3 className="text-lg font-extrabold tracking-tight">
-              No approved tutors to show yet
-            </h3>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-              {hasTutors
-                ? "Profiles are being reviewed. Check search again in a little while."
-                : "We are reviewing our first tutor applications. If you are a university student who can explain a tricky course calmly, apply and a person will read it."}
-            </p>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Link href="/search" className="btn-secondary">
-                Open search
-              </Link>
-              <Link href="/register?role=tutor" className="btn-primary">
+          <EmptyState
+            className="mt-5"
+            title="No tutors to show just yet"
+            action={
+              <ButtonLink href="/register?role=tutor" variant="secondary">
                 Apply as a tutor
-              </Link>
-            </div>
-          </div>
+              </ButtonLink>
+            }
+          >
+            {hasTutors
+              ? "Profiles are being reviewed. Check search again in a little while."
+              : "We are reviewing our first tutor applications. If you can explain a tricky course calmly, apply and a person will read it."}
+          </EmptyState>
         )}
       </section>
 
+      {/* 3. Is this complicated? Three steps. */}
       <section
-        className="container-page pb-12"
-        aria-labelledby="refund-heading"
+        className="border-y border-rule bg-panel"
+        aria-labelledby="how-heading"
       >
-        <div className="card border-accent/30 p-6 sm:p-8">
-          <h2
-            id="refund-heading"
-            className="text-2xl font-extrabold tracking-tight"
-          >
-            If plans change, the rules are already written.
+        <div className="container-page py-12">
+          <h2 id="how-heading" className="text-[1.75rem] font-bold">
+            How it works
           </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            No guessing and no “contact us to find out”. The booking page shows
-            the exact split before you cancel.
-          </p>
-          <dl className="mt-5 grid gap-2 sm:grid-cols-2">
-            {STUDENT_CANCELLATION_LADDER.map((terms, index) => (
-              <div
-                key={terms.key}
-                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm"
-              >
-                <dt className="text-muted">{cancellationWindows[index]}</dt>
-                <dd className="shrink-0 font-bold">
-                  {terms.refundPercent}% back
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 text-sm leading-6 text-muted">
-            Tutor cancels: full refund, no payout. Tutor doesn&apos;t join: full
-            refund plus ৳{TUTOR_NO_SHOW_GOODWILL_BDT} goodwill. Student
-            doesn&apos;t join: no refund, and the tutor gets 50% compensation.
-          </p>
-          <Link
-            href={policyHref("refund")}
-            className="btn-secondary mt-5 w-full sm:w-auto"
-          >
-            Read the Refund Policy
-          </Link>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+            <Step
+              icon={<MagnifyingGlass aria-hidden className="size-6" />}
+              n={1}
+              title="Find your course"
+            >
+              Search a course code or topic and pick a senior. Times are real,
+              in Dhaka time.
+            </Step>
+            <Step
+              icon={<Wallet aria-hidden className="size-6" />}
+              n={2}
+              title="Hold and pay by bKash"
+            >
+              Your slot is held for 15 minutes. Send Money, paste the TrxID, and
+              a person confirms it.
+            </Step>
+            <Step
+              icon={<VideoCamera aria-hidden className="size-6" />}
+              n={3}
+              title="Meet on Google Meet"
+            >
+              The link appears once payment is confirmed. The tutor is paid only
+              after the session.
+            </Step>
+          </ol>
         </div>
       </section>
 
+      {/* 4. The biggest objection to manual bKash: is my money safe? */}
+      <section
+        className="container-page py-12"
+        aria-labelledby="refund-heading"
+      >
+        <div className="grid gap-8 md:grid-cols-2 md:items-start">
+          <div>
+            <h2 id="refund-heading" className="text-[1.75rem] font-bold">
+              Your money is held until the session happens
+            </h2>
+            <p className="mt-3 text-muted">
+              No &ldquo;contact us to find out&rdquo;. If plans change, the
+              split is already written, and the booking page shows the exact
+              amount before you cancel.
+            </p>
+            <ul className="mt-5 space-y-3">
+              <li className="flex gap-3">
+                <ShieldCheck
+                  aria-hidden
+                  className="mt-0.5 size-5 shrink-0 text-ballpoint"
+                />
+                <span>
+                  Tutor doesn&apos;t join: full refund plus ৳
+                  {TUTOR_NO_SHOW_GOODWILL_BDT} goodwill. Tutor cancels: full
+                  refund.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <ChatCircleText
+                  aria-hidden
+                  className="mt-0.5 size-5 shrink-0 text-ballpoint"
+                />
+                <span>
+                  Something feels off in chat? One tap to report. A person reads
+                  it, and the other side isn&apos;t told who reported.
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div className="rounded-card border border-rule p-4 sm:p-5">
+            <h3 className="font-semibold">If you cancel</h3>
+            <div className="mt-3">
+              <RefundLadder />
+            </div>
+            <p className="mt-3 text-small text-muted">
+              If you don&apos;t join, there&apos;s no refund and the tutor is
+              paid for their time.
+            </p>
+            <ButtonLink
+              href={policyHref("refund")}
+              variant="ghost"
+              className="-ml-2 mt-2"
+            >
+              Read the Refund Policy
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {!user || user.role === "TUTOR" ? (
         <section
-          className="container-page pb-12"
+          className="bg-ink text-white"
           aria-labelledby="tutor-cta-heading"
         >
-          <div className="card grid gap-0 overflow-hidden md:grid-cols-2">
-            <div className="bg-brand-soft p-6 sm:p-8">
-              <h2
-                id="tutor-cta-heading"
-                className="text-2xl font-extrabold tracking-tight"
-              >
-                Know a chapter cold?
+          <div className="container-page grid gap-8 py-12 md:grid-cols-2 md:items-center">
+            <div>
+              <h2 id="tutor-cta-heading" className="text-[1.75rem] font-bold">
+                Passed a hard course? Get paid to explain it.
               </h2>
-              <p className="mt-3 text-sm leading-6 text-brand-dark/80">
-                Turn what you already know into income between classes. Set your
-                own hours and rate, keep 85% of every session fee, and help
-                someone walk into the exam a little calmer.
+              <p className="mt-3 text-white/75">
+                Set your own hours and rate between ৳{MIN_HOURLY_RATE} and ৳
+                {MAX_HOURLY_RATE}. Keep {100 - COMMISSION_PERCENT}% of every
+                session. You need a university email, a real photo, a short demo
+                video and a Google Meet link.
               </p>
-              <Link
+              <ButtonLink
                 href={user ? "/tutor" : "/register?role=tutor"}
-                className="btn-primary mt-5 bg-brand-dark hover:bg-brand"
+                size="lg"
+                variant="marker"
+                className="mt-6"
               >
-                {user ? "Open your tutor dashboard" : "Apply as a tutor"}
-              </Link>
+                {user ? "Open your tutor dashboard" : "Apply in 5 minutes"}
+              </ButtonLink>
             </div>
-            <div className="p-6 sm:p-8">
-              <h3 className="text-base font-bold">What we ask for</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-muted">
-                <li>• A university email on an allowlisted BD university domain.</li>
-                <li>• A real photo, a short bio, and a demo video.</li>
-                <li>• At least one course you can teach, and a Meet link.</li>
-                <li>• A rate between ৳150 and ৳350 per hour.</li>
-                <li>• A human review before your profile goes live.</li>
-              </ul>
+            <div className="text-ink">
+              <EarningsCalculator
+                minRate={MIN_HOURLY_RATE}
+                maxRate={MAX_HOURLY_RATE}
+              />
             </div>
           </div>
         </section>
       ) : null}
 
-      <section className="container-page pb-14" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="text-2xl font-extrabold tracking-tight">
+      {/* 6. Questions. */}
+      <section className="container-page py-12" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="text-[1.75rem] font-bold">
           Questions people actually ask
         </h2>
-        <div className="mt-4 space-y-2">
+        <div className="mt-5 divide-y divide-rule border-y border-rule">
           {faqs.map((faq) => (
-            <details key={faq.question} className="card group p-4 sm:p-5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold sm:text-base">
+            <details key={faq.question} className="group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold">
                 <span>{faq.question}</span>
                 <span
                   aria-hidden="true"
-                  className="text-lg text-muted transition group-open:rotate-45"
+                  className="text-title text-muted transition-transform group-open:rotate-45"
                 >
                   +
                 </span>
               </summary>
-              <p className="mt-3 text-sm leading-7 text-muted">{faq.answer}</p>
+              <p className="pb-4 text-muted">{faq.answer}</p>
             </details>
           ))}
         </div>
       </section>
 
-      <section className="container-page pb-14">
-        <div className="rounded-xl2 border border-line bg-cream p-6 text-center sm:p-8">
-          <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-            Still deciding?
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted">
-            Browse real profiles first. You only need an account when you are
-            ready to book — and the full policies are one tap away.
-          </p>
-          <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
-            <Link href="/search" className="btn-primary">
-              Browse tutors
-            </Link>
-            <Link href="/policies" className="btn-secondary">
-              Read the policies
-            </Link>
-          </div>
+      {/* 7. Last call: the search again, not a slogan. */}
+      <section className="ruled border-t border-rule">
+        <div className="container-page py-12">
+          <h2 className="text-[1.75rem] font-bold">Which course is it?</h2>
+          <CourseSearch courses={courses} className="mt-4 max-w-xl" />
         </div>
       </section>
     </div>
+  );
+}
+
+function Step({
+  icon,
+  n,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  n: number;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li>
+      <div className="flex items-center gap-3 text-ballpoint">
+        {icon}
+        <span className="font-display text-small font-bold">Step {n}</span>
+      </div>
+      <h3 className="mt-2 text-title font-bold">{title}</h3>
+      <p className="mt-1 text-muted">{children}</p>
+    </li>
   );
 }

@@ -74,7 +74,15 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 1 (component kit)
+### 2026-12-10 — D050 UI redesign, Phase 2a (home page)
+
+- `/` rebuilt with the kit in the plan's order: hero with course search and real course chips (`getPopularCourses` in `landing-service.ts`), real-only stats, featured tutors as `TutorSummaryCard`, three-step how-it-works, money-safe block with the refund ladder drawn from `STUDENT_CANCELLATION_LADDER`, tutor recruitment with an earnings calculator (real 15% commission math), FAQ, and the search again at the bottom.
+- Pure helpers in `src/lib/home.ts` (`rankPopularCourses`, `estimateTutorEarnings`, `toTutorSummary`), tested in `tests/unit/home.test.ts`.
+- Tutor stamps say "Uni email checked" because that is what approval verifies. Course-grade stamps need the grade field (plan decision 3) and a schema change; not built yet.
+- Cohort block ("Exam is coming") waits for the cohorts PR (#5).
+- `Button` gained a `marker` (highlighter) variant for dark sections.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 1 (component kit)
 
 - New kit in `src/components/kit/` (exported from `index.ts`): Button/ButtonLink, Field, Chip/ChipLink, Badge, Stamp, Highlight, Price, SeatMeter, TutorSummaryCard, CourseSearch, SlotPicker, PayPanel, CopyButton, Sheet (Vaul), Toaster (Sonner), EmptyState, Skeletons. Icons from `@phosphor-icons/react` (`/dist/ssr` in server components).
 - `src/lib/format.ts` with `formatTaka` (integer-only, Bangla digits), `shouldShowRating` (3+ reviews), `seatsLeftLabel`; covered by `tests/unit/format.test.ts`.

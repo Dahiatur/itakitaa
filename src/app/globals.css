@@ -130,6 +130,7 @@
   h3 {
     @apply font-display tracking-tight;
     font-variation-settings: "wdth" 92;
+    line-height: 1.12;
   }
 
   /* Bangla conjuncts sit taller: give them room. */

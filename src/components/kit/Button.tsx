@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "marker";
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
@@ -10,6 +10,8 @@ const variants: Record<Variant, string> = {
   secondary:
     "border-[1.5px] border-ballpoint bg-paper text-ballpoint hover:bg-ballpoint-soft",
   ghost: "text-ballpoint hover:bg-ballpoint-soft",
+  /** Highlighter button for dark sections only (one per screen). */
+  marker: "bg-highlighter text-ink hover:bg-highlighter/85",
   danger:
     "border-[1.5px] border-margin bg-paper text-margin-text hover:bg-margin-soft",
 };
