@@ -6,7 +6,13 @@ import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
-import { Avatar, Badge, ButtonLink, Price } from "@/components/kit";
+import {
+  Avatar,
+  Badge,
+  ButtonLink,
+  Price,
+  Illustration,
+} from "@/components/kit";
 import {
   BOOKING_STATUS_LABEL,
   BOOKING_STATUS_TONE,
@@ -128,11 +134,20 @@ function BookingRow({ booking }: { booking: ListRow }) {
   );
 }
 
-function EmptyRow({ children }: { children: ReactNode }) {
+function EmptyRow({
+  children,
+  illustration = false,
+}: {
+  children: ReactNode;
+  illustration?: boolean;
+}) {
   return (
-    <p className="px-4 py-8 text-center text-small text-muted sm:px-5">
-      {children}
-    </p>
+    <div className="px-4 py-8 text-center text-small text-muted sm:px-5">
+      {illustration ? (
+        <Illustration name="empty-notebook" className="mx-auto mb-3 w-28" />
+      ) : null}
+      <p>{children}</p>
+    </div>
   );
 }
 
@@ -254,7 +269,7 @@ export default async function DashboardPage() {
                 }
               >
                 {upcoming.length === 0 ? (
-                  <EmptyRow>
+                  <EmptyRow illustration>
                     You have no upcoming sessions.{" "}
                     <Link
                       href="/search"

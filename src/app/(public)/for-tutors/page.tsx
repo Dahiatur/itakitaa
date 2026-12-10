@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 import { EarningsCalculator } from "@/components/home/EarningsCalculator";
-import { ButtonLink, Highlight } from "@/components/kit";
+import { ButtonLink, Highlight, Illustration } from "@/components/kit";
 import { AUTO_RELEASE_HOURS } from "@/config/completion";
 import { COMMISSION_PERCENT } from "@/config/payments";
 import { policyHref } from "@/config/policies";
@@ -94,6 +94,7 @@ export default function ForTutorsPage() {
             </ul>
           </div>
           <div>
+            <Illustration name="verified-badge" className="mb-3 w-24" />
             <h2 className="text-[1.75rem] font-bold">What we check</h2>
             <p className="mt-2 text-muted">
               Our team reviews every profile before it goes live. You&apos;ll need:

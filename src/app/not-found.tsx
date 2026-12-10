@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/kit";
 import Link from "next/link";
 import { policyHref } from "@/config/policies";
 
@@ -5,6 +6,7 @@ export default function NotFound() {
   return (
     <div className="container-page py-12 sm:py-16">
       <div className="card mx-auto max-w-lg p-6 sm:p-8">
+        <Illustration name="doodles" className="mb-4 w-28" />
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Page not found
         </p>

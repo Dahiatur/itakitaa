@@ -335,3 +335,17 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Impact:** One additive migration (`20261210020000_google_sign_in`). Google-only users can set a password later with "Forgot password". The Google Cloud OAuth client must list `<NEXTAUTH_URL>/api/auth/callback/google` for every host that runs sign-in; preview branches need their own `NEXTAUTH_URL` in Vercel.
 
+
+## D054 — Hand-drawn illustrations, traced to SVG
+
+**Decision (2026-12-11, Farhan):** Use Farhan's hand-drawn illustration set in a few places, at most one per section: the home hero (two students studying), the group classes header, the verified-tutor badge (For tutors, For parents), the payment padlock (home refund section), an empty notebook for empty states (dashboard, search), coffee and calendar (home closing section, no-classes state) and the doodles on the 404 page. The bolder alternate set was chosen over the lighter "faceless" set because it stays readable at small sizes.
+
+**How:** Each PNG was split into its blue and highlighter pixels and traced with vtracer into a two-colour SVG that uses the exact brand hex values (#2337C6, #DDF54A). Files live in `public/illustrations/` (15 to 70 KB each, smaller gzipped) and render through the kit `Illustration` component (decorative by default, lazy-loaded). `EmptyState` takes an optional `illustration`.
+
+## D055 — Wordmark logo
+
+**Decision (2026-12-11, Farhan):** Use Farhan's "itakitaa" wordmark (rounded lowercase, the last two a's joined like an infinity loop) as the logo. It was traced to a single vector path (`public/logo.svg`, `Wordmark` in `src/components/ui/Logo.tsx`) that fills with `currentColor`: ballpoint blue in the header, white in the ink footer. An oversized ballpoint wordmark, cropped at the bottom edge, closes the footer (decorative, aria-hidden). The favicon stays the blue square with the white "i" for now.
+
+## D056 — Blueprint bands instead of gradients
+
+**Decision (2026-12-11, Farhan):** The glowing gradient orbs on dark sections read as generic AI design. Dark bands (home group classes, tutor sign-up) are now a flat blueprint: deep blueprint blue (`--color-blueprint` #12307F) with a drafting grid (`.blueprint-grid`: fine lines every 24px, bolder ones every 96px). A matte black grid was tried first and Farhan preferred the blueprint. The footer and the dark course card are matte black (`--color-matte` #0C0C0D). The glass cards and the shimmer sweep stay; the coloured glows and blurred light spots are gone.

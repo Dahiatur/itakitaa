@@ -8,6 +8,8 @@
   /* ---- Core palette ---------------------------------------------------- */
   --color-paper: #ffffff; /* ground */
   --color-ink: #141a33; /* text, blue-black like a gel pen */
+  --color-matte: #0c0c0d; /* matte black bands and footer (D056) */
+  --color-blueprint: #12307f; /* blueprint bands (D056) */
   --color-muted: #545a74; /* secondary text, 6.8:1 on paper */
   --color-rule: #dde3f6; /* borders, dividers, ruled lines */
   --color-panel: #f5f7fe; /* quiet surfaces, page sections */

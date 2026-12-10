@@ -26,6 +26,7 @@ import {
   EmptyState,
   Highlight,
   Marquee,
+  Illustration,
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
@@ -184,7 +185,7 @@ export default async function HomePage() {
               </ButtonLink>
             ) : null}
           </div>
-          <HeroCollage tutor={featured[0] ?? null} cohort={cohorts[0] ?? null} />
+          <HeroCollage />
         </div>
 
         {/* Ticker of real courses people can tap straight into. */}
@@ -211,23 +212,11 @@ export default async function HomePage() {
       {/* 2. Exam season: open group classes, when there are any. */}
       {cohorts.length > 0 ? (
         <section
-          className="relative overflow-hidden bg-ink text-white"
+          className="blueprint-grid relative overflow-hidden text-white"
           aria-labelledby="classes-heading"
         >
-          <div
-            aria-hidden
-            className="parallax pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-ballpoint/50 blur-3xl [--drift:-80px]"
-          />
-          <div
-            aria-hidden
-            className="glow-orb -bottom-24 -left-20 size-64 bg-highlighter/25"
-          />
-          <div
-            aria-hidden
-            className="glow-orb left-1/2 top-1/3 size-48 bg-ballpoint/40 [animation-delay:-3s]"
-          />
           <div className="container-page relative py-12 sm:py-16">
-            <div className="reveal flex flex-wrap items-end justify-between gap-4">
+            <div className="reveal shimmer relative flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-card border border-white/15 bg-[rgb(8_24_80/0.45)] p-5 backdrop-blur-md [--glow:rgb(0_10_40/0.55)] [--shimmer-duration:8s] sm:p-7">
               <div className="max-w-xl">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-highlighter px-3 py-1 text-small font-bold text-ink">
                   <Lightning aria-hidden weight="fill" className="size-4" />
@@ -255,7 +244,7 @@ export default async function HomePage() {
             <Carousel
               label="Open group classes"
               tone="dark"
-              className="reveal mt-6"
+              className="reveal mt-6 sm:[&>ul]:mx-0 sm:[&>ul]:scroll-px-0 sm:[&>ul]:px-0"
               itemClassName="w-[86%] sm:w-[48%] lg:w-[31%]"
             >
               {cohorts.map((cohort) => (
@@ -276,10 +265,6 @@ export default async function HomePage() {
           className="container-page relative pt-14"
           aria-labelledby="courses-heading"
         >
-          <div
-            aria-hidden
-            className="glow-orb -z-10 right-0 top-24 size-56 bg-ballpoint/20"
-          />
           <div className="reveal">
             <h2 id="courses-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
               Browse by course
@@ -407,6 +392,7 @@ export default async function HomePage() {
       >
         <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
           <div>
+            <Illustration name="payment-lock" className="mb-4 w-32 sm:w-40" />
             <h2 id="refund-heading" className="text-[1.75rem] font-bold">
               Your payment is protected until the session takes place
             </h2>
@@ -483,7 +469,7 @@ export default async function HomePage() {
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {!user || user.role === "TUTOR" ? (
         <section
-          className="bg-ink text-white"
+          className="blueprint-grid text-white"
           aria-labelledby="tutor-cta-heading"
         >
           <div className="reveal container-page grid gap-8 py-14 md:grid-cols-2 md:items-center">
@@ -538,13 +524,16 @@ export default async function HomePage() {
 
       {/* 7. Last call: the search again, not a slogan. */}
       <section className="ruled border-t border-rule">
-        <div className="reveal container-page py-14">
-          <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
-          <CourseSearch
-            courses={courses}
-            inputId="course-search-bottom"
-            className="mt-4 max-w-xl"
-          />
+        <div className="reveal container-page grid items-center gap-6 py-14 md:grid-cols-[minmax(0,1fr)_16rem]">
+          <div>
+            <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
+            <CourseSearch
+              courses={courses}
+              inputId="course-search-bottom"
+              className="mt-4 max-w-xl"
+            />
+          </div>
+          <Illustration name="exam-crunch" className="mx-auto hidden w-56 md:block" />
         </div>
       </section>
     </div>
