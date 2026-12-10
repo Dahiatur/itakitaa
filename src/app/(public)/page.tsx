@@ -212,21 +212,9 @@ export default async function HomePage() {
       {/* 2. Exam season: open group classes, when there are any. */}
       {cohorts.length > 0 ? (
         <section
-          className="relative overflow-hidden bg-ink text-white"
+          className="matte-grid relative overflow-hidden text-white"
           aria-labelledby="classes-heading"
         >
-          <div
-            aria-hidden
-            className="parallax pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-ballpoint/50 blur-3xl [--drift:-80px]"
-          />
-          <div
-            aria-hidden
-            className="glow-orb -bottom-24 -left-20 size-64 bg-highlighter/25"
-          />
-          <div
-            aria-hidden
-            className="glow-orb left-1/2 top-1/3 size-48 bg-ballpoint/40 [animation-delay:-3s]"
-          />
           <div className="container-page relative py-12 sm:py-16">
             <div className="reveal flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-xl">
@@ -277,10 +265,6 @@ export default async function HomePage() {
           className="container-page relative pt-14"
           aria-labelledby="courses-heading"
         >
-          <div
-            aria-hidden
-            className="glow-orb -z-10 right-0 top-24 size-56 bg-ballpoint/20"
-          />
           <div className="reveal">
             <h2 id="courses-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
               Browse by course
@@ -485,7 +469,7 @@ export default async function HomePage() {
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {!user || user.role === "TUTOR" ? (
         <section
-          className="bg-ink text-white"
+          className="matte-grid text-white"
           aria-labelledby="tutor-cta-heading"
         >
           <div className="reveal container-page grid gap-8 py-14 md:grid-cols-2 md:items-center">

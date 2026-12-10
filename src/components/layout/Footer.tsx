@@ -55,7 +55,7 @@ export function Footer() {
   support.push({ href: "/login", label: "Log in" });
 
   return (
-    <footer className="relative mt-16 overflow-hidden bg-ink text-small text-white">
+    <footer className="relative mt-16 overflow-hidden bg-matte text-small text-white">
       {/* Notebook margin line, the one flourish down here. */}
       <div aria-hidden className="absolute inset-y-0 left-2 w-px bg-margin/50 sm:left-3 xl:left-10" />
       <div className="container-page relative py-12">

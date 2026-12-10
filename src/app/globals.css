@@ -303,6 +303,16 @@
       transparent
     );
   }
+  /* Matte black band with a medium grey square grid (D056). Flat on purpose:
+     no gradients or glows behind it. */
+  .matte-grid {
+    background-color: var(--color-matte);
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+    background-size: 44px 44px;
+    background-position: -1px -1px;
+  }
   .glow-orb {
     position: absolute;
     border-radius: 9999px;

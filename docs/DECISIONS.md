@@ -345,3 +345,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 ## D055 — Wordmark logo
 
 **Decision (2026-12-11, Farhan):** Use Farhan's "itakitaa" wordmark (rounded lowercase, the last two a's joined like an infinity loop) as the logo. It was traced to a single vector path (`public/logo.svg`, `Wordmark` in `src/components/ui/Logo.tsx`) that fills with `currentColor`: ballpoint blue in the header, white in the ink footer. An oversized ballpoint wordmark, cropped at the bottom edge, closes the footer (decorative, aria-hidden). The favicon stays the blue square with the white "i" for now.
+
+## D056 — Matte black bands instead of gradients
+
+**Decision (2026-12-11, Farhan):** The glowing gradient orbs on dark sections read as generic AI design. Dark bands (home group classes, tutor sign-up) are now flat matte black (`--color-matte` #0C0C0D) with a medium grey square grid (`.matte-grid`, 44px). The footer and the dark course card use the same matte black. The glass cards and the shimmer sweep stay; the coloured glows and blurred light spots are gone.
