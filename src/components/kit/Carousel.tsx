@@ -64,7 +64,7 @@ export function Carousel({
     <div className={cx("relative", className)} role="region" aria-roledescription="carousel" aria-label={label}>
       <ul
         ref={track}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 -my-4 py-4 pb-8 -mb-6 sm:-mx-6 sm:scroll-px-6 sm:px-6"
       >
         {Children.map(children, (child, i) => (
           <li key={i} className={cx("shrink-0 snap-start", itemClassName)}>

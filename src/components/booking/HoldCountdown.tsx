@@ -43,12 +43,12 @@ export function HoldCountdown({
       }`}
     >
       <p className="text-small font-semibold">
-        {ended ? "Time's up" : "We're holding this slot for"}
+        {ended ? "Your hold has expired" : "Your slot is held for"}
       </p>
       {ended ? (
         <p className="mt-1 text-small">
-          The slot was released and you weren&apos;t charged. Pick another time
-          whenever you&apos;re ready.
+          The slot has been released and you have not been charged. Please
+          choose another time.
         </p>
       ) : (
         <>
@@ -66,7 +66,8 @@ export function HoldCountdown({
             {minutesLeft} minute{minutesLeft === 1 ? "" : "s"} left on this hold
           </p>
           <p className="mt-1 text-small text-muted">
-            Pay before it hits zero, or the slot goes back up for grabs.
+            Complete your payment before the timer ends, or the slot will be
+            released.
           </p>
         </>
       )}

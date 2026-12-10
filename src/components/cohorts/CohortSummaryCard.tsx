@@ -32,9 +32,9 @@ export function CohortSummaryCard({
   return (
     <Link
       href={`/classes/${cohort.code}`}
-      className={`press flex h-full flex-col rounded-card border p-4 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${
+      className={`press relative flex h-full flex-col overflow-hidden rounded-card border p-4 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${
         dark
-          ? "border-white/15 bg-white/[0.05] text-white hover:border-highlighter/50 hover:bg-white/[0.09]"
+          ? "shimmer border-white/15 bg-white/[0.05] text-white [--glow:rgb(221_245_74/0.18)] [--shimmer-duration:8s] hover:border-highlighter/50 hover:bg-white/[0.09]"
           : "border-rule bg-paper hover:border-ballpoint/40"
       }`}
     >

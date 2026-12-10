@@ -71,7 +71,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
   return (
     <AuthCard
       title="Create your account"
-      subtitle="Takes about a minute. Confirm your email and you can start booking."
+      subtitle="It takes about a minute. Verify your email and you can start booking."
       footer={
         <p>
           Already have an account?{" "}
@@ -151,8 +151,8 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           />
           {role === "TUTOR" ? (
             <p className="mt-1 text-xs leading-5 text-muted">
-              Use your uni email. That&apos;s how students know you really
-              study there.
+              Please use your university email. It confirms to students that
+              you study there.
             </p>
           ) : null}
           {fieldErrors.email ? (
@@ -177,7 +177,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             required
           />
           <p className="mt-1 text-xs leading-5 text-muted">
-            Only used when we need to reach you about a session or a refund.
+            Used only to contact you about a session or a refund.
           </p>
           {fieldErrors.phone ? (
             <p className="mt-1 text-sm text-danger">{fieldErrors.phone}</p>
@@ -228,8 +228,8 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
                 <option value="OTHER">Other</option>
               </select>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Only used for the &ldquo;female tutors only&rdquo; filter. We
-                never show it on your profile.
+                Used only for the &ldquo;female tutors only&rdquo; filter. It is
+                never shown on your profile.
               </p>
               {fieldErrors.gender ? (
                 <p className="mt-1 text-sm text-danger">{fieldErrors.gender}</p>

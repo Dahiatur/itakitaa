@@ -1,7 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
+ 
 import { ArrowLeft, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import {
+  Avatar,
   Badge,
   Button,
   ButtonLink,
@@ -32,7 +33,7 @@ export function PublicTutorProfileView({
   cohorts = [],
 }: {
   tutor: PublicTutorProfile;
-  booking: { href: string | null; nextSlotLabel: string | null };
+  booking: { href: string | null; nextSlotLabel: string | null; sample?: boolean };
   cohorts?: PublicCohort[];
 }) {
   const studyLine = [
@@ -43,11 +44,13 @@ export function PublicTutorProfileView({
     .join(" · ");
   const firstName = tutor.name.split(/\s+/)[0] || tutor.name;
   const showRating = shouldShowRating(tutor.ratingCount);
-  const bookingNote = booking.href
+  const bookingNote = booking.sample
+    ? "This is a sample profile, so booking is turned off in the preview."
+    : booking.href
     ? booking.nextSlotLabel
       ? `Next free: ${booking.nextSlotLabel} · ${SESSION_MINUTES} min`
-      : `You'll pick a ${SESSION_MINUTES}-minute time next.`
-    : `${firstName} hasn't added any free times yet. Check back soon.`;
+      : `Choose a ${SESSION_MINUTES}-minute time on the next step.`
+    : `${firstName} has no open times at the moment. Please check back soon.`;
 
   return (
     <div className="container-page pb-32 pt-4 sm:pt-6 md:pb-12">
@@ -67,20 +70,12 @@ export function PublicTutorProfileView({
       <div className="mt-3 grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
         <article className="min-w-0">
           <header className="flex items-start gap-4">
-            {tutor.photoUrl ? (
-              <img
-                src={tutor.photoUrl}
-                alt={`${tutor.name}'s profile photo`}
-                width={88}
-                height={88}
-                className="size-20 shrink-0 rounded-[1rem] object-cover sm:size-22"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="size-20 shrink-0 rounded-[1rem] bg-linear-135 from-ballpoint-soft to-ballpoint/45 sm:size-22"
-              />
-            )}
+            <Avatar
+              name={tutor.name}
+              photoUrl={tutor.photoUrl}
+              alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
+              className="size-20 rounded-[1rem] text-[1.75rem] sm:size-22"
+            />
             <div className="min-w-0">
               <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
                 {tutor.name}
@@ -167,7 +162,7 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                Couldn&apos;t load their courses. Try refreshing.
+                We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
               </p>
             )}
           </section>
@@ -182,7 +177,7 @@ export function PublicTutorProfileView({
               </div>
             ) : (
               <p className="mt-2 text-muted">
-                The video didn&apos;t load. Try refreshing.
+                The video couldn&apos;t be loaded. Please refresh the page.
               </p>
             )}
           </section>
@@ -193,7 +188,7 @@ export function PublicTutorProfileView({
                 Upcoming group classes
               </h2>
               <p className="mt-1 text-muted">
-                Join a small group with {firstName} and pay less than 1-on-1.
+                Join a small group class with {firstName} for less than a one-on-one session.
               </p>
               <div className="mt-3 grid gap-3">
                 {cohorts.map((cohort) => (
@@ -248,8 +243,8 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                No reviews yet. Only students who&apos;ve had a session can leave
-                one, and the star rating shows up once {firstName} has{" "}
+                No reviews yet. Only students who have completed a session can
+                leave a review, and the rating appears once {firstName} has{" "}
                 {MIN_REVIEWS_FOR_RATING}.
               </p>
             )}
@@ -265,10 +260,15 @@ export function PublicTutorProfileView({
               className="text-[1.75rem]"
             />
             <p className="mt-2 text-small text-muted">{bookingNote}</p>
-            <BookAction href={booking.href} className="mt-4" block />
+            <BookAction
+              href={booking.href}
+              sample={booking.sample}
+              className="mt-4"
+              block
+            />
             <p className="mt-3 text-small text-muted">
-              We hold your money until the session happens. If your tutor
-              doesn&apos;t show up, you get it all back.
+              Your payment is held until the session takes place. If your tutor
+              doesn&apos;t attend, you receive a full refund.
             </p>
           </div>
         </aside>
@@ -289,7 +289,7 @@ export function PublicTutorProfileView({
                 : bookingNote}
             </p>
           </div>
-          <BookAction href={booking.href} />
+          <BookAction href={booking.href} sample={booking.sample} />
         </div>
       </div>
     </div>
@@ -298,13 +298,22 @@ export function PublicTutorProfileView({
 
 function BookAction({
   href,
+  sample,
   block,
   className,
 }: {
   href: string | null;
+  sample?: boolean;
   block?: boolean;
   className?: string;
 }) {
+  if (sample) {
+    return (
+      <Button disabled block={block} className={className}>
+        Sample profile
+      </Button>
+    );
+  }
   return href ? (
     <ButtonLink href={href} block={block} className={className}>
       Book a session

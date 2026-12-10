@@ -309,3 +309,16 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Impact:** All motion is off under `prefers-reduced-motion`. Sections that need data hide themselves when it is missing (no classes → no banner; fewer than 3 reviews → no review row). New kit parts: `Carousel`, `Marquee`, `Button size="sm"`; new utilities `reveal`, `parallax`, `lift`, `floaty`, `tilt`, `no-scrollbar`. UI merges wait for Farhan to see a preview first.
 
+
+## D052 — Professional copy, English by default, sample content on the preview only
+
+**Decision (2026-12-10, Farhan):**
+- All site copy is professional, clear and warm, not casual or slangy. This replaces the "senior texting a junior" voice from earlier the same day.
+- English is the default on every page, including For parents (previously Bangla first). Bangla returns later as a language setting. The earlier Bangla parents copy is in git history (PR 12) for that work.
+- The preview can show labelled sample tutors, classes, reviews and stats from code (`src/server/demo/sample-content.ts`) when `SAMPLE_CONTENT=on`. It is never shown when `VERCEL_ENV=production`, and nothing is written to the database. Booking and joining are disabled for sample IDs, and a banner on every page says the content is sample data.
+- The header shows an account avatar (initials) that opens a menu with the dashboard, profile links and log out. Signed-out phones get a profile icon that links to log in.
+- Course banners and dark class cards get a subtle shimmer and glow (`.shimmer`, `.glow-orb`), off under reduced motion.
+
+**Why:** The preview and production share one Supabase database, so sample rows can't be seeded safely; serving them from code keeps production untouched while Farhan sees a populated site.
+
+**Impact:** `SAMPLE_CONTENT=on` is set in Vercel for the preview of branch `claude/project-thread-22g6nd` only. Remove it (or leave it off) for any real-data preview. Sample content does not satisfy the "no fake user-visible data" rule on production: it is a design aid only.

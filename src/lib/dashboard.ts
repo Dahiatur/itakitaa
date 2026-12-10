@@ -18,11 +18,11 @@ export const BOOKING_STATUS_LABEL: Record<DashboardBookingStatus, string> = {
   PENDING_PAYMENT: "Waiting for payment",
   PAYMENT_SUBMITTED: "Payment in review",
   CONFIRMED: "Confirmed",
-  COMPLETION_PENDING: "Done? Confirm it",
+  COMPLETION_PENDING: "Awaiting confirmation",
   COMPLETED: "Completed",
-  DISPUTED: "We're looking into it",
+  DISPUTED: "Under review",
   CANCELLED: "Cancelled",
-  EXPIRED: "Hold ended",
+  EXPIRED: "Expired",
 };
 
 export const BOOKING_STATUS_TONE: Record<DashboardBookingStatus, StatusTone> = {

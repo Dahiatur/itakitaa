@@ -2,6 +2,7 @@
   The itakitaa component kit (D050 Phase 1). Server-safe components first;
   the client ones ("use client") are marked below. See DESIGN.md for rules.
 */
+export { Avatar, initialsOf } from "./Avatar";
 export { Badge } from "./Badge";
 export { Button, ButtonLink, buttonClasses } from "./Button";
 export { Chip, ChipLink, chipClasses } from "./Chip";

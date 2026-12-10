@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (!rate.allowed) {
       return jsonError(
         "RATE_LIMITED",
-        "That chat connection is reconnecting too quickly. Give it a moment and refresh.",
+        "The chat is reconnecting too often. Please wait a moment and refresh the page.",
         429,
       );
     }

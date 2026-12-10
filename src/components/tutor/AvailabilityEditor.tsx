@@ -36,7 +36,7 @@ function localProblem(
     return "The end time needs to be after the start time.";
   }
   if (endMinute - startMinute < MIN_AVAILABILITY_WINDOW_MINUTES) {
-    return `Keep each window at least ${MIN_AVAILABILITY_WINDOW_MINUTES} minutes long.`;
+    return `Each window must be at least ${MIN_AVAILABILITY_WINDOW_MINUTES} minutes long.`;
   }
 
   const overlap = findOverlappingWindow(

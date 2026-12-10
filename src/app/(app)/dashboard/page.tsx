@@ -101,13 +101,13 @@ export default async function DashboardPage() {
     return (
       <div className="mx-auto max-w-xl">
         <div className="rounded-[1.25rem] border border-rule p-6 shadow-lift sm:p-8">
-          <Badge tone="highlight">Almost there</Badge>
+          <Badge tone="highlight">One more step</Badge>
           <h1 className="mt-3 text-[2rem] font-bold">
-            Check your email, {user.name.split(" ")[0]}
+            Verify your email, {user.name.split(" ")[0]}
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            We sent a link to <strong>{user.email}</strong>. Tap it and
-            you&apos;re in. Can&apos;t find it? Check your spam folder.
+            We&apos;ve sent a verification link to <strong>{user.email}</strong>.
+            If you can&apos;t find it, please check your spam folder.
           </p>
 
           <div className="mt-5">
@@ -146,25 +146,31 @@ export default async function DashboardPage() {
           {dhakaDateLabel(now)}
         </p>
         <h1 className="mt-1 text-[2.25rem] font-bold motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both]">
-          Hi {firstName}
-          {user.role === "STUDENT" && upcoming.length > 0 ? (
-            <>
-              , you have{" "}
-              <span className="hl">
-                {upcoming.length === 1 ? "1 session" : `${upcoming.length} sessions`}
-              </span>{" "}
-              coming up.
-            </>
-          ) : (
-            "."
-          )}
+          Welcome back, {firstName}
         </h1>
+        {user.role === "STUDENT" ? (
+          <p className="mt-1 text-muted">
+            {upcoming.length === 0 ? (
+              "You have no upcoming sessions."
+            ) : (
+              <>
+                You have{" "}
+                <span className="hl font-semibold text-ink">
+                  {upcoming.length === 1
+                    ? "1 upcoming session"
+                    : `${upcoming.length} upcoming sessions`}
+                </span>
+                .
+              </>
+            )}
+          </p>
+        ) : null}
         {user.role === "STUDENT" ? (
           <div className="mt-5 grid gap-2 sm:grid-cols-3">
             {[
-              { href: "/search", label: "Find a tutor", note: "1-on-1 help with your course", icon: MagnifyingGlass },
-              { href: "/classes", label: "Group classes", note: "Cheaper, right before exams", icon: UsersThree },
-              { href: "/for-tutors", label: "Teach a course", note: "Get paid for what you aced", icon: ChalkboardTeacher },
+              { href: "/search", label: "Find a tutor", note: "One-on-one help with a course", icon: MagnifyingGlass },
+              { href: "/classes", label: "Group classes", note: "Small groups, lower prices", icon: UsersThree },
+              { href: "/for-tutors", label: "Become a tutor", note: "Earn by teaching what you know", icon: ChalkboardTeacher },
             ].map((tile) => (
               <Link
                 key={tile.href}
@@ -207,7 +213,7 @@ export default async function DashboardPage() {
                   title="Nothing booked yet"
                   action={<ButtonLink href="/search">Find a tutor</ButtonLink>}
                 >
-                  Once you book a session or grab a class seat, it&apos;ll show up here.
+                  Your sessions and group class seats will appear here once you book.
                 </EmptyState>
               ) : (
                 <ul className="mt-3 space-y-2">
@@ -256,7 +262,7 @@ export default async function DashboardPage() {
             </div>
             {tutorBookings.length === 0 ? (
               <EmptyState className="mt-3" title="No bookings yet">
-                When a student books you, it&apos;ll show up here.
+                New bookings will appear here as students book your time.
               </EmptyState>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -281,8 +287,8 @@ export default async function DashboardPage() {
       {user.role === "ADMIN" ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <p className="text-muted">
-            Everything you need is in the admin console: tutor checks, payments,
-            refunds, payouts, reports and more.
+            Tutor verification, payments, refunds, payouts and reports are all
+            managed in the admin console.
           </p>
           <AccountCard user={user} />
         </div>

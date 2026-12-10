@@ -1,7 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
+ 
 import { CalendarCheck, Star, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { Price, SeatMeter, Stamp } from "@/components/kit";
+import { Avatar, Price, SeatMeter, Stamp } from "@/components/kit";
 import { cohortWhenLabel } from "@/components/cohorts/CohortSummaryCard";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicCohort } from "@/server/services/cohort-service";
@@ -37,7 +37,7 @@ export function HeroCollage({
             <li>
               2. Pay with <span className="hl">bKash</span>
             </li>
-            <li>3. Get it, finally</li>
+            <li>3. Learn on Google Meet</li>
           </ol>
         </div>
       </div>
@@ -129,20 +129,11 @@ export function HeroCollage({
             className="tilt block rounded-[1.25rem] border border-rule bg-paper p-3 shadow-lift transition-transform duration-300 [--tilt:-2deg] hover:[--tilt:0deg]"
           >
             <div className="flex items-center gap-3">
-              {tutor.photoUrl ? (
-                <img
-                  src={tutor.photoUrl}
-                  alt=""
-                  width={56}
-                  height={56}
-                  className="size-14 shrink-0 rounded-card object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="size-14 shrink-0 rounded-card bg-linear-135 from-ballpoint-soft to-ballpoint/45"
-                />
-              )}
+              <Avatar
+                name={tutor.name}
+                photoUrl={tutor.photoUrl}
+                className="size-14 rounded-card text-title"
+              />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{tutor.name}</p>
                 <p className="truncate text-[0.8125rem] text-muted">
@@ -172,7 +163,7 @@ export function HeroCollage({
           <div className="tilt rounded-[1.25rem] bg-highlighter p-4 text-ink shadow-lift [--tilt:3deg]">
             <CalendarCheck aria-hidden weight="bold" className="size-7" />
             <p className="mt-2 font-display text-[1.25rem] font-bold leading-tight">
-              Pick a time. We hold it for 15 minutes while you pay.
+              Choose a time and we&apos;ll hold it for 15 minutes while you pay.
             </p>
           </div>
         </div>

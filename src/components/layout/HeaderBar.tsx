@@ -8,6 +8,7 @@ import { Drawer } from "vaul";
 import { buttonClasses, cx } from "@/components/kit";
 import { Logo } from "@/components/ui/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { AccountMenu } from "@/components/layout/AccountMenu";
 
 export type NavLink = { href: string; label: string };
 
@@ -22,11 +23,13 @@ export function HeaderBar({
   accountLinks,
   signedIn,
   name,
+  role,
 }: {
   links: NavLink[];
   accountLinks: NavLink[];
   signedIn: boolean;
   name: string | null;
+  role: string | null;
 }) {
   const pathname = usePathname() || "/";
   const [scrolled, setScrolled] = useState(false);
@@ -54,7 +57,7 @@ export function HeaderBar({
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {all.map((link) => {
+          {links.map((link) => {
             const active = isActive(pathname, link.href);
             return (
               <Link
@@ -80,16 +83,7 @@ export function HeaderBar({
         </nav>
 
         <div className="flex items-center gap-2">
-          {signedIn ? (
-            <div className="hidden items-center gap-3 lg:flex">
-              {name ? (
-                <span className="max-w-[10rem] truncate text-small text-muted">
-                  Hi, {name.split(" ")[0]}
-                </span>
-              ) : null}
-              <SignOutButton />
-            </div>
-          ) : (
+          {signedIn ? null : (
             <>
               <Link
                 href="/login"
@@ -102,6 +96,8 @@ export function HeaderBar({
               </Link>
             </>
           )}
+
+          <AccountMenu signedIn={signedIn} name={name} role={role} links={accountLinks} />
 
           <Drawer.Root open={open} onOpenChange={setOpen} direction="right">
             <Drawer.Trigger asChild>

@@ -77,12 +77,12 @@ export function PaymentInstructions(props: {
     <div className="space-y-5">
       {!configured ? (
         <div className="error-box">
-          Payments aren&apos;t switched on yet, so please don&apos;t send
-          any money. Message support and we&apos;ll sort it out for you.
+          Payments are not enabled yet, so please don&apos;t send any money.
+          Contact support and we&apos;ll help you complete your booking.
         </div>
       ) : (
         <div className="rounded-card border border-rule p-4">
-          <h3 className="text-title font-bold">Send this by bKash</h3>
+          <h3 className="text-title font-bold">Send payment by bKash</h3>
           <dl className="mt-3 grid gap-3">
             <PayRow label="Amount">
               <Highlight className="font-display text-title font-bold">
@@ -119,13 +119,13 @@ export function PaymentInstructions(props: {
 
       {expired ? (
         <div className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-          Your 15 minutes ran out, so the slot was released. You weren&apos;t
-          charged. Pick another time whenever you&apos;re ready.
+          Your 15-minute hold has expired and the slot has been released. You
+          have not been charged. Please choose another time.
         </div>
       ) : null}
 
       <form onSubmit={submit} className="grid gap-4" noValidate>
-        <h3 className="text-title font-bold">Sent it? Tell us here</h3>
+        <h3 className="text-title font-bold">Confirm your payment</h3>
         <Field
           id="trxId"
           name="trxId"
@@ -138,7 +138,7 @@ export function PaymentInstructions(props: {
           onChange={(event) => setTrxId(event.target.value)}
           disabled={disabled}
           required
-          hint="You'll find it in the SMS bKash sends you."
+          hint="You'll find it in the confirmation SMS from bKash."
           error={fields.trxId}
         />
         <Field
@@ -181,7 +181,7 @@ export function PaymentInstructions(props: {
             name="studentNote"
             className="min-h-20 w-full resize-y rounded-card border-[1.5px] border-rule bg-paper px-3.5 py-3 text-body placeholder:text-muted/70 focus:border-ballpoint focus:outline-3 focus:outline-ballpoint/20 disabled:bg-panel"
             maxLength={500}
-            placeholder="e.g. I sent it from my dad's number"
+            placeholder="For example: sent from a family member's number"
             value={studentNote}
             onChange={(event) => setStudentNote(event.target.value)}
             disabled={disabled}
@@ -201,31 +201,30 @@ export function PaymentInstructions(props: {
 
         <Button type="submit" block size="lg" disabled={disabled}>
           {busy
-            ? "Sending…"
+            ? "Submitting…"
             : expired
-              ? "Your hold ran out"
+              ? "Your hold has expired"
               : configured
-                ? "I've paid"
-                : "Payments aren't on yet"}
+                ? "Submit payment"
+                : "Payments aren't enabled yet"}
         </Button>
         <p className="rounded-card bg-panel p-3 text-small text-muted">
-          We check every payment by hand, usually within a few hours. Once
-          you&apos;ve submitted, the slot stays yours for up to{" "}
-          {props.reviewHours} hours while we check. We only pay your tutor after
-          the session.
+          Our team verifies every payment, usually within a few hours. After
+          you submit, your slot stays reserved for up to {props.reviewHours}{" "}
+          hours during verification. Your tutor is paid only after the session.
         </p>
       </form>
 
       {props.supportWhatsapp ? (
         <p className="text-small text-muted">
-          bKash giving you trouble?{" "}
+          Having trouble with bKash?{" "}
           <a
             href={`https://wa.me/${props.supportWhatsapp.replace(/\D/g, "")}`}
             className="font-semibold text-ballpoint"
             target="_blank"
             rel="noreferrer"
           >
-            Message us on WhatsApp
+            Contact us on WhatsApp
           </a>
           .
         </p>

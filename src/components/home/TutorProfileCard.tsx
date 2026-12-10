@@ -1,17 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
 import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { Price, Stamp } from "@/components/kit";
+import { Avatar, Price, Stamp } from "@/components/kit";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
 /**
  * Tall tutor card for the home carousel: a big real photo, what was checked,
@@ -29,21 +20,11 @@ export function TutorProfileCard({ tutor }: { tutor: PublicTutorSearchResult }) 
       className="lift group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-rule bg-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-ballpoint-soft">
-        {tutor.photoUrl ? (
-          <img
-            src={tutor.photoUrl}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-          />
-        ) : (
-          <span
-            aria-hidden
-            className="flex size-full items-center justify-center bg-linear-135 from-ballpoint-soft to-ballpoint/40 font-display text-[3.5rem] font-extrabold text-ballpoint/70"
-          >
-            {initials(tutor.name)}
-          </span>
-        )}
+        <Avatar
+          name={tutor.name}
+          photoUrl={tutor.photoUrl}
+          className="size-full text-[3.5rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+        />
         <Stamp className="absolute left-3 top-3 bg-paper/95 [--tilt:-4deg]">
           Uni email checked
         </Stamp>

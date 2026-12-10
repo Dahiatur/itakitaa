@@ -24,7 +24,7 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   title: "Find a tutor",
   description:
-    "Find a senior who already passed your course. Search by course code, university or price, or show female tutors only. We check every profile ourselves.",
+    "Find a verified senior who has completed your course. Filter by course code, university, price or female tutors only.",
   alternates: { canonical: `${appUrl}/search` },
   openGraph: {
     type: "website",
@@ -61,7 +61,7 @@ export default async function SearchPage(props: {
             Tutors for <span className="text-ballpoint">{filters.q}</span>
           </>
         ) : (
-          "Who passed the course you're stuck on?"
+          "Find a tutor for your course"
         )}
       </h1>
 
@@ -177,8 +177,8 @@ export default async function SearchPage(props: {
                   className="mt-3"
                   title={
                     hasFilters
-                      ? "Nobody matches that yet"
-                      : "Tutors are still joining"
+                      ? "No tutors match your search"
+                      : "Tutors are being onboarded"
                   }
                   action={
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -195,8 +195,8 @@ export default async function SearchPage(props: {
                   }
                 >
                   {hasFilters
-                    ? "We're still growing, so try fewer filters. Drop the price range, pick all universities, or search just the course code, like EEE 101."
-                    : "No one's live yet. Check back soon, or apply yourself if you're good at explaining a tough course."}
+                    ? "Try removing a filter, widening the price range, or searching by course code only (for example, EEE 101)."
+                    : "Our first tutors are being verified. Please check back soon, or apply to teach a course you know well."}
                 </EmptyState>
               )}
             </section>

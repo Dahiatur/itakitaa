@@ -13,10 +13,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const statusCopy: Record<string, string> = {
-  DRAFT: "Draft — not submitted yet",
-  PENDING_REVIEW: "With our review team",
+  DRAFT: "Draft (not yet submitted)",
+  PENDING_REVIEW: "Under review",
   APPROVED: "Approved",
-  REJECTED: "Needs a small change",
+  REJECTED: "Changes requested",
   SUSPENDED: "Paused",
 };
 
@@ -64,7 +64,7 @@ export default async function TutorPreviewPage() {
           <p className="font-semibold">Our team asked for a small change</p>
           <p className="mt-1">{profile.rejectionReason}</p>
           <Link href="/tutor/profile" className="mt-2 inline-block font-semibold underline">
-            Fix it and resubmit
+            Update and resubmit
           </Link>
         </div>
       ) : null}

@@ -18,15 +18,19 @@ export async function Header() {
   let accountLinks: NavLink[] = [];
   if (user?.role === "STUDENT") {
     accountLinks = [{ href: "/dashboard", label: "My sessions" }];
+  } else if (user?.role === "ADMIN") {
+    accountLinks = [
+      { href: "/admin", label: "Admin console" },
+      { href: "/dashboard", label: "Dashboard" },
+    ];
   } else if (user?.role === "TUTOR") {
     accountLinks = [
-      { href: "/tutor/bookings", label: "Sessions" },
-      { href: "/tutor/profile", label: "Profile" },
-      { href: "/tutor/availability", label: "Availability" },
-      { href: "/tutor/classes", label: "Classes" },
+      { href: "/dashboard", label: "Dashboard" },
+      { href: "/tutor/bookings", label: "My sessions" },
+      { href: "/tutor/profile", label: "Tutor profile" },
+      { href: "/tutor/availability", label: "Weekly hours" },
+      { href: "/tutor/classes", label: "My group classes" },
     ];
-  } else if (user?.role === "ADMIN") {
-    accountLinks = [{ href: "/admin", label: "Admin" }];
   }
 
   const links =
@@ -42,6 +46,7 @@ export async function Header() {
       accountLinks={accountLinks}
       signedIn={Boolean(user)}
       name={user?.name ?? null}
+      role={user?.role ?? null}
     />
   );
 }

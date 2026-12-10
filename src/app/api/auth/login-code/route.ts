@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       maskedPhone: result.maskedPhone,
       firstTime: !user.phoneVerifiedAt,
       message: result.cooldown
-        ? `We just sent a code to ${result.maskedPhone}. Give it a minute before asking for another.`
+        ? `We just sent a code to ${result.maskedPhone}. Please wait a minute before requesting another.`
         : `We sent a 6-digit code to ${result.maskedPhone}.`,
     });
   } catch (error) {

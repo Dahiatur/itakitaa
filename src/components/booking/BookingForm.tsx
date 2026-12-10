@@ -188,15 +188,15 @@ export function BookingForm({
           2. Pick a time
         </h2>
         <p className="mt-1 text-small text-muted">
-          Every session starts on the hour.
+          Sessions start on the hour.
         </p>
         {days.length === 0 ? (
           <EmptyState
             className="mt-3"
             title={`${firstName} has no open times right now`}
           >
-            They&apos;re either fully booked or haven&apos;t added their hours
-            yet. Check back in a day or two.
+            They may be fully booked or haven&apos;t published their
+            availability yet. Please check back soon.
           </EmptyState>
         ) : (
           <div className="mt-3">
@@ -210,8 +210,8 @@ export function BookingForm({
             />
             {truncated ? (
               <p className="mt-3 text-small text-muted">
-                These are the soonest times. More show up as {firstName} adds
-                hours.
+                Showing the earliest available times. More will appear as{" "}
+                {firstName} adds availability.
               </p>
             ) : null}
           </div>
@@ -219,9 +219,9 @@ export function BookingForm({
       </section>
 
       <p className="mt-8 text-small text-muted">
-        We&apos;ll hold this time for {HOLD_MINUTES} minutes while you pay with
-        bKash. You don&apos;t pay anything until you send the money, and you can
-        let the hold go anytime.
+        Your selected time is held for {HOLD_MINUTES} minutes while you pay with
+        bKash. You won&apos;t be charged until you send the payment, and you can
+        cancel the hold at any time.
       </p>
 
       {/* Summary + action: sticky above the mobile nav, inline on desktop. */}
@@ -237,7 +237,7 @@ export function BookingForm({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate font-semibold" aria-live="polite">
-              {selectedLabel ?? "Pick a time"}
+              {selectedLabel ?? "No time selected"}
             </p>
             <p className="text-small text-muted">
               <Price
@@ -248,7 +248,7 @@ export function BookingForm({
             </p>
           </div>
           <Button type="submit" disabled={submitting || days.length === 0}>
-            {submitting ? "Holding it…" : "Hold this time"}
+            {submitting ? "Holding…" : "Hold this time"}
           </Button>
         </div>
       </div>

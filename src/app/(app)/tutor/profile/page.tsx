@@ -148,18 +148,18 @@ export default async function TutorProfilePage(props: {
       {profile?.status === "PENDING_REVIEW" ? (
         <div className="card mt-5 border-brand/30 bg-brand-soft/50 p-5">
           <h2 className="text-lg font-bold text-brand-dark">
-            With our team right now
+            Under review
           </h2>
           <p className="mt-1 text-sm leading-6 text-brand-dark/90">
-            We got your profile on {dateTime.format(profile.updatedAt)}. You
-            can&apos;t edit it while we&apos;re reviewing, but it won&apos;t
-            take long.
+            We received your profile on {dateTime.format(profile.updatedAt)}.
+            It can&apos;t be edited during review, which usually takes a short
+            while.
           </p>
           <Link
             href="/tutor/preview"
             className="btn-secondary mt-3 min-h-10 px-3 py-2 text-sm"
           >
-            See what students will see
+            Preview your profile
           </Link>
         </div>
       ) : null}
@@ -167,24 +167,24 @@ export default async function TutorProfilePage(props: {
       {profile?.status === "APPROVED" ? (
         <div className="card mt-5 border-brand/30 bg-brand-soft/50 p-5">
           <h2 className="text-lg font-bold text-brand-dark">
-            You&apos;re approved 🎉
+            Your profile is approved
           </h2>
           <p className="mt-1 text-sm leading-6 text-brand-dark/90">
             {profile.approvedAt
               ? `Approved on ${dateTime.format(profile.approvedAt)}. `
               : ""}
-            Keep your Meet link current. Search and booking open in the next
-            milestone.
+            Students can now find you in search and book your open hours.
+            Please keep your Google Meet link up to date.
           </p>
         </div>
       ) : null}
 
       {profile?.status === "SUSPENDED" ? (
         <div className="card mt-5 border-danger/20 bg-danger-soft p-5">
-          <h2 className="text-lg font-bold text-danger">Your profile is paused</h2>
+          <h2 className="text-lg font-bold text-danger">Your profile is suspended</h2>
           <p className="mt-1 text-sm leading-6 text-danger">
-            Please contact support so we can sort this out together. We
-            won&apos;t ask you to start over.
+            Please contact support and we&apos;ll help resolve this. You
+            won&apos;t need to start over.
           </p>
         </div>
       ) : null}

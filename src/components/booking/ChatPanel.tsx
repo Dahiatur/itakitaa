@@ -243,7 +243,7 @@ export function ChatPanel(props: {
 
     const text = content.trim();
     if (!text) {
-      setError("Write a message first.");
+      setError("Please type a message first.");
       return;
     }
 
@@ -305,7 +305,7 @@ export function ChatPanel(props: {
         <div>
           <h2 className="text-base font-bold">Chat with {otherName}</h2>
           <p className="mt-1 text-xs text-muted">
-            Keep it about the session. We save chats in case anything goes wrong.
+            Please keep messages about the session. Chats are stored in case support needs to review them.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -314,7 +314,7 @@ export function ChatPanel(props: {
               ? "Live"
               : liveState === "connecting"
                 ? "Connecting"
-                : "Updates every 8s"}
+                : "Refreshes every 8s"}
           </span>
           <button
             type="button"
@@ -336,7 +336,7 @@ export function ChatPanel(props: {
       >
         {messages.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line bg-paper px-4 py-8 text-center text-sm leading-6 text-muted">
-            No messages yet. Say salam and tell them what you want to cover.
+            No messages yet. Introduce yourself and share what you&apos;d like to cover.
           </div>
         ) : (
           messages.map((message) => {
@@ -374,7 +374,7 @@ export function ChatPanel(props: {
 
         {!writable ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            This booking has ended, so the chat is closed.
+            This booking has ended, so the chat is now closed.
             {props.closedAtIso
               ? ` You can read it until ${closedDate.format(
                   new Date(props.closedAtIso),
@@ -444,8 +444,8 @@ export function ChatPanel(props: {
                   Report this chat
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-muted">
-                  Someone on our team will read the chat. The other person
-                  won&apos;t find out it was you.
+                  Our team will review the conversation. Your report is kept
+                  confidential.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-muted">
                   Reports are handled under the{" "}
@@ -512,7 +512,7 @@ export function ChatPanel(props: {
                   rows={3}
                   maxLength={CHAT_REPORT_MAX_LENGTH}
                   className="field mt-1.5 min-h-20"
-                  placeholder="A sentence is enough."
+                  placeholder="A short description is enough."
                 />
               </div>
 

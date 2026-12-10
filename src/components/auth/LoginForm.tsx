@@ -16,9 +16,9 @@ type LoginCodeResponse = {
 
 const codeErrors: Record<string, string> = {
   PHONE_CODE_REQUIRED: "Enter the 6-digit code from the SMS.",
-  CODE_INCORRECT: "That code doesn't match. Check the SMS and try again.",
-  CODE_EXPIRED: "That code has expired. Tap “Send a new code”.",
-  TOO_MANY_ATTEMPTS: "Too many wrong tries. Tap “Send a new code”.",
+  CODE_INCORRECT: "That code is incorrect. Please check the SMS and try again.",
+  CODE_EXPIRED: "That code has expired. Select “Send a new code”.",
+  TOO_MANY_ATTEMPTS: "Too many incorrect attempts. Select “Send a new code”.",
 };
 
 export function LoginForm({
@@ -67,8 +67,8 @@ export function LoginForm({
       setError(
         message ??
           (result?.error === "CredentialsSignin"
-            ? "That email or password didn't match. Try again, or reset your password."
-            : "Something went wrong on our side. Give it a moment and try again."),
+            ? "The email or password is incorrect. Please try again or reset your password."
+            : "Something went wrong on our side. Please try again in a moment."),
       );
       setSubmitting(false);
       return;
@@ -117,7 +117,7 @@ export function LoginForm({
   return (
     <AuthCard
       title="Welcome back"
-      subtitle="Your sessions, chats and payments are right where you left them."
+      subtitle="Log in to manage your sessions, messages and payments."
       footer={
         <p>
           New here?{" "}
@@ -129,7 +129,7 @@ export function LoginForm({
     >
       {registered ? (
         <div className="success-box mb-4">
-          Account created! Check your email for the link to confirm it.
+          Your account has been created. Please check your email for a verification link.
         </div>
       ) : null}
 
@@ -141,8 +141,8 @@ export function LoginForm({
             {notice ? <div className="success-box">{notice}</div> : null}
             <p className="text-sm leading-6 text-muted">
               {codeStep.firstTime
-                ? "This confirms your phone number. After this, you'll get a fresh code each time you log in."
-                : "For your safety, we text you a code every time you log in."}
+                ? "This verifies your phone number. You'll receive a new code each time you log in."
+                : "For your security, we send a code by SMS each time you log in."}
             </p>
             <div>
               <label htmlFor="login-code" className="label">

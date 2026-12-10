@@ -31,11 +31,11 @@ export default async function BookTutorPage({
         <div className="card p-6 sm:p-8">
           <span className="pill bg-accent-soft text-accent">One last step</span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
-            Check your email first
+            Please verify your email
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            We sent a link to <strong>{user.email}</strong>. Tap it and you can
-            book right away.
+            We&apos;ve sent a verification link to <strong>{user.email}</strong>.
+            Once your email is verified, you can book sessions.
           </p>
           <Link href="/dashboard" className="btn-primary mt-5">
             Open your dashboard
@@ -54,11 +54,11 @@ export default async function BookTutorPage({
         <div className="card p-6 sm:p-8">
           <span className="pill bg-accent-soft text-accent">Your profile</span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
-            That&apos;s you!
+            This is your profile
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            You can&apos;t book yourself, but this is what students see when
-            they book you.
+            You can&apos;t book a session with yourself. This is the booking
+            page students will see.
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             <Link href={`/tutors/${tutor.slug}`} className="btn-primary">
@@ -79,11 +79,11 @@ export default async function BookTutorPage({
         <div className="card p-6 sm:p-8">
           <span className="pill bg-accent-soft text-accent">Students only</span>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
-            Only students can book
+            Bookings are for student accounts
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            You&apos;re signed in as a tutor or admin, and those accounts
-            can&apos;t book sessions. Message support if you need help.
+            Tutor and admin accounts can&apos;t book sessions. Please contact
+            support if you need help.
           </p>
           <Link href="/dashboard" className="btn-secondary mt-5">
             Back to dashboard
@@ -121,8 +121,8 @@ export default async function BookTutorPage({
       </div>
 
       <p className="mt-4 text-center text-xs leading-5 text-muted">
-        Sessions are {SESSION_MINUTES} minutes on Google Meet. You&apos;ll get
-        the link once your payment is confirmed.
+        Sessions are {SESSION_MINUTES} minutes on Google Meet. The meeting link
+        appears once your payment is confirmed.
       </p>
     </div>
   );

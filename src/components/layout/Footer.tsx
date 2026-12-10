@@ -61,10 +61,7 @@ export function Footer() {
           <div className="col-span-2 max-w-xs md:col-span-1">
             <p className="font-display text-[1.75rem] font-extrabold tracking-[-0.03em]">itakitaa</p>
             <p className="mt-2 leading-6 text-white/70">
-              Learn from seniors who&apos;ve already passed the course you&apos;re stuck on.
-            </p>
-            <p className="mt-4 text-white/60" lang="bn">
-              ইতাকিতা — সিনিয়রের কাছে শেখো
+              Peer tutoring from verified university students who have already passed your course.
             </p>
           </div>
           <Column
@@ -90,7 +87,7 @@ export function Footer() {
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-5 text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} itakitaa</p>
-          <p>Made in Bangladesh, for Bangladeshi students.</p>
+          <p>Made in Bangladesh.</p>
         </div>
       </div>
     </footer>

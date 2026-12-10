@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+ 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,8 +16,9 @@ import {
   seatsLabel,
 } from "@/components/cohorts/CohortSummaryCard";
 import { JoinCohortButton } from "@/components/cohorts/JoinCohortButton";
-import { ButtonLink, Price, SeatMeter, Stamp } from "@/components/kit";
+import { Avatar, ButtonLink, Price, SeatMeter, Stamp } from "@/components/kit";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
+import { isSampleId } from "@/server/demo/sample-content";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   findStudentSeat,
@@ -55,7 +56,7 @@ export default async function CohortPage({
   const now = new Date();
   const user = await getCurrentUser().catch(() => null);
   const seat =
-    user?.role === "STUDENT"
+    user?.role === "STUDENT" && !isSampleId(cohort.id)
       ? await findStudentSeat(cohort.id, user.id, now)
       : null;
 
@@ -64,7 +65,13 @@ export default async function CohortPage({
   const full = cohort.seats.left === 0;
 
   let action: React.ReactNode;
-  if (seat) {
+  if (isSampleId(cohort.id)) {
+    action = (
+      <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
+        This is a sample class, so joining is turned off in the preview.
+      </p>
+    );
+  } else if (seat) {
     action = (
       <ButtonLink href={`/bookings/${seat.id}`} block size="lg">
         {seat.status === "PENDING_PAYMENT" ? "Finish paying for your seat" : "Open your seat"}
@@ -73,20 +80,20 @@ export default async function CohortPage({
   } else if (cancelled) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        This class was cancelled. Everyone who paid gets a full refund.
+        This class was cancelled. Everyone who paid will receive a full refund.
       </p>
     );
   } else if (salesClosed) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        Too late to join, this class starts soon.
+        Seats have closed because this class starts soon.
       </p>
     );
   } else if (full) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        It&apos;s full right now. Someone&apos;s hold might run out though, so
-        check back in a few minutes.
+        This class is full. A seat may open if someone&apos;s hold expires, so
+        please check back in a few minutes.
       </p>
     );
   } else if (!user) {
@@ -96,13 +103,13 @@ export default async function CohortPage({
         block
         size="lg"
       >
-        Log in to grab a seat
+        Log in to reserve a seat
       </ButtonLink>
     );
   } else if (user.role !== "STUDENT") {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        You&apos;ll need a student account to join a class.
+        Only student accounts can join group classes.
       </p>
     );
   } else {
@@ -164,7 +171,7 @@ export default async function CohortPage({
             <div className="mt-4">{action}</div>
             <p className="mt-3 flex items-start gap-2 text-small text-muted">
               <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-ballpoint" />
-              Needs {cohort.minSeats} paid seats a day before. If not, everyone gets a full refund.
+              The class runs if {cohort.minSeats} seats are paid a day before. Otherwise, everyone receives a full refund.
             </p>
           </div>
         </aside>
@@ -182,15 +189,12 @@ export default async function CohortPage({
               Your tutor
             </h2>
             <div className="mt-3 flex items-center gap-3">
-              {cohort.tutor.photoUrl ? (
-                <img
-                  src={cohort.tutor.photoUrl}
-                  alt={`${cohort.tutor.name}'s profile photo`}
-                  className="size-14 shrink-0 rounded-card object-cover"
-                />
-              ) : (
-                <span aria-hidden className="size-14 shrink-0 rounded-card bg-linear-135 from-ballpoint-soft to-ballpoint/45" />
-              )}
+              <Avatar
+                name={cohort.tutor.name}
+                photoUrl={cohort.tutor.photoUrl}
+                alt={cohort.tutor.photoUrl ? `${cohort.tutor.name}'s profile photo` : ""}
+                className="size-14 rounded-card text-title"
+              />
               <div className="min-w-0">
                 <p className="font-display text-title font-bold">{cohort.tutor.name}</p>
                 {cohort.tutor.university ? (
@@ -204,7 +208,7 @@ export default async function CohortPage({
                 href={`/tutors/${cohort.tutor.slug}`}
                 className="inline-flex min-h-11 items-center text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
               >
-                See their profile and reviews →
+                View profile and reviews →
               </Link>
             </div>
           </section>
@@ -215,14 +219,14 @@ export default async function CohortPage({
             </h2>
             <ol className="mt-3 space-y-3">
               {[
-                "Everyone joins the same Google Meet. You'll get the link once your payment is confirmed.",
+                "Everyone joins the same Google Meet. The link appears on your booking once your payment is confirmed.",
                 `The first ${cohort.minSeats} seats cost ৳${cohort.seatPrice}${
                   cohort.seatPriceStep > 0
-                    ? `. After that, each seat costs ৳${cohort.seatPriceStep} more, so joining early is cheaper. Your price is locked in when you join`
+                    ? `. Each additional seat costs ৳${cohort.seatPriceStep} more, so joining early costs less. Your price is fixed when you join`
                     : ""
                 }.`,
-                "Can't make it on the day? Sorry, no refund once the class has happened. If the tutor doesn't show, you get a full refund or a new time.",
-                `If fewer than ${cohort.minSeats} people have paid a day before, we cancel the class and refund everyone in full.`,
+                "If you miss the class, it can't be refunded once it has taken place. If the tutor doesn't attend, you can choose a full refund or a new time.",
+                `If fewer than ${cohort.minSeats} students have paid a day before, the class is cancelled and everyone receives a full refund.`,
               ].map((text, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-paper font-display text-small font-bold text-ballpoint">
@@ -233,7 +237,7 @@ export default async function CohortPage({
               ))}
             </ol>
             <p className="mt-4 text-small text-muted">
-              Cancelling your own seat follows the usual{" "}
+              Cancelling your seat follows our standard{" "}
               <Link href="/policies/refund" className="font-semibold text-ballpoint hover:text-ballpoint-dark">
                 refund policy
               </Link>

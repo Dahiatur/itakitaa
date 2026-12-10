@@ -74,6 +74,15 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-10 — D052 professional copy, English default, preview sample content
+
+- Copy rewritten again to a professional, clear tone (Farhan: "replace with more professional wordings"). `DESIGN.md` Copy and data now says so. Emails and policy pages still untouched.
+- For parents is English only; Bangla comes back with the language setting (old Bangla copy is in git history, PR 12).
+- Sample tutors (8), classes (4), reviews and stats served from `src/server/demo/sample-content.ts` when `SAMPLE_CONTENT=on` and not production. Set in Vercel for this branch's preview only. Booking/joining disabled for `sample_` ids; ink banner on every page.
+- Header: `AccountMenu` (initials avatar with dashboard/profile links and log out; profile icon to log in on phones when signed out). New kit `Avatar`.
+- `.shimmer` and `.glow-orb` on course banners, dark class cards and the class section (Farhan's screenshot comment).
+- Still not merged: waiting on Farhan's preview approval.
+
 ### 2026-12-10 — D051 navbar, motion and carousels (with D050 Phases 2c and 3b)
 
 - New sticky header (`HeaderBar` client part: active link underline, glass on scroll, right-side menu on phones via Vaul), bottom nav gains Classes, new ink footer with columns.

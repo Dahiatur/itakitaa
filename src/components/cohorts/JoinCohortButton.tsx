@@ -40,11 +40,11 @@ export function JoinCohortButton({
   return (
     <div>
       <Button block size="lg" onClick={handleJoin} disabled={submitting}>
-        {submitting ? "Holding it…" : `Grab a seat · ${formatTaka(seatPrice)}`}
+        {submitting ? "Reserving…" : `Reserve a seat · ${formatTaka(seatPrice)}`}
       </Button>
       <p className="mt-2 text-small text-muted">
-        We&apos;ll hold your seat for {HOLD_MINUTES} minutes while you pay with
-        bKash.
+        Your seat is held for {HOLD_MINUTES} minutes while you complete
+        payment by bKash.
       </p>
       {error ? (
         <p role="alert" className="error-box mt-3">

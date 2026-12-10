@@ -1,4 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
+import {
+  isSampleContentEnabled,
+  sampleCourseShowcase,
+  sampleFeaturedTutors,
+  sampleLandingStats,
+  sampleReviewHighlights,
+} from "@/server/demo/sample-content";
 import { prisma } from "@/lib/db";
 import { rankCourseShowcase, type CourseShowcaseItem } from "@/lib/home";
 import { reviewerDisplayName } from "@/lib/reviews";
@@ -18,6 +25,7 @@ import {
 export async function getLandingStats(
   client: PrismaClient = prisma,
 ): Promise<LandingStats> {
+  if (isSampleContentEnabled()) return sampleLandingStats();
   const eligible = eligibleTutorWhere();
 
   const [tutorCount, sessionTotals, reviewTotals] = await Promise.all([
@@ -49,6 +57,7 @@ export async function getFeaturedTutors(
   limit = 3,
   client: PrismaClient = prisma,
 ): Promise<PublicTutorSearchResult[]> {
+  if (isSampleContentEnabled()) return sampleFeaturedTutors(limit);
   if (limit <= 0) return [];
 
   const result = await searchTutors(
@@ -85,6 +94,7 @@ export async function getCourseShowcase(
   limit = 10,
   client: PrismaClient = prisma,
 ): Promise<CourseShowcaseItem[]> {
+  if (isSampleContentEnabled()) return sampleCourseShowcase(limit);
   if (limit <= 0) return [];
   const rows = await client.tutorCourse.groupBy({
     by: ["courseName"],
@@ -117,6 +127,7 @@ export async function getReviewHighlights(
   limit = 8,
   client: PrismaClient = prisma,
 ): Promise<ReviewHighlight[]> {
+  if (isSampleContentEnabled()) return sampleReviewHighlights(limit);
   const rows = await client.review.findMany({
     where: {
       isHidden: false,

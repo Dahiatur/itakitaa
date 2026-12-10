@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Group classes",
-  description: "Small group classes with a senior who already passed the course. Pay for one seat with bKash, and the earlier you join, the less you pay.",
+  description: "Small group classes led by verified university seniors. Pay for one seat with bKash; early seats cost less.",
 };
 
 export default async function ClassesPage() {
@@ -34,10 +34,10 @@ export default async function ClassesPage() {
             Exam coming? Learn it together, <Highlight swipe>pay less.</Highlight>
           </h1>
           <p className="mt-4 max-w-xl text-muted">
-            A senior runs one session for a small group, usually right before exams. The
-            first {COHORT_RULES.baseSeats} seats are the cheapest, so grab one early. If fewer
-            than {COHORT_RULES.baseSeats} people have paid a day before, the class is off and
-            you get your money back.
+            Small classes led by a verified senior, usually scheduled before exams. The first{" "}
+            {COHORT_RULES.baseSeats} seats cost the least. If fewer than {COHORT_RULES.baseSeats}{" "}
+            students have paid a day before the class, it is cancelled and everyone receives a
+            full refund.
           </p>
         </div>
       </section>
@@ -45,15 +45,15 @@ export default async function ClassesPage() {
       <div className="container-page py-8">
         {failed ? (
           <div className="error-box">
-            Classes didn&apos;t load. Give it a moment and refresh.
+            We couldn&apos;t load classes right now. Please refresh in a moment.
           </div>
         ) : cohorts.length === 0 ? (
           <EmptyState
-            title="No classes open right now"
+            title="No group classes are open right now"
             action={<ButtonLink href="/search">Book a 1-on-1 session</ButtonLink>}
           >
-            Tutors usually add them a week or two before exams, so check back soon.
-            Or book someone 1-on-1 in the meantime.
+            Tutors usually publish classes a week or two before exams. Please check back
+            soon, or book a one-on-one session in the meantime.
           </EmptyState>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
