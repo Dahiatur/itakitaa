@@ -78,7 +78,7 @@ export function RegisterForm({
   return (
     <AuthCard
       title="Create your account"
-      subtitle="It takes a minute. You can book a session once your email is verified."
+      subtitle="It takes about a minute. Verify your email and you can start booking."
       footer={
         <p>
           Already have an account?{" "}
@@ -165,8 +165,8 @@ export function RegisterForm({
           />
           {role === "TUTOR" ? (
             <p className="mt-1 text-xs leading-5 text-muted">
-              Use your university email. It&apos;s how students know you&apos;re
-              really from their campus.
+              Please use your university email. It confirms to students that
+              you study there.
             </p>
           ) : null}
           {fieldErrors.email ? (
@@ -191,7 +191,7 @@ export function RegisterForm({
             required
           />
           <p className="mt-1 text-xs leading-5 text-muted">
-            We use this only for support and refunds. No OTP at launch.
+            Used only to contact you about a session or a refund.
           </p>
           {fieldErrors.phone ? (
             <p className="mt-1 text-sm text-danger">{fieldErrors.phone}</p>
@@ -242,8 +242,8 @@ export function RegisterForm({
                 <option value="OTHER">Other</option>
               </select>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Students can filter for female tutors. We never show this
-                publicly beyond that filter.
+                Used only for the &ldquo;female tutors only&rdquo; filter. It is
+                never shown on your profile.
               </p>
               {fieldErrors.gender ? (
                 <p className="mt-1 text-sm text-danger">{fieldErrors.gender}</p>

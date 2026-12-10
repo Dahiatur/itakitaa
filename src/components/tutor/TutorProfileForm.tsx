@@ -122,7 +122,7 @@ export function TutorProfileForm(props: {
         if (!errors[key]) errors[key] = issue.message;
       }
       setFieldErrors(errors);
-      setFormError("Some details need a quick fix. Check the notes below.");
+      setFormError("Some details need attention. Please check the notes below.");
       return false;
     }
 
@@ -146,7 +146,7 @@ export function TutorProfileForm(props: {
     setBusy(null);
     if (!saved) return;
 
-    setNotice("Draft saved. You can come back and finish anytime.");
+    setNotice("Draft saved. You can return and finish it at any time.");
     router.refresh();
   }
 
@@ -182,10 +182,10 @@ export function TutorProfileForm(props: {
     >
       {props.rejectionReason ? (
         <div className="rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger">
-          <p className="font-semibold">Our team asked for a small change.</p>
+          <p className="font-semibold">Our team has requested changes.</p>
           <p className="mt-1">{props.rejectionReason}</p>
           <p className="mt-1">
-            Fix what you can, then submit again whenever you&apos;re ready.
+            Please update your profile and resubmit when you&apos;re ready.
           </p>
         </div>
       ) : null}
@@ -231,8 +231,8 @@ export function TutorProfileForm(props: {
           />
           <div className="mt-1 flex items-start justify-between gap-3">
             <p className="text-xs leading-5 text-muted">
-              How do you teach? What should a student expect? Plain words are
-              best.
+              Describe how you teach and what a student can expect from a
+              session.
             </p>
             <span className="shrink-0 text-xs text-muted">
               {bio.length}/{MAX_BIO_LENGTH}
@@ -523,8 +523,9 @@ export function TutorProfileForm(props: {
 
       <div className="card p-5">
         <p className="text-sm leading-6 text-muted">
-          Save a draft anytime. When you submit, a human from our team reads your
-          profile before it goes live. We&apos;ll email you either way.
+          You can save a draft at any time. Once you submit, our team will
+          review your profile and email you when it is live or if changes are
+          needed.
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
           <button

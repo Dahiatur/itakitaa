@@ -124,10 +124,10 @@ export function getManualPaymentInstructions(input: {
     amount: input.amount,
     reference: input.reference,
     steps: [
-      "Open bKash and choose Send Money (not Payment).",
+      "Open the bKash app and choose Send Money (not Payment).",
       `Send exactly ৳${input.amount} to ${number}.`,
-      `If bKash asks for a reference, use your booking code ${input.reference}.`,
-      "Come back here and submit the sender number, transaction ID, and amount.",
+      `When asked for a reference, enter ${input.reference}.`,
+      "Return to this page and complete the form below.",
     ],
   };
 }

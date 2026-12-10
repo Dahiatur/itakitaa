@@ -24,7 +24,7 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   title: "Find a tutor",
   description:
-    "Search verified university tutors by course, course code, university, price, or female tutors only. Every profile is reviewed by a human before it appears.",
+    "Find a verified senior who has completed your course. Filter by course code, university, price or female tutors only.",
   alternates: { canonical: `${appUrl}/search` },
   openGraph: {
     type: "website",
@@ -61,12 +61,12 @@ export default async function SearchPage(props: {
             Tutors for <span className="text-ballpoint">{filters.q}</span>
           </>
         ) : (
-          "Find someone who already passed it"
+          "Find a tutor for your course"
         )}
       </h1>
 
       {/* Search stays in reach; other filters ride along as hidden fields. */}
-      <div className="sticky top-0 z-30 -mx-4 mt-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky top-16 z-30 -mx-4 mt-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <div className="flex items-center gap-2">
           <CourseSearch
             defaultValue={filters.q}
@@ -113,7 +113,7 @@ export default async function SearchPage(props: {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-6 rounded-card border border-rule p-4">
+          <div className="sticky top-24 rounded-card border border-rule p-4">
             <h2 className="mb-4 text-title font-bold">Filters</h2>
             <TutorFilters
               filters={filters}
@@ -168,9 +168,8 @@ export default async function SearchPage(props: {
                   />
 
                   <p className="mt-6 text-small text-muted">
-                    Ratings and session counts come only from completed sessions
-                    on itakitaa. Stars appear after 3 reviews; new tutors are
-                    labelled honestly.
+                    Ratings and session counts only come from real sessions on
+                    itakitaa. Stars show up once a tutor has 3 reviews.
                   </p>
                 </>
               ) : (
@@ -178,8 +177,8 @@ export default async function SearchPage(props: {
                   className="mt-3"
                   title={
                     hasFilters
-                      ? "No tutors match that just yet"
-                      : "We're onboarding our first tutors right now"
+                      ? "No tutors match your search"
+                      : "Tutors are being onboarded"
                   }
                   action={
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -196,8 +195,8 @@ export default async function SearchPage(props: {
                   }
                 >
                   {hasFilters
-                    ? "The list is still small, so one filter can clear it. Try removing the price range, choosing all universities, or a shorter course code like EEE 101."
-                    : "There are no approved profiles to show yet. Check back soon, or apply if you can explain a tricky course calmly."}
+                    ? "Try removing a filter, widening the price range, or searching by course code only (for example, EEE 101)."
+                    : "Our first tutors are being verified. Please check back soon, or apply to teach a course you know well."}
                 </EmptyState>
               )}
             </section>

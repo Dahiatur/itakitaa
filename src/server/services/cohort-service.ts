@@ -1,4 +1,9 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import {
+  isSampleContentEnabled,
+  sampleCohortByCode,
+  sampleOpenCohorts,
+} from "@/server/demo/sample-content";
 import { DateTime } from "luxon";
 import { ACTIVE_BOOKING_STATUSES, MIN_LEAD_MINUTES, TIMEZONE } from "@/config/booking";
 import { COHORT_RULES } from "@/config/cohorts";
@@ -345,6 +350,7 @@ export async function listOpenCohorts(
   options: { now?: Date; tutorId?: string; take?: number } = {},
   client: DbClient = prisma,
 ): Promise<PublicCohort[]> {
+  if (isSampleContentEnabled()) return sampleOpenCohorts(options);
   const now = options.now ?? new Date();
   const rows = await client.cohort.findMany({
     where: {
@@ -365,6 +371,7 @@ export async function getPublicCohort(
   options: { now?: Date } = {},
   client: DbClient = prisma,
 ): Promise<PublicCohort | null> {
+  if (isSampleContentEnabled()) return sampleCohortByCode(code);
   const now = options.now ?? new Date();
   const row = await client.cohort.findFirst({
     where: { code, tutor: eligibleTutorWhere(now) },

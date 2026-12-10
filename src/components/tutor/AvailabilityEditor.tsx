@@ -36,7 +36,7 @@ function localProblem(
     return "The end time needs to be after the start time.";
   }
   if (endMinute - startMinute < MIN_AVAILABILITY_WINDOW_MINUTES) {
-    return `Keep each window at least ${MIN_AVAILABILITY_WINDOW_MINUTES} minutes long.`;
+    return `Each window must be at least ${MIN_AVAILABILITY_WINDOW_MINUTES} minutes long.`;
   }
 
   const overlap = findOverlappingWindow(
@@ -337,8 +337,8 @@ export function AvailabilityEditor({
       <div className="rounded-xl border border-line bg-cream/60 p-4 text-sm leading-6 text-muted">
         <p className="font-semibold text-ink">How students see these hours</p>
         <p className="mt-1">
-          Sessions are always {SESSION_MINUTES} minutes and start on the hour,
-          in Dhaka time. Students need at least {MIN_LEAD_MINUTES / 60}{" "}
+          Sessions are always {SESSION_MINUTES} minutes and start on the hour.
+          Students need at least {MIN_LEAD_MINUTES / 60}{" "}
           hours&apos; notice, and they can book up to {BOOKING_HORIZON_DAYS}{" "}
           days ahead. Once a time is booked, it disappears from your profile.
         </p>

@@ -94,10 +94,10 @@ export function CompletionPanel(props: {
     <section className="card border-brand/30 p-5 sm:p-6">
       <h2 className="text-base font-bold">How did the session go?</h2>
       <p className="mt-1 text-sm leading-6 text-muted">
-        Confirm the session happened so{" "}
-        {props.isStudent ? "your tutor can be paid" : "you can be paid"}. If
-        neither side confirms and no concern is raised, it completes
-        automatically on {deadline} (Dhaka time).
+        Please confirm the session so{" "}
+        {props.isStudent ? "your tutor can be paid" : "your payout can be released"}.
+        If no one confirms or raises a concern, it completes automatically on{" "}
+        {deadline}.
       </p>
 
       {confirmation && completed ? (
@@ -119,12 +119,12 @@ export function CompletionPanel(props: {
           onClick={() => void confirmSession()}
           disabled={confirming || reporting}
         >
-          {confirming ? "Saving…" : "Confirm the session happened"}
+          {confirming ? "Saving…" : "Confirm the session took place"}
         </button>
       ) : (
         <p className="mt-4 rounded-xl border border-brand/20 bg-brand-soft px-3.5 py-3 text-sm leading-6 text-brand-dark">
-          You&apos;ve confirmed. We&apos;ll finish this booking as soon as{" "}
-          {props.otherName} confirms too.
+          Thank you. The session will be completed once {props.otherName} also
+          confirms.
         </p>
       )}
 
@@ -135,14 +135,13 @@ export function CompletionPanel(props: {
           onClick={() => setDisputeOpen(true)}
           disabled={confirming || reporting}
         >
-          Something went wrong
+          Report a problem
         </button>
       ) : (
         <div className="mt-4 rounded-xl border border-danger/20 bg-danger-soft/40 p-4">
           <h3 className="text-sm font-bold">Tell us what happened</h3>
           <p className="mt-1 text-xs leading-5 text-muted">
-            This pauses the payout while a person reviews the booking. We
-            won&apos;t tell the other person who raised it.
+            The payment will be held while our team reviews what happened.
           </p>
 
           <label className="label mt-3" htmlFor="dispute-reason">
@@ -193,7 +192,7 @@ export function CompletionPanel(props: {
               onClick={() => void submitDispute()}
               disabled={reporting || details.trim().length < 10}
             >
-              {reporting ? "Sending…" : "Send this to the team"}
+              {reporting ? "Sending…" : "Submit report"}
             </button>
             <button
               type="button"

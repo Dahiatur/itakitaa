@@ -1,8 +1,21 @@
-import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { Logo } from "@/components/ui/Logo";
-import { SignOutButton } from "@/components/layout/SignOutButton";
+import { HeaderBar, type NavLink } from "@/components/layout/HeaderBar";
+
+const PUBLIC_LINKS: NavLink[] = [
+  { href: "/search", label: "Tutors" },
+  { href: "/courses", label: "Courses" },
+  { href: "/classes", label: "Group classes" },
+  { href: "/for-tutors", label: "Teach on itakitaa" },
+  { href: "/for-parents", label: "For parents" },
+];
+
+/** Shown in the phone menu, and in the desktop bar on wide screens. */
+const MORE_LINKS: NavLink[] = [
+  { href: "/about", label: "About" },
+  { href: "/support", label: "Support" },
+  { href: "/faq", label: "FAQ" },
+];
 
 export async function Header() {
   // Use the JWT only for display. Protected pages still call getCurrentUser()
@@ -10,80 +23,41 @@ export async function Header() {
   const session = await getServerSession(authOptions).catch(() => null);
   const user = session?.user;
 
-  return (
-    <header className="border-b border-line/80 bg-cream/90 backdrop-blur-sm">
-      <div className="container-page flex min-h-16 items-center justify-between gap-3 py-3">
-        <Logo />
+  let accountLinks: NavLink[] = [];
+  if (user?.role === "STUDENT") {
+    accountLinks = [{ href: "/dashboard", label: "Dashboard" }];
+  } else if (user?.role === "ADMIN") {
+    accountLinks = [
+      { href: "/admin", label: "Admin console" },
+      { href: "/dashboard", label: "Dashboard" },
+    ];
+  } else if (user?.role === "TUTOR") {
+    accountLinks = [
+      { href: "/dashboard", label: "Dashboard" },
+      { href: "/tutor/bookings", label: "My sessions" },
+      { href: "/tutor/profile", label: "Tutor profile" },
+      { href: "/tutor/availability", label: "Weekly hours" },
+      { href: "/tutor/classes", label: "My group classes" },
+    ];
+  }
 
-        <nav className="flex items-center gap-2 sm:gap-4">
-          {user ? (
-            <>
-              <div className="hidden items-center gap-4 md:flex">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                >
-                  Dashboard
-                </Link>
-                {user.role === "STUDENT" ? (
-                  <Link
-                    href="/classes"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                  >
-                    Group classes
-                  </Link>
-                ) : null}
-                {user.role === "ADMIN" ? (
-                  <Link
-                    href="/admin"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                  >
-                    Admin
-                  </Link>
-                ) : null}
-                {user.role === "TUTOR" ? (
-                  <>
-                    <Link
-                      href="/tutor/profile"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Profile
-                    </Link>
-                    <Link
-                      href="/tutor/availability"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Availability
-                    </Link>
-                    <Link
-                      href="/tutor/classes"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Classes
-                    </Link>
-                  </>
-                ) : null}
-              </div>
-              <SignOutButton />
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden min-h-11 items-center text-sm font-medium text-muted hover:text-ink sm:inline-flex"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/register"
-                className="btn-primary min-h-10 px-3 py-2 text-sm"
-              >
-                Create account
-              </Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
+  const roleLinks =
+    user?.role === "TUTOR"
+      ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors" && l.href !== "/for-parents")
+      : user?.role === "STUDENT"
+        ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors")
+        : PUBLIC_LINKS;
+  // Signed-in people get Dashboard first in the bar; everyone gets it in the phone menu.
+  const links = user ? [{ href: "/dashboard", label: "Dashboard" }, ...roleLinks] : roleLinks;
+
+  return (
+    <HeaderBar
+      links={links}
+      moreLinks={MORE_LINKS}
+      accountLinks={accountLinks}
+      signedIn={Boolean(user)}
+      name={user?.name ?? null}
+      role={user?.role ?? null}
+    />
   );
 }

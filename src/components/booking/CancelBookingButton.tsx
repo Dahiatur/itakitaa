@@ -12,7 +12,7 @@ export function CancelBookingButton({ bookingId }: { bookingId: string }) {
   async function cancel() {
     if (
       !globalThis.confirm(
-        "Cancel this booking and release the time? Nothing has been charged.",
+        "Cancel this booking? You haven't been charged.",
       )
     ) {
       return;

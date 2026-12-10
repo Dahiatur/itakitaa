@@ -301,6 +301,30 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Impact:** Phase 0 maps the old colour names (`cream`, `line`, `brand`, `accent`, `danger`) onto the new palette so every page is re-skinned at once without touching markup; later phases remove the aliases page by page. `autoprefixer` and `tailwind.config.ts` are gone (Tailwind v4 uses `@tailwindcss/postcss` and CSS `@theme`). Email templates and the global error page use the new hex values inline.
 
+## D051 — Motion, navigation and showcase carousels without a JS animation library
+
+**Decision:** The site gets a real sticky header (main links with active state, a slide-in menu on phones, glass background once scrolled), a richer footer, and a livelier home page: a hero collage built from real records (top tutor, next open class), a ticker of real courses, an "exam is coming" group-class banner, and swipeable rows for courses, tutors and real reviews. Motion is pure CSS: scroll-driven reveals (`animation-timeline: view()`), layered parallax on decorative pieces only (`animation-timeline: scroll()`), a hover lift, and a paused-on-hover marquee. Carousels are native scroll-snap rows with arrow buttons, no autoplay. No smooth-scroll or animation library.
+
+**Why:** Farhan felt the new UI was too blank (2026-12-10) and asked for a navbar, parallax and smooth motion, banners and carousels. Our users are mostly on low-end Android phones: CSS scroll timelines run off the main thread and cost no JavaScript, while smooth-scroll libraries hijack native scrolling and drop frames. Where scroll timelines are unsupported, content simply appears without animation.
+
+**Impact:** All motion is off under `prefers-reduced-motion`. Sections that need data hide themselves when it is missing (no classes → no banner; fewer than 3 reviews → no review row). New kit parts: `Carousel`, `Marquee`, `Button size="sm"`; new utilities `reveal`, `parallax`, `lift`, `floaty`, `tilt`, `no-scrollbar`. UI merges wait for Farhan to see a preview first.
+
+
+## D052 — Professional copy, English by default, sample content on the preview only
+
+**Decision (2026-12-10, Farhan):**
+- All site copy is professional, clear and warm, not casual or slangy. This replaces the "senior texting a junior" voice from earlier the same day.
+- English is the default on every page, including For parents (previously Bangla first). Bangla returns later as a language setting. The earlier Bangla parents copy is in git history (PR 12) for that work.
+- The preview can show labelled sample tutors, classes, reviews and stats from code (`src/server/demo/sample-content.ts`) when `SAMPLE_CONTENT=on`. It is never shown when `VERCEL_ENV=production`, and nothing is written to the database. Booking and joining are disabled for sample IDs, and a banner on every page says the content is sample data.
+- The header shows an account avatar (initials) that opens a menu with the dashboard, profile links and log out. Signed-out phones get a profile icon that links to log in.
+- Course banners and dark class cards get a subtle shimmer and glow (`.shimmer`, `.glow-orb`), off under reduced motion.
+- Tutor stamps say "Verified tutor" (every public tutor passed uni-email and team review). Tutor cards show the full name, university line and a 3-line bio, with the rating above the price. The study line reads "Computer Science and Engineering" then "BUET (Year 4)" (`src/lib/academics.ts`). A margin-red rule sits under the header.
+- Navigation: Tutors, Courses (new `/courses`, every taught course), Group classes, Teach on itakitaa, For parents, plus Dashboard first for signed-in users. The student dashboard has an ink hero (greeting, real counts, next session), colour quick actions, an account card, suggested tutors and a help card (and first in the phone menu for everyone), and About, Support and FAQ (new `/about`, `/support`, `/faq`; shown on wide desktops and in the phone menu). FAQ content lives in `src/config/faqs.ts`, shared with the home page.
+- On phones the bottom navigation ends with a Menu button that opens the drawer, which has a Settings section (Language: English, Bangla coming soon). The header hamburger now shows only on tablets.
+
+**Why:** The preview and production share one Supabase database, so sample rows can't be seeded safely; serving them from code keeps production untouched while Farhan sees a populated site.
+
+**Impact:** `SAMPLE_CONTENT=on` is set in Vercel for the preview of branch `claude/project-thread-22g6nd` only. Remove it (or leave it off) for any real-data preview. Sample content does not satisfy the "no fake user-visible data" rule on production: it is a design aid only.
 ## D053 — "Continue with Google" next to email and password
 
 **Decision:** NextAuth's Google provider is added beside Credentials, still with JWT sessions and no adapter. It only turns on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set; otherwise the button is hidden. Accounts link by email: on return from Google, `resolveGoogleSignIn` finds the user by `User.googleId` first, then by email, and stores the Google `sub` in `googleId` (new nullable unique column). Google must report the email as verified. An account already linked to a different Google id, or a banned or suspended account, is refused with a plain message on `/login`. If the matched account never verified its email, linking takes it over for the Google owner: email marked verified, password replaced with a random one, and older sessions ended (`sessionInvalidBefore`). Someone with no account lands on `/register/google` to choose student or tutor and give a phone number (tutors still need a university Google account, gender, department and year); the account is created verified with an unusable password, and the session is upgraded with a NextAuth session update. With `PHONE_VERIFICATION=signup_and_login`, a student who signs in with Google still enters the SMS code at `/login/phone` before `getCurrentUser` accepts the session. `/login/continue` routes people to whichever step they need.

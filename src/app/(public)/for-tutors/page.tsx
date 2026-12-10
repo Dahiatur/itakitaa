@@ -19,15 +19,15 @@ const appUrl = getAppUrl();
 
 export const metadata: Metadata = {
   title: "Tutor on itakitaa",
-  description: `Passed a hard course? Teach it 1-on-1 on Google Meet, set your own hours and rate, and keep ${100 - COMMISSION_PERCENT}% of every session.`,
+  description: `Teach a course you have completed, one-on-one on Google Meet. Set your own hours and rate, and keep ${100 - COMMISSION_PERCENT}% of every session.`,
   alternates: { canonical: `${appUrl}/for-tutors` },
 };
 
 const requirements = [
   "A university email from a Bangladeshi university we support",
-  "A real photo of you (no logos or group photos)",
+  "A clear photo of yourself (no logos or group photos)",
   "A short bio and at least one course you can teach",
-  "A demo video of you explaining one idea, a minute or two is enough",
+  "A short demo video explaining one concept (one to two minutes)",
   "A Google Meet link you'll use for sessions",
   `An hourly rate between ৳${MIN_HOURLY_RATE} and ৳${MAX_HOURLY_RATE}`,
 ];
@@ -41,12 +41,12 @@ export default function ForTutorsPage() {
             For university students
           </p>
           <h1 className="mt-2 max-w-[18ch] text-display font-bold text-balance sm:text-[3.25rem]">
-            Get paid to explain the course you{" "}
-            <Highlight swipe>already passed.</Highlight>
+            Earn by teaching the courses you&apos;ve{" "}
+            <Highlight swipe>already completed.</Highlight>
           </h1>
           <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
-            Juniors are stuck on the same chapters you were. Teach them 1-on-1
-            on Google Meet, on your own schedule, and keep{" "}
+            Juniors are struggling with the same chapters you once did. Teach
+            them one-on-one on Google Meet, on your own schedule, and keep{" "}
             {100 - COMMISSION_PERCENT}% of every session.
           </p>
           <ButtonLink href="/register?role=tutor" size="lg" className="mt-6">
@@ -59,10 +59,9 @@ export default function ForTutorsPage() {
         <div>
           <h2 className="text-[1.75rem] font-bold">What could you earn?</h2>
           <p className="mt-2 text-muted">
-            Move the sliders. This uses the real {COMMISSION_PERCENT}% fee,
-            rounded the same way your payouts are. It isn&apos;t a promise of
-            bookings: that depends on your courses, your profile and exam
-            season.
+            Adjust the sliders to estimate your earnings. The calculation uses our
+            actual {COMMISSION_PERCENT}% fee. Bookings aren&apos;t guaranteed and
+            depend on your courses, your profile and the exam season.
           </p>
         </div>
         <EarningsCalculator
@@ -77,27 +76,27 @@ export default function ForTutorsPage() {
             <h2 className="text-[1.75rem] font-bold">How you get paid</h2>
             <ul className="mt-5 space-y-4">
               <Point icon={<CalendarCheck aria-hidden className="size-5" />}>
-                Students book a time from your weekly hours and pay itakitaa by
-                bKash. A person confirms every payment before the session is
-                locked in.
+                Students book a time from your weekly availability and pay
+                itakitaa by bKash. Our team verifies every payment before the
+                session is confirmed.
               </Point>
               <Point icon={<CheckCircle aria-hidden className="size-5" />}>
-                After the session, you and the student both confirm it. If
-                nobody raises a problem, it settles automatically{" "}
+                After the session, you and the student both confirm it. If no
+                concern is raised, it is completed automatically{" "}
                 {AUTO_RELEASE_HOURS} hours after it ends.
               </Point>
               <Point icon={<Wallet aria-hidden className="size-5" />}>
-                Your payout (the session fee minus {COMMISSION_PERCENT}%) joins
-                the payout queue and is sent to your bKash. If a student cancels
-                late or doesn&apos;t show, the refund policy decides your share,
-                and it&apos;s written down before anyone books.
+                Your payout (the session fee minus {COMMISSION_PERCENT}%) is
+                then sent to your bKash account. If a student cancels late or
+                doesn&apos;t attend, you are compensated as set out in the
+                refund policy.
               </Point>
             </ul>
           </div>
           <div>
             <h2 className="text-[1.75rem] font-bold">What we check</h2>
             <p className="mt-2 text-muted">
-              A person reviews every profile before it goes live. You need:
+              Our team reviews every profile before it goes live. You&apos;ll need:
             </p>
             <ul className="mt-4 space-y-2.5">
               {requirements.map((item) => (
@@ -122,10 +121,10 @@ export default function ForTutorsPage() {
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           <Rule
             icon={<ShieldCheck aria-hidden className="size-6" />}
-            title="Teach, don't do the work"
+            title="Teach, don't do the work for them"
           >
-            Explain, practise and review the student&apos;s own attempt. Never
-            sit an exam or write work they submit.{" "}
+            Explain concepts, practise together and review the student&apos;s own
+            work. Never sit an exam or write work they will submit.{" "}
             <a
               href={policyHref("academic-integrity")}
               className="font-semibold text-ballpoint"
@@ -137,16 +136,17 @@ export default function ForTutorsPage() {
             icon={<Wallet aria-hidden className="size-6" />}
             title="All payments through itakitaa"
           >
-            Asking a student to pay you directly gets flagged in chat and can
-            end your account. It also removes the refund protection that makes
-            students trust you.
+            Asking a student to pay you directly is flagged in chat and can lead to
+            your account being closed. It also removes the refund protection that
+            students rely on.
           </Rule>
           <Rule
             icon={<ChatCircleText aria-hidden className="size-6" />}
-            title="Show up, or cancel early"
+            title="Attend every session, or cancel early"
           >
-            If you can&apos;t make it, cancel from the booking page. A no-show
-            means a full refund for the student and no payout for that session.
+            If you can&apos;t make a session, contact support as early as
+            possible. A no-show means a full refund for the student and no payout
+            for you.
           </Rule>
         </div>
       </section>
@@ -156,8 +156,8 @@ export default function ForTutorsPage() {
           <div>
             <h2 className="text-[1.75rem] font-bold">Ready when you are</h2>
             <p className="mt-1 text-white/75">
-              Apply with your university email. Your profile goes live after a
-              person checks it.
+              Apply with your university email. Your profile goes live once our
+              team has reviewed it.
             </p>
           </div>
           <ButtonLink href="/register?role=tutor" size="lg" variant="marker">

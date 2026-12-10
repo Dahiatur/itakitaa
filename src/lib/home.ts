@@ -17,6 +17,16 @@ export function rankPopularCourses(
   rows: readonly CourseCountRow[],
   limit: number,
 ): string[] {
+  return rankCourseShowcase(rows, limit).map((course) => course.label);
+}
+
+export type CourseShowcaseItem = { label: string; tutorCount: number };
+
+/** Same ranking as rankPopularCourses, keeping the merged tutor count for showcase cards. */
+export function rankCourseShowcase(
+  rows: readonly CourseCountRow[],
+  limit: number,
+): CourseShowcaseItem[] {
   const groups = new Map<
     string,
     { label: string; best: number; total: number }
@@ -39,7 +49,7 @@ export function rankPopularCourses(
   return [...groups.values()]
     .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label))
     .slice(0, Math.max(0, limit))
-    .map((g) => g.label);
+    .map((g) => ({ label: g.label, tutorCount: g.total }));
 }
 
 export const WEEKS_PER_MONTH_ESTIMATE = 4;
@@ -74,7 +84,7 @@ export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
     studyLine: studyLine || null,
     photoUrl: tutor.photoUrl,
     hourlyRate: tutor.hourlyRate,
-    proof: "Uni email checked",
+    proof: "Verified tutor",
     ratingAvg: tutor.ratingAvg,
     ratingCount: tutor.ratingCount,
   };

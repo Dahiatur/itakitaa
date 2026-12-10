@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   WEEKS_PER_MONTH_ESTIMATE,
   estimateTutorEarnings,
+  rankCourseShowcase,
   rankPopularCourses,
   toTutorSummary,
 } from "@/lib/home";
@@ -28,6 +29,20 @@ describe("rankPopularCourses", () => {
       { courseName: "EEE  101", tutorCount: 2 },
     ];
     expect(rankPopularCourses(rows, 5)).toEqual(["EEE 101"]);
+  });
+});
+
+describe("rankCourseShowcase", () => {
+  it("keeps merged tutor counts for the showcase", () => {
+    const rows = [
+      { courseName: "eee 101", tutorCount: 1 },
+      { courseName: "EEE 101", tutorCount: 2 },
+      { courseName: "Math 2", tutorCount: 2 },
+    ];
+    expect(rankCourseShowcase(rows, 5)).toEqual([
+      { label: "EEE 101", tutorCount: 3 },
+      { label: "Math 2", tutorCount: 2 },
+    ]);
   });
 });
 
@@ -67,7 +82,7 @@ describe("toTutorSummary", () => {
     const s = toTutorSummary(base);
     expect(s.href).toBe("/tutors/sample-a");
     expect(s.studyLine).toBe("EEE, SUST · Year 4");
-    expect(s.proof).toBe("Uni email checked");
+    expect(s.proof).toBe("Verified tutor");
     expect(s.ratingCount).toBe(2);
   });
 

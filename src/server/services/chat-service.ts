@@ -158,7 +158,7 @@ export async function sendChatMessage(
   if (recentCount >= CHAT_RATE_LIMIT) {
     throw new ApiError(
       "RATE_LIMITED",
-      "You're sending messages quickly. Give it a minute and try again.",
+      "You're sending messages too quickly. Please wait a minute and try again.",
       429,
     );
   }

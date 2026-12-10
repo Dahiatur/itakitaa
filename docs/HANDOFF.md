@@ -74,6 +74,22 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-10 — D052 professional copy, English default, preview sample content
+
+- Copy rewritten again to a professional, clear tone (Farhan: "replace with more professional wordings"). `DESIGN.md` Copy and data now says so. Emails and policy pages still untouched.
+- For parents is English only; Bangla comes back with the language setting (old Bangla copy is in git history, PR 12).
+- Sample tutors (8), classes (4), reviews and stats served from `src/server/demo/sample-content.ts` when `SAMPLE_CONTENT=on` and not production. Set in Vercel for this branch's preview only. Booking/joining disabled for `sample_` ids; ink banner on every page.
+- Header: `AccountMenu` (initials avatar with dashboard/profile links and log out; profile icon to log in on phones when signed out). New kit `Avatar`.
+- `.shimmer` and `.glow-orb` on course banners, dark class cards and the class section (Farhan's screenshot comment).
+- Still not merged: waiting on Farhan's preview approval.
+
+### 2026-12-10 — D051 navbar, motion and carousels (with D050 Phases 2c and 3b)
+
+- New sticky header (`HeaderBar` client part: active link underline, glass on scroll, right-side menu on phones via Vaul), bottom nav gains Classes, new ink footer with columns.
+- Home: hero collage from real records, course ticker, "exam is coming" group-class banner and carousel, course showcase cards, tall tutor cards (8), real review row (shown from 3 reviews). Data: `getCourseShowcase`, `getReviewHighlights` in `landing-service.ts`.
+- Group class list and detail restyled (sticky seat card). Student dashboard split into Coming up / Earlier (`src/lib/dashboard.ts`, tested). Booking page gets a Held → Paid → Confirmed → Done progress bar and an ink Meet-link panel; no booking logic changed.
+- Copy pass (Farhan, 2026-12-10: "doesn't feel casual or human"): every student, parent and tutor-facing page rewritten in a friendly-senior voice. No more "Dhaka time" labels, "a person/a human checks", or defensive lines. Voice rules are in `DESIGN.md` under Copy and data. Emails and policy pages were not touched.
+- Not merged yet: Farhan asked to see a preview first. The EN/বাংলা switch is the next piece.
 ### 2026-12-10 — D053 Continue with Google
 
 - Google sign-in on `/login` and `/register`, shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Links existing accounts by verified email (`User.googleId`), new people finish at `/register/google`, students still do the SMS step at `/login/phone` when codes are on. Details and safety rules in D053.

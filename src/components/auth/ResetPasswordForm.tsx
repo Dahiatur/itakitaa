@@ -17,12 +17,12 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     setError(null);
 
     if (password !== confirm) {
-      setError("Those two passwords don't match. Try once more.");
+      setError("The passwords don't match. Please try again.");
       return;
     }
 
     if (!token) {
-      setError("That reset link is incomplete. Request a new one.");
+      setError("This reset link is incomplete. Please request a new one.");
       return;
     }
 
@@ -45,7 +45,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   if (!token) {
     return (
       <AuthCard
-        title="That link is incomplete"
+        title="This link is incomplete"
         subtitle="Password reset links expire after one hour."
       >
         <Link href="/forgot-password" className="btn-primary w-full">
@@ -59,7 +59,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     return (
       <AuthCard
         title="Password updated"
-        subtitle="Old sessions are signed out. Log in with your new password."
+        subtitle="You've been signed out on other devices. Log in with your new password."
       >
         <Link href="/login" className="btn-primary w-full">
           Log in
@@ -71,7 +71,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   return (
     <AuthCard
       title="Set a new password"
-      subtitle="Pick something at least 8 characters long."
+      subtitle="Use at least 8 characters."
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error ? <div className="error-box">{error}</div> : null}
@@ -103,7 +103,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
             autoComplete="new-password"
-            placeholder="Type it again"
+            placeholder="Re-enter your password"
             required
           />
         </div>

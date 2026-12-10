@@ -60,11 +60,18 @@ Every text pair used meets WCAG AA (4.5:1). Ink on highlighter is 14:1.
 - Tappable things press to 0.97 (`press` utility; built into `btn`).
 - Animate only `transform` and `opacity` (the highlighter swipe animates `background-size` once).
 - No scroll-jacking, no smooth-scroll library. Everything respects `prefers-reduced-motion` (handled globally in `globals.css`).
+- Scroll motion is CSS only (D051): `reveal` fades a block up as it enters the screen; `parallax` drifts decorative layers by `--drift` over the first screen of scroll; `lift` raises cards on hover; `floaty` bobs a doodle; `tilt` rotates by `--tilt`. Never put `parallax` on text people must read or on a form.
+- Carousels never autoplay. The next card always peeks so people know to swipe.
 
 ## Copy and data
 
-- Warm, plain, human. Students get "you"; the Bangla student voice is "তুমি", parents get "আপনি".
-- English is the default; a header switch moves to Bangla (Phase 4, `next-intl` with a cookie, no `/bn` routes). Course codes and names never translate.
+- Professional, clear and warm (D052). Full sentences, correct grammar, polite ("Please…"). Contractions are fine; slang, jokes, emoji and texting tone are not.
+- Students get "you". Say "we" or "our team" for itakitaa. The Bangla student voice will be "তুমি", parents "আপনি".
+- Only say what's useful. Don't state the obvious ("Real times, in Dhaka time"), don't defend the product ("No invented counts"), and don't explain internals ("The server recalculates it").
+- Every user is in Bangladesh, so never label times "Dhaka time" or "(Dhaka)".
+- Good: "If your tutor doesn't attend, you receive a full refund plus ৳20." Bad: "Tutor no-show: full refund plus ৳20 goodwill." Also bad: "Tutor ghosted? You get it all back lol."
+- English is the default on every page, including For parents. Bangla comes later as a language setting (`next-intl` with a cookie, no `/bn` routes). Course codes and names never translate.
+- Sample content (D052): the preview can show labelled sample tutors, classes and reviews when `SAMPLE_CONTENT=on`. Never on production, never in the database.
 - Money is integer taka, formatted only at the UI edge (`৳350`).
 - No fake numbers, ever. No star rating until a tutor has 3+ reviews.
 
@@ -90,6 +97,11 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 | `Sheet` (client) | Vaul bottom sheet for filters and confirmations |
 | `Toaster`, `toast` (client) | Sonner toasts, mounted per layout that needs them |
 | `EmptyState`, `Skeleton`, `TutorCardSkeleton` | friendly dead ends and same-size placeholders |
+| `Carousel` (client) | native scroll-snap row with prev/next buttons; `tone="dark"` on ink sections |
+| `Marquee` | slow ticker of real items, paused on hover, plain row with reduced motion |
+| `Avatar` | photo, or initials on a tone picked from the name |
+| `.shimmer` (CSS) | occasional light sweep plus a glow in `--glow`; needs `relative overflow-hidden`; off with reduced motion |
+| `.glow-orb` (CSS) | blurred, slowly pulsing colour spot behind a section |
 
 ## Every UI pull request
 
@@ -102,7 +114,7 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 
 0. Tailwind v4, fonts, tokens, this file. **(done)**
 1. Component kit and a dev-only gallery page. **(done)**
-2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards.
-3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat.
+2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards. **(done, plus D051 navbar, motion and carousels)**
+3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat. **(done except chat restyle)**
 4. Bangla switch, For tutors and For parents pages, dark mode, motion pass.
 5. Tutor dashboard polish, admin re-skin via tokens, remove legacy aliases, final audit.

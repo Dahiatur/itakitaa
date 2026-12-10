@@ -9,11 +9,17 @@ import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
 import { ReviewForm } from "@/components/booking/ReviewForm";
+import { ArrowLeft, Check, VideoCamera } from "@phosphor-icons/react/dist/ssr";
+import { Badge, Price } from "@/components/kit";
 import { HOLD_MINUTES } from "@/config/booking";
 import {
-  AUTO_RELEASE_HOURS,
-  disputeReasonLabel,
-} from "@/config/completion";
+  BOOKING_PROGRESS_STEPS,
+  BOOKING_STATUS_LABEL,
+  BOOKING_STATUS_TONE,
+  bookingProgressStep,
+  type DashboardBookingStatus,
+} from "@/lib/dashboard";
+import { AUTO_RELEASE_HOURS, disputeReasonLabel } from "@/config/completion";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { getCurrentUser } from "@/lib/current-user";
 import { getPusherClientConfig, getSupportWhatsapp } from "@/lib/env";
@@ -47,65 +53,53 @@ const timeOnly = new Intl.DateTimeFormat("en-BD", {
 });
 
 const headings: Record<string, string> = {
-  PENDING_PAYMENT: "Your time is held",
-  PAYMENT_SUBMITTED: "We're checking your payment",
+  PENDING_PAYMENT: "Your slot is on hold",
+  PAYMENT_SUBMITTED: "Payment under review",
   CONFIRMED: "Your session is confirmed",
-  COMPLETION_PENDING: "This session has finished",
-  COMPLETED: "Session complete",
-  DISPUTED: "A question is open",
+  COMPLETION_PENDING: "Please confirm your session",
+  COMPLETED: "Session completed",
+  DISPUTED: "Under review",
   CANCELLED: "Booking cancelled",
-  EXPIRED: "This booking ended",
+  EXPIRED: "Booking expired",
 };
 
 const descriptions: Record<string, string> = {
   PENDING_PAYMENT:
-    "Send the exact amount by bKash, then submit the transaction ID. Nothing has been charged yet.",
+    "Send the payment by bKash and submit the transaction ID below. You have not been charged yet.",
   PAYMENT_SUBMITTED:
-    "We received your payment details. A human will check them and update this page.",
-  CONFIRMED:
-    "Payment is confirmed and held safely by itakitaa. Your Meet link is below.",
+    "We're verifying your payment. This page will update as soon as it's confirmed.",
+  CONFIRMED: "Your payment is confirmed. Your Google Meet link is below.",
   COMPLETION_PENDING:
-    "Both sides can confirm the session so the tutor can be paid.",
-  COMPLETED: "Thanks for learning with itakitaa.",
+    "Once both of you confirm the session took place, the tutor will be paid.",
+  COMPLETED: "Thank you for learning with itakitaa.",
   DISPUTED:
-    "Our team is looking at this booking. Payouts are paused until it's resolved.",
+    "Our team is reviewing this booking. The payment is on hold until the matter is resolved.",
   CANCELLED: "This booking was cancelled.",
   EXPIRED:
-    "This booking ended before it could be confirmed. Any money received is refunded.",
-};
-
-const statusStyles: Record<string, string> = {
-  PENDING_PAYMENT: "bg-accent-soft text-accent",
-  PAYMENT_SUBMITTED: "bg-accent-soft text-accent",
-  CONFIRMED: "bg-brand-soft text-brand-dark",
-  COMPLETION_PENDING: "bg-brand-soft text-brand-dark",
-  COMPLETED: "bg-brand-soft text-brand-dark",
-  DISPUTED: "bg-danger-soft text-danger",
-  CANCELLED: "bg-cream text-muted",
-  EXPIRED: "bg-cream text-muted",
+    "This booking expired before it was confirmed. Any payment we received will be refunded.",
 };
 
 function cancellationCopy(reason: string | null): string | null {
   switch (reason) {
     case "PAYMENT_REVIEW_EXPIRED":
-      return "Our 12-hour review window ended before we could verify the payment. A full refund is being arranged — you don't need to do anything.";
+      return "We couldn't verify your payment within 12 hours, so a full refund is being arranged. You don't need to do anything.";
     case "PAYMENT_REJECTED":
-      return "We couldn't confirm the payment that was submitted. If money reached us, a full refund is being arranged.";
+      return "We couldn't verify the payment you submitted. If any money reached us, it will be refunded in full.";
     case "HOLD_EXPIRED":
-      return "The 15-minute hold ran out before payment details were submitted. Nothing was charged.";
+      return "The 15-minute hold expired before payment details were submitted. You have not been charged.";
     case "TUTOR_NO_SHOW":
-      return "The tutor didn't join this session. You get a full refund plus ৳20 goodwill from itakitaa.";
+      return "Your tutor didn't attend this session. You will receive a full refund plus ৳20 from itakitaa.";
     case "STUDENT_NO_SHOW":
-      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor is paid as for a completed session.";
+      return "This session was marked as a student no-show. Under the refund policy, no refund is due and the tutor is paid for the session.";
     case "TUTOR_CANCELLED":
-      return "The tutor cancelled this confirmed session. You get a full refund and the tutor isn't paid.";
+      return "Your tutor cancelled this session. You will receive a full refund.";
     case "STUDENT_EARLY":
     case "STUDENT_4_24H":
     case "STUDENT_1_4H":
     case "STUDENT_LATE":
-      return "You cancelled this confirmed session. The refund shown below follows the cancellation policy.";
+      return "You cancelled this session. Your refund below follows the refund policy.";
     case "ADMIN_CANCELLED":
-      return "The itakitaa team cancelled this session. You get a full refund.";
+      return "The itakitaa team cancelled this session. You will receive a full refund.";
     default:
       return null;
   }
@@ -188,112 +182,170 @@ export default async function BookingDetailPage({
     ? await listChatMessages(booking.id)
     : [];
   const pusherClientConfig = getPusherClientConfig();
+  const progressStep =
+    holdActive || booking.status !== "PENDING_PAYMENT"
+      ? bookingProgressStep(booking.status)
+      : null;
 
   return (
     <div className="mx-auto max-w-2xl">
       <Link
         href="/dashboard"
-        className="text-sm font-semibold text-brand hover:text-brand-dark"
+        className="flex min-h-11 w-fit items-center gap-1.5 text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
       >
-        ← Back to dashboard
+        <ArrowLeft aria-hidden weight="bold" className="size-4" />
+        Back to dashboard
       </Link>
 
-      <div className="mt-4 space-y-4">
-        <header className="card p-5 sm:p-6">
-          <span
-            className={`pill ${
-              statusStyles[booking.status] ?? "bg-cream text-muted"
-            }`}
-          >
-            {booking.status.replaceAll("_", " ").toLowerCase()}
-          </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {headings[booking.status] ?? "Your booking"}
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {descriptions[booking.status] ??
-              "Here are the details of this booking."}
-          </p>
-
-          <dl className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Booking code</dt>
-              <dd className="font-mono font-semibold">{booking.code}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Course</dt>
-              <dd className="text-right font-medium">{booking.courseName}</dd>
-            </div>
-            {booking.cohort ? (
+      <div className="mt-2 space-y-4">
+        <header className="overflow-hidden rounded-[1.25rem] border border-rule bg-paper shadow-card">
+          <div className="ruled px-5 pb-5 pt-5 sm:px-6">
+            <Badge
+              tone={
+                BOOKING_STATUS_TONE[booking.status as DashboardBookingStatus] ??
+                "neutral"
+              }
+            >
+              {BOOKING_STATUS_LABEL[booking.status as DashboardBookingStatus] ??
+                booking.status.replaceAll("_", " ").toLowerCase()}
+            </Badge>
+            <h1 className="mt-2 text-[1.75rem] font-bold motion-safe:animate-[reveal-up_500ms_var(--ease-out)_both] sm:text-[2.25rem]">
+              {headings[booking.status] ?? "Your booking"}
+            </h1>
+            <p className="mt-1 text-muted">
+              {descriptions[booking.status] ??
+                "Here are the details of this booking."}
+            </p>
+            {progressStep !== null ? (
+              <ol
+                className="mt-5 grid grid-cols-4 gap-1.5"
+                aria-label="Booking progress"
+              >
+                {BOOKING_PROGRESS_STEPS.map((label, i) => {
+                  const done = i < progressStep;
+                  const current = i === progressStep;
+                  return (
+                    <li key={label} aria-current={current ? "step" : undefined}>
+                      <span
+                        className={`block h-1.5 rounded-full ${
+                          done
+                            ? "bg-ballpoint"
+                            : current
+                              ? "bg-highlighter"
+                              : "bg-rule"
+                        }`}
+                      />
+                      <span
+                        className={`mt-1.5 flex items-center gap-1 text-[0.8125rem] font-semibold ${
+                          done || current ? "text-ink" : "text-muted"
+                        }`}
+                      >
+                        {done ? (
+                          <Check
+                            aria-hidden
+                            weight="bold"
+                            className="size-3.5 text-ballpoint"
+                          />
+                        ) : null}
+                        {label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : null}
+          </div>
+          <div className="px-5 pb-5 sm:px-6">
+            <dl className="space-y-3 border-t border-rule pt-4 text-small">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted">Group class</dt>
+                <dt className="text-muted">Booking code</dt>
+                <dd className="font-mono font-semibold">{booking.code}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Course</dt>
+                <dd className="text-right font-medium">{booking.courseName}</dd>
+              </div>
+              {booking.cohort ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Group class</dt>
+                  <dd className="text-right font-medium">
+                    <Link
+                      href={`/classes/${booking.cohort.code}`}
+                      className="text-brand hover:text-brand-dark"
+                    >
+                      {booking.cohort.title}
+                    </Link>
+                    <span className="block text-xs font-normal text-muted">
+                      One seat · everyone shares the same Meet
+                    </span>
+                  </dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">When</dt>
                 <dd className="text-right font-medium">
-                  <Link
-                    href={`/classes/${booking.cohort.code}`}
-                    className="text-brand hover:text-brand-dark"
-                  >
-                    {booking.cohort.title}
-                  </Link>
+                  {fullDateTime.format(booking.startAt)}
                   <span className="block text-xs font-normal text-muted">
-                    One seat · everyone shares the same Meet
+                    ends at {timeOnly.format(booking.endAt)}
                   </span>
                 </dd>
               </div>
-            ) : null}
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">When</dt>
-              <dd className="text-right font-medium">
-                {fullDateTime.format(booking.startAt)}
-                <span className="block text-xs font-normal text-muted">
-                  Dhaka time · ends {timeOnly.format(booking.endAt)}
-                </span>
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">{isStudent ? "Tutor" : "Student"}</dt>
-              <dd className="text-right font-medium">
-                {isStudent ? (
-                  <Link
-                    href={`/tutors/${booking.tutor.slug}`}
-                    className="text-brand hover:text-brand-dark"
-                  >
-                    {booking.tutor.user.name}
-                  </Link>
-                ) : (
-                  booking.student.name
-                )}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Session fee</dt>
-              <dd className="text-right font-medium">৳{booking.sessionFee}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Length</dt>
-              <dd className="text-right font-medium">
-                {booking.durationMinutes} minutes
-              </dd>
-            </div>
-          </dl>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">
+                  {isStudent ? "Tutor" : "Student"}
+                </dt>
+                <dd className="text-right font-medium">
+                  {isStudent ? (
+                    <Link
+                      href={`/tutors/${booking.tutor.slug}`}
+                      className="text-brand hover:text-brand-dark"
+                    >
+                      {booking.tutor.user.name}
+                    </Link>
+                  ) : (
+                    booking.student.name
+                  )}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Session fee</dt>
+                <dd className="text-right">
+                  <Price amount={booking.sessionFee} />
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Length</dt>
+                <dd className="text-right font-medium">
+                  {booking.durationMinutes} minutes
+                </dd>
+              </div>
+            </dl>
+          </div>
         </header>
 
         {meetLinkVisible ? (
-          <section className="card border-brand/30 p-5 sm:p-6">
-            <h2 className="text-base font-bold">Your Google Meet link</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              This is the link your tutor saved for this session. Join a minute
-              early. We record that the link was opened so support can help if
-              something goes wrong.
+          <section className="rounded-[1.25rem] bg-ink p-5 text-white sm:p-6">
+            <h2 className="flex items-center gap-2 font-display text-title font-bold">
+              <VideoCamera
+                aria-hidden
+                weight="bold"
+                className="size-6 text-highlighter"
+              />
+              Your Google Meet link
+            </h2>
+            <p className="mt-1 text-small leading-6 text-white/70">
+              Please join a minute or two early. We record when the link is
+              opened so our team can help if anything goes wrong.
             </p>
             <a
               href={`/api/bookings/${booking.id}/join`}
               target="_blank"
               rel="noreferrer"
-              className="btn-primary mt-3 w-full break-all sm:w-auto"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card bg-highlighter px-5 font-semibold text-ink transition-transform active:scale-[0.97] sm:w-auto"
             >
               Open Google Meet
             </a>
-            <p className="mt-2 break-all font-mono text-xs text-muted">
+            <p className="mt-2 break-all font-mono text-xs text-white/55">
               {booking.meetLink}
             </p>
           </section>
@@ -301,8 +353,8 @@ export default async function BookingDetailPage({
 
         {booking.status === "CONFIRMED" && !booking.meetLink ? (
           <div className="rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm leading-6">
-            Your tutor&apos;s meeting link isn&apos;t on file. Please contact
-            support and we&apos;ll connect you before the session.
+            Your tutor&apos;s meeting link isn&apos;t available yet. Please
+            contact support and we&apos;ll connect you before the session.
           </div>
         ) : null}
 
@@ -329,7 +381,9 @@ export default async function BookingDetailPage({
                     reviewHours={PAYMENT_REVIEW_HOURS}
                     holdExpiresAtIso={
                       booking.holdExpiresAt?.toISOString() ??
-                      new Date(now.getTime() + HOLD_MINUTES * 60_000).toISOString()
+                      new Date(
+                        now.getTime() + HOLD_MINUTES * 60_000,
+                      ).toISOString()
                     }
                     supportWhatsapp={getSupportWhatsapp()}
                   />
@@ -337,8 +391,8 @@ export default async function BookingDetailPage({
               ) : (
                 <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
                   <p>
-                    This hold has ended, so the time was released. Nothing has
-                    been charged. Book another slot when you&apos;re ready.
+                    This hold has expired and the slot has been released. You
+                    have not been charged.
                   </p>
                   <Link
                     href={`/tutors/${booking.tutor.slug}`}
@@ -351,36 +405,34 @@ export default async function BookingDetailPage({
             ) : (
               <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
                 <p>
-                  {studentFirstName} is holding this time. Payment instructions
-                  and the bKash details are visible only to the student.
+                  {studentFirstName} is holding this time. Payment details are
+                  visible only to the student.
                 </p>
                 <p>
-                  If payment isn&apos;t submitted in time, the time releases
-                  automatically and you can be booked again.
+                  If payment isn&apos;t submitted in time, the slot is released
+                  automatically.
                 </p>
               </div>
             )
           ) : booking.status === "PAYMENT_SUBMITTED" ? (
             <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
               <p>
-                Your payment details are with our team.{" "}
+                We&apos;ve received your payment details.{" "}
                 {booking.paymentReviewExpiresAt
                   ? `Your slot is reserved until ${fullDateTime.format(
                       booking.paymentReviewExpiresAt,
-                    )} (Dhaka time).`
-                  : `Your slot is reserved for ${PAYMENT_REVIEW_HOURS} hours.`}
+                    )} while we verify it.`
+                  : `Your slot is reserved for ${PAYMENT_REVIEW_HOURS} hours while we verify it.`}
               </p>
               <p>
-                We&apos;ll confirm the exact amount and update this page. If we
-                can&apos;t verify it in time, a refund is arranged automatically
-                and you&apos;ll be emailed.
+                Once it&apos;s confirmed, this page will update and we&apos;ll
+                email you. If we can&apos;t verify it in time, you&apos;ll receive
+                a full refund.
               </p>
               {isStudent && booking.payment?.trxId ? (
                 <p className="text-xs">
                   You submitted transaction{" "}
-                  <strong className="font-mono">
-                    {booking.payment.trxId}
-                  </strong>
+                  <strong className="font-mono">{booking.payment.trxId}</strong>
                   {booking.payment.claimedAmount
                     ? ` for ৳${booking.payment.claimedAmount}`
                     : ""}
@@ -388,26 +440,29 @@ export default async function BookingDetailPage({
                 </p>
               ) : null}
             </div>
-          ) : ["CONFIRMED", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(
-              booking.status,
-            ) ? (
+          ) : [
+              "CONFIRMED",
+              "COMPLETION_PENDING",
+              "COMPLETED",
+              "DISPUTED",
+            ].includes(booking.status) ? (
             <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
               {booking.status === "CONFIRMED" ? (
                 <>
                   <p>
                     Your payment is confirmed and held by itakitaa until the
-                    session is done. The tutor is paid after completion.
+                    session is complete. The tutor is paid afterwards.
                   </p>
                   <p>
-                    The Meet link above is the only place we&apos;ll share join
-                    details.
+                    We only share the meeting link on this page, so please ignore
+                    links sent elsewhere.
                   </p>
                 </>
               ) : null}
               {booking.status === "COMPLETION_PENDING" ? (
                 <p>
-                  Payment is confirmed and held safely. The tutor is paid after
-                  completion.
+                  Your payment is held securely. The tutor is paid once the
+                  session is confirmed.
                 </p>
               ) : null}
               {booking.status === "COMPLETED" ? (
@@ -422,8 +477,8 @@ export default async function BookingDetailPage({
               ) : null}
               {booking.status === "DISPUTED" ? (
                 <p>
-                  Your payment is still held safely by itakitaa. Payouts are
-                  paused while a person reviews this booking.
+                  Your payment remains held by itakitaa. Payouts are paused
+                  until our review is complete.
                 </p>
               ) : null}
             </div>
@@ -432,11 +487,11 @@ export default async function BookingDetailPage({
               {cancelCopy ? <p>{cancelCopy}</p> : null}
               {refunds.sessionPending > 0 || refunds.goodwillPending > 0 ? (
                 <p>
-                  Refund being arranged:{" "}
+                  Refund in progress:{" "}
                   <strong className="text-ink">
                     ৳{refunds.sessionPending + refunds.goodwillPending}
                   </strong>
-                  . Our team sends refunds by bKash and records the transaction.
+                  . We send refunds by bKash.
                 </p>
               ) : null}
               {refunds.sessionPaid > 0 || refunds.goodwillPaid > 0 ? (
@@ -445,7 +500,7 @@ export default async function BookingDetailPage({
                   <strong className="text-ink">
                     ৳{refunds.sessionPaid + refunds.goodwillPaid}
                   </strong>
-                  . Check your bKash messages for the transaction.
+                  . Please check your bKash messages.
                 </p>
               ) : null}
               {!cancelCopy &&
@@ -453,7 +508,7 @@ export default async function BookingDetailPage({
               refunds.goodwillPending === 0 &&
               refunds.sessionPaid === 0 &&
               refunds.goodwillPaid === 0 ? (
-                <p>Nothing was charged for this booking.</p>
+                <p>You were not charged for this booking.</p>
               ) : null}
             </div>
           )}
@@ -467,8 +522,8 @@ export default async function BookingDetailPage({
           ) : null}
 
           <p className="mt-3 text-xs leading-5 text-muted">
-            Money is held by itakitaa until the session is settled. Cancellations
-            and refunds follow the{" "}
+            Money is held by itakitaa until the session is settled.
+            Cancellations and refunds follow the{" "}
             <Link
               href="/policies/refund"
               className="font-semibold text-brand hover:text-brand-dark"
@@ -490,7 +545,9 @@ export default async function BookingDetailPage({
           <CompletionPanel
             bookingId={booking.id}
             isStudent={isStudent}
-            otherName={isStudent ? booking.tutor.user.name : booking.student.name}
+            otherName={
+              isStudent ? booking.tutor.user.name : booking.student.name
+            }
             autoReleaseAtIso={autoReleaseAt.toISOString()}
             initiallyConfirmed={initiallyConfirmed}
           />
@@ -518,9 +575,9 @@ export default async function BookingDetailPage({
               .
             </p>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Payouts are paused while a person reads the chat and payment
-              details. You can keep messaging in the chat below, and we&apos;ll
-              email you when there&apos;s an update.
+              Payouts are paused while our team reviews the chat and payment
+              details. You can continue messaging below, and we&apos;ll email you
+              with any updates.
             </p>
           </section>
         ) : null}
@@ -544,7 +601,8 @@ export default async function BookingDetailPage({
           <section className="card p-5 sm:p-6">
             <h2 className="text-base font-bold">Changed your mind?</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
-              Cancelling releases the time right away. Nothing has been charged.
+              Cancelling releases the slot immediately. You have not been
+              charged.
             </p>
             <div className="mt-3">
               <CancelBookingButton bookingId={booking.id} />
@@ -556,15 +614,15 @@ export default async function BookingDetailPage({
           <section className="card p-5 sm:p-6">
             <h2 className="text-base font-bold">Cancel this session</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
-              This is the exact split if you cancel now. The server recalculates
-              it when you confirm. The full rules are in the{" "}
+              This is the refund you&apos;ll receive if you cancel now. The
+              amount decreases closer to the session. See the{" "}
               <Link
                 href="/policies/refund"
                 className="font-semibold text-brand hover:text-brand-dark"
               >
                 Refund Policy
-              </Link>
-              .
+              </Link>{" "}
+              for details.
             </p>
             <div className="mt-3">
               <CancelConfirmedBooking
@@ -581,15 +639,16 @@ export default async function BookingDetailPage({
 
         {holdActive && !isStudent ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            {studentFirstName} is holding this time. If payment isn&apos;t sent
-            in time, it releases automatically and you can be booked again.
+            {studentFirstName} is holding this time. If payment isn&apos;t
+            submitted in time, the slot is released automatically.
           </div>
         ) : null}
 
         {booking.status === "CONFIRMED" && !isStudent && booking.endAt > now ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            Need to cancel? Contact support as soon as you can. The student gets
-            a full refund and no payout is created for a tutor cancellation.
+            Need to cancel? Please contact support as soon as possible. The
+            student will receive a full refund and no payout is made for this
+            session.
           </div>
         ) : null}
 
@@ -608,7 +667,7 @@ export default async function BookingDetailPage({
         ) : null}
 
         <p className="text-center text-xs leading-5 text-muted">
-          Keep your booking code handy when you contact support.
+          Please include your booking code when contacting support.
         </p>
       </div>
     </div>

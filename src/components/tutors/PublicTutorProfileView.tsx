@@ -1,7 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
+ 
+import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { ArrowLeft, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import {
+  Avatar,
   Badge,
   Button,
   ButtonLink,
@@ -32,22 +34,24 @@ export function PublicTutorProfileView({
   cohorts = [],
 }: {
   tutor: PublicTutorProfile;
-  booking: { href: string | null; nextSlotLabel: string | null };
+  booking: { href: string | null; nextSlotLabel: string | null; sample?: boolean };
   cohorts?: PublicCohort[];
 }) {
   const studyLine = [
-    [tutor.department, tutor.university].filter(Boolean).join(", "),
-    tutor.year ? `Year ${tutor.year}` : "",
+    departmentDisplayName(tutor.department),
+    universityYearLabel(tutor.university, tutor.year),
   ]
     .filter(Boolean)
     .join(" · ");
   const firstName = tutor.name.split(/\s+/)[0] || tutor.name;
   const showRating = shouldShowRating(tutor.ratingCount);
-  const bookingNote = booking.href
+  const bookingNote = booking.sample
+    ? "This is a sample profile, so booking is turned off in the preview."
+    : booking.href
     ? booking.nextSlotLabel
-      ? `Next open: ${booking.nextSlotLabel} (Dhaka time) · ${SESSION_MINUTES} min`
-      : `Pick a ${SESSION_MINUTES}-minute time on the next page.`
-    : `${firstName} hasn't published open times yet. We never show made-up slots.`;
+      ? `Next free: ${booking.nextSlotLabel} · ${SESSION_MINUTES} min`
+      : `Choose a ${SESSION_MINUTES}-minute time on the next step.`
+    : `${firstName} has no open times at the moment. Please check back soon.`;
 
   return (
     <div className="container-page pb-32 pt-4 sm:pt-6 md:pb-12">
@@ -67,20 +71,12 @@ export function PublicTutorProfileView({
       <div className="mt-3 grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
         <article className="min-w-0">
           <header className="flex items-start gap-4">
-            {tutor.photoUrl ? (
-              <img
-                src={tutor.photoUrl}
-                alt={`${tutor.name}'s profile photo`}
-                width={88}
-                height={88}
-                className="size-20 shrink-0 rounded-[1rem] object-cover sm:size-22"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="size-20 shrink-0 rounded-[1rem] bg-linear-135 from-ballpoint-soft to-ballpoint/45 sm:size-22"
-              />
-            )}
+            <Avatar
+              name={tutor.name}
+              photoUrl={tutor.photoUrl}
+              alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
+              className="size-20 rounded-[1rem] text-[1.75rem] sm:size-22"
+            />
             <div className="min-w-0">
               <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
                 {tutor.name}
@@ -89,7 +85,7 @@ export function PublicTutorProfileView({
                 <p className="mt-0.5 text-muted">{studyLine}</p>
               ) : null}
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Stamp animate>Uni email checked</Stamp>
+                <Stamp animate>Verified tutor</Stamp>
                 {tutor.videoUrl ? <Stamp>Demo reviewed</Stamp> : null}
               </div>
             </div>
@@ -167,7 +163,7 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                Course details aren&apos;t available right now.
+                We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
               </p>
             )}
           </section>
@@ -182,7 +178,7 @@ export function PublicTutorProfileView({
               </div>
             ) : (
               <p className="mt-2 text-muted">
-                The demo video isn&apos;t available right now.
+                The video couldn&apos;t be loaded. Please refresh the page.
               </p>
             )}
           </section>
@@ -193,8 +189,7 @@ export function PublicTutorProfileView({
                 Upcoming group classes
               </h2>
               <p className="mt-1 text-muted">
-                Small classes with {firstName}. Each seat is booked and paid on
-                its own.
+                Join a small group class with {firstName} for less than a one-on-one session.
               </p>
               <div className="mt-3 grid gap-3">
                 {cohorts.map((cohort) => (
@@ -249,9 +244,9 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                Reviews open after a paid session. We only show reviews from
-                real bookings, and the overall rating appears once {firstName}{" "}
-                has {MIN_REVIEWS_FOR_RATING}.
+                No reviews yet. Only students who have completed a session can
+                leave a review, and the rating appears once {firstName} has{" "}
+                {MIN_REVIEWS_FOR_RATING}.
               </p>
             )}
           </section>
@@ -259,17 +254,22 @@ export function PublicTutorProfileView({
 
         {/* Desktop: booking card beside the profile. */}
         <aside className="hidden md:block">
-          <div className="sticky top-6 rounded-card border border-rule p-5">
+          <div className="sticky top-24 rounded-card border border-rule p-5">
             <Price
               amount={tutor.hourlyRate}
               per="hour"
               className="text-[1.75rem]"
             />
             <p className="mt-2 text-small text-muted">{bookingNote}</p>
-            <BookAction href={booking.href} className="mt-4" block />
+            <BookAction
+              href={booking.href}
+              sample={booking.sample}
+              className="mt-4"
+              block
+            />
             <p className="mt-3 text-small text-muted">
-              Your money is held until the session happens. Tutor no-show: full
-              refund.
+              Your payment is held until the session takes place. If your tutor
+              doesn&apos;t attend, you receive a full refund.
             </p>
           </div>
         </aside>
@@ -290,7 +290,7 @@ export function PublicTutorProfileView({
                 : bookingNote}
             </p>
           </div>
-          <BookAction href={booking.href} />
+          <BookAction href={booking.href} sample={booking.sample} />
         </div>
       </div>
     </div>
@@ -299,13 +299,22 @@ export function PublicTutorProfileView({
 
 function BookAction({
   href,
+  sample,
   block,
   className,
 }: {
   href: string | null;
+  sample?: boolean;
   block?: boolean;
   className?: string;
 }) {
+  if (sample) {
+    return (
+      <Button disabled block={block} className={className}>
+        Sample profile
+      </Button>
+    );
+  }
   return href ? (
     <ButtonLink href={href} block={block} className={className}>
       Book a session

@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { getAppUrl } from "@/lib/env";
+import { isSampleContentEnabled } from "@/server/demo/sample-content";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
@@ -35,6 +36,12 @@ export default function RootLayout({
         >
           Skip to content
         </a>
+        {isSampleContentEnabled() ? (
+          <p className="bg-ink px-4 py-2 text-center text-small text-white">
+            <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
+            and reviews shown here are sample content for demonstration and can&apos;t be booked.
+          </p>
+        ) : null}
         <Header />
         <main id="main" className="flex-1">
           {children}

@@ -1,4 +1,9 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import {
+  isSampleContentEnabled,
+  sampleSearchTutors,
+  sampleTutorBySlug,
+} from "@/server/demo/sample-content";
 import { PUBLIC_REVIEW_LIMIT } from "@/config/reviews";
 import { SEARCH_FETCH_LIMIT, SEARCH_PAGE_SIZE } from "@/config/quality";
 import { prisma } from "@/lib/db";
@@ -214,6 +219,7 @@ export async function searchTutors(
   filters: SearchFilters,
   client: DbClient = prisma,
 ): Promise<SearchTutorsResult> {
+  if (isSampleContentEnabled()) return sampleSearchTutors(filters);
   const rows = await client.tutorProfile.findMany({
     where: buildTutorSearchWhere(filters),
     select: publicTutorSelect,
@@ -249,6 +255,7 @@ export async function getPublicTutorBySlug(
   slug: string,
   client: DbClient = prisma,
 ): Promise<PublicTutorProfile | null> {
+  if (isSampleContentEnabled()) return sampleTutorBySlug(slug);
   if (!slug) return null;
 
   const row = await client.tutorProfile.findFirst({

@@ -35,12 +35,12 @@ export function ForgotPasswordForm() {
   return (
     <AuthCard
       title="Forgot your password?"
-      subtitle="Put in your email and we'll send a reset link. It works for one hour."
+      subtitle="Enter your email and we'll send you a reset link. The link is valid for one hour."
       footer={
         <p>
           Remembered it?{" "}
           <Link href="/login" className="font-semibold text-brand">
-            Back to login
+            Back to log in
           </Link>
         </p>
       }

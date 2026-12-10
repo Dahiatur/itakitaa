@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HOLD_MINUTES } from "@/config/booking";
+import { Button } from "@/components/kit";
 import { postJson } from "@/lib/client-api";
+import { formatTaka } from "@/lib/format";
 
 export function JoinCohortButton({
   cohortId,
@@ -37,17 +39,12 @@ export function JoinCohortButton({
 
   return (
     <div>
-      <button
-        type="button"
-        className="btn-primary w-full"
-        onClick={handleJoin}
-        disabled={submitting}
-      >
-        {submitting ? "Holding your seat…" : `Take a seat · ৳${seatPrice}`}
-      </button>
-      <p className="mt-2 text-xs leading-5 text-muted">
-        We hold the seat for {HOLD_MINUTES} minutes while you pay with bKash.
-        Nothing is charged until you send the payment.
+      <Button block size="lg" onClick={handleJoin} disabled={submitting}>
+        {submitting ? "Reserving…" : `Reserve a seat · ${formatTaka(seatPrice)}`}
+      </Button>
+      <p className="mt-2 text-small text-muted">
+        Your seat is held for {HOLD_MINUTES} minutes while you complete
+        payment by bKash.
       </p>
       {error ? (
         <p role="alert" className="error-box mt-3">

@@ -70,7 +70,7 @@ export function ResendVerificationForm({
         className="btn-secondary w-full"
         disabled={submitting}
       >
-        {submitting ? "Sending…" : "Send a fresh verification link"}
+        {submitting ? "Sending…" : "Send a new verification link"}
       </button>
     </form>
   );

@@ -18,30 +18,28 @@ export async function MobileNav() {
   if (!user) {
     items = [
       { href: "/", label: "Home", icon: "home" },
-      { href: "/search", label: "Search", icon: "search" },
-      { href: "/login", label: "Log in", icon: "login" },
-      { href: "/register", label: "Sign up", icon: "user" },
+      { href: "/search", label: "Tutors", icon: "search" },
+      { href: "/classes", label: "Classes", icon: "group" },
     ];
   } else if (user.role === "ADMIN") {
     items = [
       { href: "/", label: "Home", icon: "home" },
       { href: "/search", label: "Search", icon: "search" },
       { href: "/admin", label: "Admin", icon: "shield" },
-      { href: "/policies", label: "Policies", icon: "user" },
     ];
   } else if (user.role === "TUTOR") {
     items = [
       { href: "/", label: "Home", icon: "home" },
-      { href: "/search", label: "Search", icon: "search" },
       { href: "/tutor/bookings", label: "Sessions", icon: "calendar" },
-      { href: "/tutor", label: "Dashboard", icon: "grid" },
+      { href: "/tutor/classes", label: "Classes", icon: "group" },
+      { href: "/tutor/profile", label: "Profile", icon: "user" },
     ];
   } else {
     items = [
       { href: "/", label: "Home", icon: "home" },
-      { href: "/search", label: "Search", icon: "search" },
+      { href: "/search", label: "Tutors", icon: "search" },
+      { href: "/classes", label: "Classes", icon: "group" },
       { href: "/dashboard", label: "Dashboard", icon: "grid" },
-      { href: "/policies", label: "Policies", icon: "user" },
     ];
   }
 

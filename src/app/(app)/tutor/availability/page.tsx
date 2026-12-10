@@ -18,13 +18,13 @@ export const dynamic = "force-dynamic";
 
 const statusNote: Record<string, string> = {
   DRAFT:
-    "Finish your profile and send it for review first. Availability opens as soon as you're approved.",
+    "Please complete your profile and submit it for review. You can set availability once it is approved.",
   PENDING_REVIEW:
-    "Your profile is with our review team right now. Availability opens as soon as you're approved.",
+    "Your profile is under review. You can set availability once it is approved.",
   REJECTED:
     "Once your profile is approved, you can publish weekly hours here.",
   SUSPENDED:
-    "Your profile is paused right now, so students can't book these hours. Please contact support so we can sort it out together.",
+    "Your profile is currently suspended, so students can't book these hours. Please contact support for help.",
 };
 
 export default async function TutorAvailabilityPage() {
@@ -67,8 +67,8 @@ export default async function TutorAvailabilityPage() {
             Build your tutor profile
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            Add your bio, courses, rate, and demo video. Once a human approves
-            your profile, you can publish the hours students can book.
+            Add your bio, courses, rate and demo video. Once we approve your
+            profile, you can set the hours students can book.
           </p>
           <Link href="/tutor/profile" className="btn-primary mt-5">
             Open your tutor profile
@@ -90,7 +90,7 @@ export default async function TutorAvailabilityPage() {
             Weekly availability
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Your safety window. Students only see times inside these hours.
+            Set the hours you&apos;re available to teach. Students can only book times within these hours.
           </p>
         </div>
         <Link

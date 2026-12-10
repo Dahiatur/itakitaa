@@ -16,77 +16,73 @@ import { formatTaka } from "@/lib/format";
 const appUrl = getAppUrl();
 
 export const metadata: Metadata = {
-  title: "অভিভাবকদের জন্য · For parents",
+  title: "For parents",
   description:
-    "itakitaa কীভাবে কাজ করে, টিউটরদের কীভাবে যাচাই করা হয়, আর আপনার টাকা কীভাবে নিরাপদ থাকে। How itakitaa checks tutors and keeps your money safe.",
+    "How itakitaa verifies its tutors, how sessions work, and how your payment is protected until each session takes place.",
   alternates: { canonical: `${appUrl}/for-parents` },
 };
 
 /*
-  Bangla first: this is the page a student forwards to the person who pays.
-  Parents are addressed as আপনি. An English summary follows for anyone who
-  prefers it. (D050 Phase 4)
+  English by default (D052). This is the page a student forwards to the person
+  who pays. A Bangla version returns with the language setting.
 */
 export default function ForParentsPage() {
   return (
     <div>
-      <section lang="bn" className="ruled border-b border-rule">
+      <section className="ruled border-b border-rule">
         <div className="container-page pb-10 pt-8 sm:pb-14 sm:pt-14">
-          <p className="font-semibold text-ballpoint">অভিভাবকদের জন্য</p>
-          <h1 className="mt-2 max-w-[20ch] text-display font-bold leading-[1.2] text-balance">
-            আপনার সন্তান পড়া বুঝবে একজন যাচাই করা সিনিয়রের কাছে
+          <p className="font-semibold text-ballpoint">For parents</p>
+          <h1 className="mt-2 max-w-[20ch] text-display font-bold text-balance">
+            Your child learns from a verified university senior
           </h1>
           <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
-            itakitaa-তে টিউটররা বাংলাদেশের বিশ্ববিদ্যালয়ের শিক্ষার্থী, যারা
-            কোর্সটা আগে পাস করেছে। ক্লাস হয় Google Meet-এ, একজনের সাথে একজন।
-            টাকা bKash-এ দেওয়া হয়, আর ক্লাস না হওয়া পর্যন্ত টাকা আমাদের কাছে
-            জমা থাকে।
+            Tutors on itakitaa are students at Bangladeshi universities who have
+            already completed the course they teach. Sessions take place
+            one-on-one on Google Meet. Payment is made by bKash to itakitaa and
+            is held until the session has taken place.
           </p>
-          <a
-            href="#english"
-            lang="en"
-            className="mt-4 inline-block font-semibold text-ballpoint"
-          >
-            Read in English ↓
-          </a>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <ButtonLink href="/search">Browse tutors</ButtonLink>
+            <ButtonLink href={policyHref("refund")} variant="secondary">
+              Refund policy
+            </ButtonLink>
+          </div>
         </div>
       </section>
 
-      <section lang="bn" className="container-page py-12">
-        <h2 className="text-[1.75rem] font-bold leading-[1.3]">
-          আমরা কী কী যাচাই করি
-        </h2>
+      <section className="container-page py-12">
+        <h2 className="text-[1.75rem] font-bold">How we verify tutors</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           <Card
             icon={<IdentificationCard aria-hidden className="size-6" />}
-            title="বিশ্ববিদ্যালয়ের ইমেইল"
+            title="University email"
           >
-            প্রত্যেক টিউটরকে নিজের বিশ্ববিদ্যালয়ের ইমেইল দিয়ে নিবন্ধন করতে
-            হয়।
+            Every tutor registers with their own university email address.
           </Card>
           <Card
             icon={<ShieldCheck aria-hidden className="size-6" />}
-            title="মানুষের হাতে যাচাই"
+            title="Reviewed by our team"
           >
-            ছবি, পরিচিতি আর একটা ডেমো ভিডিও আমাদের টিমের একজন দেখে অনুমোদন দেন।
-            তার আগে প্রোফাইল কেউ দেখতে পায় না।
+            A member of our team reviews each tutor&apos;s photo, bio and demo
+            video before approval. Profiles are not visible to anyone until
+            then.
           </Card>
           <Card
             icon={<ChatCircleText aria-hidden className="size-6" />}
-            title="নিরাপদ চ্যাট"
+            title="Safe messaging"
           >
-            সব কথা হয় অ্যাপের চ্যাটে। অস্বস্তিকর কিছু হলে এক চাপে রিপোর্ট করা
-            যায়, আর একজন মানুষ তা পড়ে দেখেন। চাইলে শুধু মহিলা টিউটর খোঁজা
-            যায়।
+            All communication happens in the in-app chat. Any conversation can
+            be reported in one tap and is reviewed by our team. Students can
+            also choose to see female tutors only.
           </Card>
         </div>
       </section>
 
-      <section lang="bn" className="border-y border-rule bg-panel">
+      <section className="border-y border-rule bg-panel">
         <div className="container-page grid gap-8 py-12 md:grid-cols-2 md:items-start">
           <div>
-            <h2 className="text-[1.75rem] font-bold leading-[1.3]">
-              আপনার টাকা কীভাবে নিরাপদ থাকে
+            <h2 className="text-[1.75rem] font-bold">
+              How your payment is protected
             </h2>
             <ul className="mt-5 space-y-4">
               <li className="flex gap-3">
@@ -95,8 +91,9 @@ export default function ForParentsPage() {
                   className="mt-1 size-5 shrink-0 text-ballpoint"
                 />
                 <span>
-                  টাকা পাঠানো হয় itakitaa-র bKash নম্বরে, টিউটরকে সরাসরি নয়।
-                  ক্লাস শেষ হওয়ার পরেই টিউটর টাকা পান।
+                  Payment is sent to itakitaa&apos;s bKash account, never
+                  directly to the tutor. Tutors are paid only after the session
+                  is completed.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -105,8 +102,9 @@ export default function ForParentsPage() {
                   className="mt-1 size-5 shrink-0 text-ballpoint"
                 />
                 <span>
-                  টিউটর ক্লাসে না এলে পুরো টাকা ফেরত, সাথে আমাদের পক্ষ থেকে আরও{" "}
-                  {formatTaka(TUTOR_NO_SHOW_GOODWILL_BDT, "bn")}।
+                  If a tutor does not attend, the student receives a full
+                  refund plus an additional{" "}
+                  {formatTaka(TUTOR_NO_SHOW_GOODWILL_BDT)} from us.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -115,71 +113,42 @@ export default function ForParentsPage() {
                   className="mt-1 size-5 shrink-0 text-margin"
                 />
                 <span>
-                  কেউ যদি ব্যক্তিগতভাবে যোগাযোগ করে itakitaa-র নামে টাকা চায়,
-                  দেবেন না। আমরা কখনো এভাবে টাকা চাই না।
+                  If anyone contacts you privately and asks for money in
+                  itakitaa&apos;s name, please do not pay. We never request
+                  payment that way.
                 </span>
               </li>
             </ul>
           </div>
           <div className="rounded-card border border-rule bg-paper p-4 sm:p-5">
-            <h3 className="font-semibold">ক্লাস বাতিল করলে কত টাকা ফেরত</h3>
-            <p className="mb-3 text-small text-muted" lang="en">
-              Refund if the student cancels
+            <h3 className="font-semibold">Refunds if the student cancels</h3>
+            <p className="mb-3 text-small text-muted">
+              The earlier a session is cancelled, the more is refunded.
             </p>
             <RefundLadder />
           </div>
         </div>
       </section>
 
-      <section lang="bn" className="container-page py-12">
-        <h2 className="text-[1.75rem] font-bold leading-[1.3]">
-          পড়াশোনার সততা
-        </h2>
-        <p className="mt-3 max-w-2xl">
-          টিউটর অধ্যায় বুঝিয়ে দেন, প্র্যাকটিস করান, আর শিক্ষার্থীর নিজের করা
-          উত্তর দেখে দেন। কারো হয়ে পরীক্ষা দেওয়া বা জমা দেওয়ার কাজ করে দেওয়া
-          এখানে নিষেধ।
+      <section className="container-page py-12">
+        <h2 className="text-[1.75rem] font-bold">Academic integrity</h2>
+        <p className="mt-3 max-w-2xl text-muted">
+          Tutors explain concepts, practise problems with the student and
+          review the student&apos;s own work. Sitting an exam or completing
+          work that will be submitted on someone&apos;s behalf is not allowed
+          on itakitaa.{" "}
+          <a
+            href={policyHref("academic-integrity")}
+            className="font-semibold text-ballpoint"
+          >
+            Read the academic integrity policy
+          </a>
         </p>
-        <div className="mt-5 flex flex-wrap gap-2" lang="en">
+        <div className="mt-5 flex flex-wrap gap-2">
           <ButtonLink href="/search">Find a tutor</ButtonLink>
           <ButtonLink href={policyHref("refund")} variant="secondary">
             Refund policy
           </ButtonLink>
-        </div>
-      </section>
-
-      <section id="english" className="border-t border-rule bg-panel">
-        <div className="container-page py-12">
-          <h2 className="text-[1.75rem] font-bold">In English</h2>
-          <div className="mt-4 max-w-2xl space-y-3 text-muted">
-            <p>
-              Tutors on itakitaa are Bangladeshi university students who passed
-              the course they teach. Sessions are 1-on-1 on Google Meet.
-            </p>
-            <p>
-              Every tutor signs up with a university email, and a person checks
-              their photo, bio and demo video before the profile is public. All
-              chat happens in the app with a one-tap report, and students can
-              search for female tutors only.
-            </p>
-            <p>
-              Payment goes by bKash to itakitaa, never straight to the tutor,
-              and is held until the session happens. If the tutor doesn&apos;t
-              join, the student gets a full refund plus{" "}
-              {formatTaka(TUTOR_NO_SHOW_GOODWILL_BDT)}. Cancellation refunds
-              follow the written ladder above.
-            </p>
-            <p>
-              Tutors explain and practise; they never sit exams or write work
-              that gets submitted.{" "}
-              <a
-                href={policyHref("academic-integrity")}
-                className="font-semibold text-ballpoint"
-              >
-                Academic integrity policy
-              </a>
-            </p>
-          </div>
         </div>
       </section>
     </div>

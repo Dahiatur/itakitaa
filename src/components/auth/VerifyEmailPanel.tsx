@@ -35,11 +35,11 @@ export function VerifyEmailPanel({ token }: { token?: string }) {
   if (verifiedEmail) {
     return (
       <AuthCard
-        title="Email verified ✓"
-        subtitle={`${verifiedEmail} is confirmed. You're ready to use itakitaa.`}
+        title="Email verified"
+        subtitle={`${verifiedEmail} has been verified. Your account is ready.`}
       >
         <div className="success-box">
-          Thanks for confirming. Now go find someone who gets the chapter.
+          Thank you for verifying your email. You can now book sessions.
         </div>
         <Link href="/login" className="btn-primary mt-5 w-full">
           Log in to continue
@@ -52,10 +52,10 @@ export function VerifyEmailPanel({ token }: { token?: string }) {
     return (
       <AuthCard
         title="Check your inbox"
-        subtitle="Open the verification link we emailed you. It works for 24 hours."
+        subtitle="Open the verification link we emailed you. It is valid for 24 hours."
       >
         <div className="rounded-xl border border-line bg-cream p-4 text-sm leading-6 text-muted">
-          Can&apos;t find it? Check spam, then send yourself a fresh link below.
+          Can&apos;t find it? Check your spam folder, or request a new link below.
         </div>
         <div className="mt-4">
           <ResendVerificationForm />
@@ -72,8 +72,8 @@ export function VerifyEmailPanel({ token }: { token?: string }) {
 
   return (
     <AuthCard
-      title="One quick click"
-      subtitle="Confirm your email so we know it's really you."
+      title="Verify your email"
+      subtitle="Confirm your email address to finish setting up your account."
     >
       {error ? <div className="error-box mb-4">{error}</div> : null}
 
