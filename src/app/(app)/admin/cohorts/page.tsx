@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { DateTime } from "luxon";
 import { AdminCohortCancel } from "@/components/admin/AdminCohortCancel";
+import { AdminRescheduleForm } from "@/components/admin/AdminRescheduleForm";
+import { TIMEZONE } from "@/config/booking";
 import { cohortWhenLabel } from "@/components/cohorts/CohortSummaryCard";
 import { COHORT_RULES } from "@/config/cohorts";
 import { getCurrentUser } from "@/lib/current-user";
@@ -27,6 +30,7 @@ export default async function AdminCohortsPage() {
   if (user.role !== "ADMIN") notFound();
 
   const rows = await listCohortsForAdmin();
+  const today = DateTime.now().setZone(TIMEZONE).toISODate() ?? "";
 
   // Cancelled classes that still have confirmed seats need a retry.
   const leftover = await prisma.booking.groupBy({
@@ -53,7 +57,13 @@ export default async function AdminCohortsPage() {
         A class runs when at least its minimum of students have paid. If it is
         still short {COHORT_RULES.fillDeadlineHours} hours before the start,
         cancel it here and every paid seat is refunded in full through the
-        refund queue. Review any submitted seat payments first.
+        refund queue. Review any submitted seat payments first. If the tutor
+        doesn&apos;t show, move the class to a new time or refund each seat
+        from its booking page. Maximum seats per class is set in{" "}
+        <Link href="/admin/settings" className="font-semibold text-brand hover:text-brand-dark">
+          settings
+        </Link>
+        .
       </p>
 
       {sorted.length === 0 ? (
@@ -85,7 +95,7 @@ export default async function AdminCohortsPage() {
                     </p>
                     <p className="mt-1 text-sm">
                       <strong>{cohort.seats.paid}</strong> paid of {cohort.minSeats} minimum ·{" "}
-                      {cohort.seats.taken} held or paid of {cohort.capacity} · ৳{cohort.seatPrice}/seat ·{" "}
+                      {cohort.seats.taken} held or paid of {cohort.capacity} · seats from ৳{cohort.seatPrice} (+৳{cohort.seatPriceStep} each after {cohort.minSeats}) ·{" "}
                       {cohort.commissionPercent}% commission
                     </p>
                     {cohort.pendingReview > 0 ? (
@@ -100,6 +110,15 @@ export default async function AdminCohortsPage() {
                   </div>
                   <span className={`pill shrink-0 self-start ${fill.className}`}>{fill.label}</span>
                 </div>
+                {cohort.status === "OPEN" ? (
+                  <div className="mt-3">
+                    <AdminRescheduleForm
+                      endpoint={`/api/admin/cohorts/${cohort.id}/reschedule`}
+                      minDate={today}
+                      label="Move class to a new time"
+                    />
+                  </div>
+                ) : null}
                 {canCancel ? (
                   <div className="mt-3">
                     <AdminCohortCancel

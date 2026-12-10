@@ -96,7 +96,7 @@ function cancellationCopy(reason: string | null): string | null {
     case "TUTOR_NO_SHOW":
       return "The tutor didn't join this session. You get a full refund plus ৳20 goodwill from itakitaa.";
     case "STUDENT_NO_SHOW":
-      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor receives 50% compensation.";
+      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor is paid as for a completed session.";
     case "TUTOR_CANCELLED":
       return "The tutor cancelled this confirmed session. You get a full refund and the tutor isn't paid.";
     case "STUDENT_EARLY":

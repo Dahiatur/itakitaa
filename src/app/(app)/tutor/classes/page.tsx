@@ -10,6 +10,7 @@ import { cohortStartWindow } from "@/lib/cohorts";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { listTutorCohorts } from "@/server/services/cohort-service";
+import { getCohortMaxSeats } from "@/server/services/settings-service";
 import { eligibleTutorWhere } from "@/server/services/search-service";
 
 export const metadata: Metadata = {
@@ -35,12 +36,13 @@ export default async function TutorClassesPage() {
   if (user.role !== "TUTOR") redirect("/classes");
 
   const now = new Date();
-  const [ready, cohorts] = await Promise.all([
+  const [ready, cohorts, maxSeats] = await Promise.all([
     prisma.tutorProfile.findFirst({
       where: { ...eligibleTutorWhere(now), userId: user.id },
       select: { courses: { select: { id: true, courseName: true }, orderBy: { courseName: "asc" } } },
     }),
     listTutorCohorts(user.id, { now }),
+    getCohortMaxSeats(),
   ]);
   const window = cohortStartWindow(now);
 
@@ -51,7 +53,7 @@ export default async function TutorClassesPage() {
           <span className="pill bg-brand-soft text-brand-dark">Tutor</span>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Group classes</h1>
           <p className="mt-1 text-sm text-muted">
-            Teach {COHORT_RULES.minCapacity}–{COHORT_RULES.maxCapacity} students at once in one Meet.
+            Teach {COHORT_RULES.baseSeats}–{maxSeats} students at once in one Meet.
           </p>
         </div>
         <Link href="/dashboard" className="btn-secondary min-h-10 px-3 py-2 text-sm">
@@ -67,6 +69,7 @@ export default async function TutorClassesPage() {
               courses={ready.courses}
               minDate={dhakaDay(window.earliest)}
               maxDate={dhakaDay(window.latest)}
+              maxSeats={maxSeats}
             />
           </div>
         ) : (
@@ -105,7 +108,7 @@ export default async function TutorClassesPage() {
                         {cohortWhenLabel(cohort.startAt, cohort.durationMinutes)}
                       </p>
                       <p className="mt-1 text-sm text-muted">
-                        {cohort.seats.paid} paid · {seatsLabel(cohort.seats.left, cohort.capacity)} · ৳{cohort.seatPrice}/seat
+                        {cohort.seats.paid} paid · {seatsLabel(cohort.seats.left, cohort.capacity)} · ৳{cohort.seatPrice}–{cohort.seatPrice + cohort.seatPriceStep * Math.max(0, cohort.capacity - cohort.minSeats)}/seat
                       </p>
                       {cohort.cancellationNote ? (
                         <p className="mt-1 text-xs text-muted">{cohort.cancellationNote}</p>

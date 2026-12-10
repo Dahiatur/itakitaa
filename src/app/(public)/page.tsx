@@ -394,8 +394,9 @@ export default async function HomePage() {
           </dl>
           <p className="mt-4 text-sm leading-6 text-muted">
             Tutor cancels: full refund, no payout. Tutor doesn&apos;t join: full
-            refund plus ৳{TUTOR_NO_SHOW_GOODWILL_BDT} goodwill. Student
-            doesn&apos;t join: no refund, and the tutor gets 50% compensation.
+            refund plus ৳{TUTOR_NO_SHOW_GOODWILL_BDT} goodwill, or a new time if
+            you prefer. Student doesn&apos;t join: no refund, and the tutor is
+            paid as normal.
           </p>
           <Link
             href={policyHref("refund")}

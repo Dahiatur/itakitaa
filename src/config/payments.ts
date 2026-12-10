@@ -98,12 +98,18 @@ export const STUDENT_CANCELLATION_LADDER: readonly CancellationTerms[] = [
   },
 ] as const;
 
+/**
+ * Student didn't join but the tutor did (owner rule, D049): no refund, and the
+ * tutor is paid exactly as for a completed session. `markNoShow` replaces the
+ * percent with the booking's own payout share (100 minus its snapshotted
+ * commission), so a group seat pays out at its 25% rate.
+ */
 export const STUDENT_NO_SHOW_TERMS: CancellationTerms = {
   key: "STUDENT_NO_SHOW",
   cancellationReason: "STUDENT_NO_SHOW",
   minHoursBeforeStart: null,
   refundPercent: 0,
-  tutorCompPercent: 50,
+  tutorCompPercent: 100 - COMMISSION_PERCENT,
   goodwill: 0,
 };
 

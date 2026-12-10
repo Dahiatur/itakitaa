@@ -371,8 +371,9 @@ const refund: PolicySection[] = [
         kind: "list",
         items: [
           "If a tutor cancels a confirmed session, you get 100% back and the tutor is not paid. The tutor may also be reviewed for a strike.",
-          "If a tutor does not join, you get 100% back plus the goodwill amount above, the tutor is not paid, and a no-show strike is recorded.",
-          "If you do not join a confirmed session, no refund is due and the tutor receives 50% of the session fee as compensation.",
+          "If a tutor does not join, you choose: 100% back plus the goodwill amount above, or a new time that suits you both. Either way the tutor gets a no-show strike.",
+          "A tutor who is more than 15 minutes late counts as not joining, unless you choose to go ahead with the session.",
+          "If you do not join a confirmed session and the tutor does, no refund is due. The tutor is paid as if the session happened, because they kept the time for you. Joining late doesn't extend the session.",
         ],
       },
       {
@@ -387,9 +388,13 @@ const refund: PolicySection[] = [
       {
         kind: "list",
         items: [
-          "A group-class seat is a booking of its own, so everything above applies to your seat: the cancellation table, no-shows, disputes, and reviews.",
-          `A class runs only if at least ${COHORT_RULES.minSeatsToRun} students have paid ${COHORT_RULES.fillDeadlineHours} hours before it starts. If it falls short, we cancel it and every paid seat gets 100% back.`,
+          "A group-class seat is a booking of its own, so everything above applies to your seat: the cancellation table, no-shows, disputes, and reviews. Nothing that happens to another student's seat changes yours.",
+          `The first ${COHORT_RULES.baseSeats} seats cost the tutor's base price, and each seat after that costs a little more. Your price is fixed when you take the seat.`,
+          `A class runs only if at least ${COHORT_RULES.baseSeats} students have paid ${COHORT_RULES.fillDeadlineHours} hours before it starts. If it falls short, we cancel it and every paid seat gets 100% back.`,
+          "If the tutor doesn't join, we either move the class to a new time or refund everyone. If you can't make the new time, you get 100% back.",
+          "If you don't join a class that runs, no refund is due.",
           "If the tutor cancels a group class, every paid seat gets 100% back.",
+          "If a class is cut short, for example the tutor drops out partway, report it from your booking within the completion window and a person reviews it, which can mean a partial refund.",
         ],
       },
     ],

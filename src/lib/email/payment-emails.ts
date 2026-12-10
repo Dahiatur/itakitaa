@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { sendTrackedEmail, type DbClient } from "@/lib/email/tracked";
 import {
   bookingCancelledEmail,
+  bookingRescheduledEmail,
   paymentConfirmedStudentEmail,
   paymentConfirmedTutorEmail,
   paymentRejectedEmail,
@@ -200,11 +201,48 @@ export async function sendBookingCancelledEmail(input: {
     refundAmount: input.refundAmount,
     goodwill: input.goodwill,
     url: bookingUrl(input.bookingId),
+    recipient: input.recipient,
   });
 
   return sendTrackedEmail({
     dedupeKey: `booking:${input.bookingId}:cancelled_${input.recipient}`,
     type: "BOOKING_CANCELLED",
+    to: input.user.email,
+    userId: input.user.id,
+    bookingId: input.bookingId,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    client: input.client,
+  });
+}
+
+export async function sendBookingRescheduledEmail(input: {
+  bookingId: string;
+  bookingCode: string;
+  courseName: string;
+  recipient: "student" | "tutor";
+  user: { id: string; name: string; email: string };
+  oldStartLabel: string;
+  newStartAt: Date;
+  newStartLabel: string;
+  note: string;
+  client?: DbClient;
+}) {
+  const template = bookingRescheduledEmail({
+    name: input.user.name,
+    bookingCode: input.bookingCode,
+    courseName: input.courseName,
+    oldStartLabel: input.oldStartLabel,
+    newStartLabel: input.newStartLabel,
+    note: input.note,
+    recipient: input.recipient,
+    url: bookingUrl(input.bookingId),
+  });
+
+  return sendTrackedEmail({
+    dedupeKey: `booking:${input.bookingId}:rescheduled@${input.newStartAt.getTime()}_${input.recipient}`,
+    type: "BOOKING_RESCHEDULED",
     to: input.user.email,
     userId: input.user.id,
     bookingId: input.bookingId,

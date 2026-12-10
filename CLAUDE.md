@@ -9,7 +9,7 @@ AGENTS.md holds the stack, commands, conventions and verification gate. This fil
 - This repo is the only codebase. The older `Itakitaa/ItaKitaa_MVP` repo is retired; port ideas from it, never files.
 - Pieces being ported from it: the bKash tokenized checkout/refund client (milestone 11, behind `PaymentProvider`), phone OTP at signup, and escalation of repeat chat flags to a fraud flag.
 - Payments at launch stay manual: bKash Send Money + TrxID, confirmed by an admin.
-- Next feature after the ports: cohorts, as a session with seat capacity (1 seat = 1-on-1). Not started; rates and the under-filled-cohort rule are still open in `docs/DECISIONS.md`.
+- Group classes (cohorts) are built as seat bookings on a `Cohort`; rules, rates and the under-filled rule are in D049 in `docs/DECISIONS.md`.
 
 ## Working rules for Claude Code (the 80/20)
 

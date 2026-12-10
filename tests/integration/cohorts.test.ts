@@ -11,8 +11,17 @@ import {
 } from "@/server/services/cohort-service";
 import {
   confirmPayment,
+  markNoShow,
   submitPayment,
 } from "@/server/services/payment-service";
+import {
+  rescheduleBooking,
+  rescheduleCohort,
+} from "@/server/services/reschedule-service";
+import {
+  getCohortMaxSeats,
+  setCohortMaxSeats,
+} from "@/server/services/settings-service";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -129,6 +138,7 @@ describeWithDatabase("group classes (cohorts)", () => {
     });
     const ids = bookings.map((b) => b.id);
     if (ids.length > 0) {
+      await prisma.strike.deleteMany({ where: { bookingId: { in: ids } } });
       await prisma.refund.deleteMany({ where: { bookingId: { in: ids } } });
       await prisma.payout.deleteMany({ where: { bookingId: { in: ids } } });
       await prisma.emailLog.deleteMany({ where: { bookingId: { in: ids } } });
@@ -136,6 +146,8 @@ describeWithDatabase("group classes (cohorts)", () => {
       await prisma.booking.deleteMany({ where: { id: { in: ids } } });
     }
     await prisma.cohort.deleteMany({ where: { tutorId: tutorProfileId } });
+    await prisma.strike.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.platformSetting.deleteMany({ where: { key: "cohort.maxSeats" } });
     await prisma.auditLog.deleteMany({ where: { actorId: { in: userIds } } });
     await prisma.emailLog.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.tutorProfile.deleteMany({ where: { id: tutorProfileId } });
@@ -155,6 +167,7 @@ describeWithDatabase("group classes (cohorts)", () => {
         durationMinutes: 120,
         seatPrice: 300,
         capacity: 5,
+        longMeetConfirmed: true,
       },
       { now },
       prisma,
@@ -163,7 +176,8 @@ describeWithDatabase("group classes (cohorts)", () => {
 
     const stored = await prisma.cohort.findUniqueOrThrow({ where: { id: cohort.id } });
     expect(stored.commissionPercent).toBe(25);
-    expect(stored.minSeats).toBe(5);
+    expect(stored.minSeats).toBe(3);
+    expect(stored.seatPriceStep).toBe(10);
 
     const slots = await getTutorSlots(tutorProfileId, now, prisma);
     const blocked = slots.filter(
@@ -187,6 +201,36 @@ describeWithDatabase("group classes (cohorts)", () => {
         prisma,
       ),
     ).rejects.toMatchObject({ code: "TIME_CONFLICT" });
+
+    const later = dhakaAhead(20, 18);
+    const base = {
+      courseId,
+      title: "Rules check",
+      date: later.date,
+      startTime: later.startTime,
+      durationMinutes: 60,
+      seatPrice: 300,
+      capacity: 10,
+    };
+    // Free Meet ends group calls at 60 minutes.
+    await expect(
+      createCohort(tutor.id, { ...base, durationMinutes: 90 }, { now }, prisma),
+    ).rejects.toMatchObject({ code: "MEET_LIMIT" });
+    // Default maximum is 10; an admin can lower or raise it.
+    await expect(
+      createCohort(tutor.id, { ...base, capacity: 11 }, { now }, prisma),
+    ).rejects.toMatchObject({ code: "TOO_MANY_SEATS" });
+    await setCohortMaxSeats(admin.id, 12, prisma);
+    expect(await getCohortMaxSeats(prisma)).toBe(12);
+    const big = await createCohort(tutor.id, { ...base, capacity: 12 }, { now }, prisma);
+    await prisma.cohort.delete({ where: { id: big.id } });
+    await expect(setCohortMaxSeats(admin.id, 31, prisma)).rejects.toMatchObject({
+      code: "INVALID_SETTING",
+    });
+    await expect(setCohortMaxSeats(tutor.id, 8, prisma)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await setCohortMaxSeats(admin.id, 10, prisma);
 
     await expect(
       createCohort(
@@ -254,13 +298,24 @@ describeWithDatabase("group classes (cohorts)", () => {
     const seats = await prisma.booking.count({ where: { cohortId: cohort.id } });
     expect(seats).toBe(5);
 
-    // Every seat shares the class time, price and the 25% snapshot.
+    // Every seat shares the class time and the 25% snapshot. The first three
+    // seats cost the base price, then each costs ৳10 more (3% of 250, rounded
+    // up to ৳5).
     const rows = await prisma.booking.findMany({ where: { cohortId: cohort.id } });
     for (const row of rows) {
-      expect(row.sessionFee).toBe(250);
       expect(row.commissionPercent).toBe(25);
       expect(row.startAt.getTime()).toBe(cohort.startAt.getTime());
     }
+    expect(rows.map((r) => r.sessionFee).sort((a, b) => a - b)).toEqual([
+      250, 250, 250, 260, 270,
+    ]);
+    const amounts = await prisma.payment.findMany({
+      where: { bookingId: { in: rows.map((r) => r.id) } },
+      select: { amountDue: true },
+    });
+    expect(amounts.map((a) => a.amountDue).sort((a, b) => a - b)).toEqual([
+      250, 250, 250, 260, 270,
+    ]);
   });
 
   it("stops one student holding two seats and reopens a lapsed hold", async () => {
@@ -410,5 +465,145 @@ describeWithDatabase("group classes (cohorts)", () => {
       prisma,
     );
     expect(rerun.bookingsCancelled).toBe(0);
+  });
+
+  it("pays the tutor normally when a student misses a class seat", async () => {
+    const when = dhakaAhead(13, 18);
+    const cohort = await createCohort(
+      tutor.id,
+      {
+        courseId,
+        title: "No-show check",
+        date: when.date,
+        startTime: when.startTime,
+        durationMinutes: 60,
+        seatPrice: 400,
+        capacity: 5,
+      },
+      { now },
+      prisma,
+    );
+    const seat = await joinCohort(students[6].id, cohort.id, { now }, prisma);
+    const paymentId = await pay(seat.id, students[6].id, 400);
+    await confirmPayment(admin.id, paymentId, { now }, prisma);
+
+    const before = await prisma.tutorProfile.findUniqueOrThrow({
+      where: { id: tutorProfileId },
+      select: { sessionsCancelled: true },
+    });
+    const result = await markNoShow(
+      admin.id,
+      seat.id,
+      { party: "STUDENT", note: "Student never opened the Meet link." },
+      { now },
+      prisma,
+    );
+    expect(result.amounts).toMatchObject({
+      refundAmount: 0,
+      tutorCompensation: 300,
+      platformRetained: 100,
+    });
+    const after = await prisma.tutorProfile.findUniqueOrThrow({
+      where: { id: tutorProfileId },
+      select: { sessionsCancelled: true },
+    });
+    expect(after.sessionsCancelled).toBe(before.sessionsCancelled);
+  });
+
+  it("moves a 1-on-1 after a tutor no-show and records the strike", async () => {
+    const slots = await getTutorSlots(tutorProfileId, now, prisma);
+    const booking = await createBooking(
+      students[3].id,
+      { tutorSlug, courseId, startAt: slots[2].startAt.toISOString() },
+      { now },
+      prisma,
+    );
+    const paymentId = await pay(booking.id, students[3].id, booking.sessionFee);
+    await confirmPayment(admin.id, paymentId, { now }, prisma);
+
+    const target = dhakaAhead(15, 10);
+    const moved = await rescheduleBooking(
+      admin.id,
+      booking.id,
+      {
+        date: target.date,
+        startTime: target.startTime,
+        reason: "TUTOR_NO_SHOW",
+        note: "Your tutor missed the session, so we moved it.",
+      },
+      { now },
+      prisma,
+    );
+    expect(moved.startAt.getTime()).toBe(target.at.getTime());
+    expect(moved.strikeId).not.toBeNull();
+
+    const row = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(row.status).toBe("CONFIRMED");
+    expect(row.startAt.getTime()).toBe(target.at.getTime());
+    expect(row.endAt.getTime() - row.startAt.getTime()).toBe(60 * 60_000);
+
+    // Can't move on top of the tutor's own class.
+    const classTime = dhakaAhead(5, 18);
+    await expect(
+      rescheduleBooking(
+        admin.id,
+        booking.id,
+        {
+          date: classTime.date,
+          startTime: classTime.startTime,
+          reason: "AGREED_CHANGE",
+          note: "Trying to land on the group class.",
+        },
+        { now },
+        prisma,
+      ),
+    ).rejects.toMatchObject({ code: "TIME_CONFLICT" });
+  });
+
+  it("moves a whole class and every seat with it", async () => {
+    const open = await listOpenCohorts({ now, tutorId: tutorProfileId }, prisma);
+    const cohort = open.find((c) => c.title === "One seat each")!;
+    const target = dhakaAhead(16, 18);
+
+    const moved = await rescheduleCohort(
+      admin.id,
+      cohort.id,
+      {
+        date: target.date,
+        startTime: target.startTime,
+        reason: "AGREED_CHANGE",
+        note: "The tutor has an exam, so the class moved by a week.",
+      },
+      { now },
+      prisma,
+    );
+    expect(moved.bookingsMoved).toBeGreaterThan(0);
+    expect(moved.strikeId).toBeNull();
+
+    const seats = await prisma.booking.findMany({
+      where: { cohortId: cohort.id, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } },
+    });
+    expect(seats.length).toBeGreaterThan(0);
+    for (const seat of seats) {
+      expect(seat.startAt.getTime()).toBe(target.at.getTime());
+    }
+    const stored = await prisma.cohort.findUniqueOrThrow({ where: { id: cohort.id } });
+    expect(stored.startAt.getTime()).toBe(target.at.getTime());
+
+    // A seat can't be moved on its own.
+    await expect(
+      rescheduleBooking(
+        admin.id,
+        seats[0].id,
+        {
+          date: target.date,
+          startTime: "10:00",
+          reason: "AGREED_CHANGE",
+          note: "Trying to move only one seat.",
+        },
+        { now },
+        prisma,
+      ),
+    ).rejects.toMatchObject({ code: "MOVE_THE_CLASS" });
   });
 });

@@ -55,13 +55,16 @@ export const createCohortSchema = z.object({
     .number({ error: "Choose how many seats to offer." })
     .int("Choose a whole number of seats.")
     .min(
-      COHORT_RULES.minCapacity,
-      `Offer at least ${COHORT_RULES.minCapacity} seats.`,
+      COHORT_RULES.baseSeats,
+      `Offer at least ${COHORT_RULES.baseSeats} seats.`,
     )
+    // The admin-set maximum is checked in the service.
     .max(
-      COHORT_RULES.maxCapacity,
-      `Offer at most ${COHORT_RULES.maxCapacity} seats.`,
+      COHORT_RULES.maxSeatsCeiling,
+      `Offer at most ${COHORT_RULES.maxSeatsCeiling} seats.`,
     ),
+  /** Required for classes longer than a free Google Meet group call. */
+  longMeetConfirmed: z.boolean().optional(),
 });
 
 export type CreateCohortInput = z.infer<typeof createCohortSchema>;
@@ -75,3 +78,36 @@ export const cancelCohortSchema = z.object({
 });
 
 export type CancelCohortInput = z.infer<typeof cancelCohortSchema>;
+
+export const cohortMaxSeatsSchema = z.object({
+  maxSeats: z.coerce
+    .number({ error: "Enter a number of seats." })
+    .int("Use a whole number of seats.")
+    .min(COHORT_RULES.maxSeatsFloor, `Use at least ${COHORT_RULES.maxSeatsFloor}.`)
+    .max(COHORT_RULES.maxSeatsCeiling, `Use at most ${COHORT_RULES.maxSeatsCeiling}.`),
+});
+
+const dateField = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the new date.");
+const timeField = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):(00|30)$/, "Pick a time on the hour or half hour.");
+
+/** Move a session or a class after a tutor no-show or an agreed change. */
+export const rescheduleSchema = z.object({
+  date: dateField,
+  startTime: timeField,
+  reason: z.enum(["TUTOR_NO_SHOW", "AGREED_CHANGE"], {
+    error: "Say why the session is moving.",
+  }),
+  note: z
+    .string()
+    .trim()
+    .min(10, "Write a short note the student will understand.")
+    .max(500, "Please keep the note under 500 characters."),
+});
+
+export type RescheduleInput = z.infer<typeof rescheduleSchema>;

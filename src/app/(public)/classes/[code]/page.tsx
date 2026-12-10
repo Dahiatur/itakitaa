@@ -29,7 +29,7 @@ export async function generateMetadata({
   if (!cohort) return { title: "Class not found", robots: { index: false } };
   return {
     title: `${cohort.title} — group class`,
-    description: `${cohort.courseName} with ${cohort.tutor.name}. ${cohortWhenLabel(cohort.startAt, cohort.durationMinutes)} (Dhaka). ৳${cohort.seatPrice} per seat.`,
+    description: `${cohort.courseName} with ${cohort.tutor.name}. ${cohortWhenLabel(cohort.startAt, cohort.durationMinutes)} (Dhaka). Seats from ৳${cohort.seatPrice}.`,
   };
 }
 
@@ -95,7 +95,7 @@ export default async function CohortPage({
       </p>
     );
   } else {
-    action = <JoinCohortButton cohortId={cohort.id} seatPrice={cohort.seatPrice} />;
+    action = <JoinCohortButton cohortId={cohort.id} seatPrice={cohort.nextSeatPrice} />;
   }
 
   return (
@@ -121,8 +121,10 @@ export default async function CohortPage({
 
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-xl bg-cream px-3 py-2">
-              <dt className="text-xs text-muted">Price</dt>
-              <dd className="font-bold">৳{cohort.seatPrice} per seat</dd>
+              <dt className="text-xs text-muted">Your seat</dt>
+              <dd className="font-bold">
+                {seat || full || cancelled ? `from ৳${cohort.seatPrice}` : `৳${cohort.nextSeatPrice}`}
+              </dd>
             </div>
             <div className="rounded-xl bg-cream px-3 py-2">
               <dt className="text-xs text-muted">Seats</dt>
@@ -171,6 +173,18 @@ export default async function CohortPage({
             <li>
               Everyone joins the same Google Meet. The link appears on your
               booking once your payment is confirmed.
+            </li>
+            <li>
+              The first {cohort.minSeats} seats cost ৳{cohort.seatPrice}
+              {cohort.seatPriceStep > 0
+                ? `, and each seat after that costs ৳${cohort.seatPriceStep} more. Your price is fixed when you take the seat`
+                : ""}
+              .
+            </li>
+            <li>
+              If you can&apos;t join, there&apos;s no refund once the class has
+              run. If the tutor doesn&apos;t show, you get a full refund or a
+              new time.
             </li>
             <li>
               The class runs only if at least {cohort.minSeats} students have

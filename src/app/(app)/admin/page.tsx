@@ -127,12 +127,20 @@ export default async function AdminPage() {
           flagged chats are live now.
         </p>
       </div>
-      <Link
-        href="/admin/audit"
-        className="btn-secondary mt-3 inline-flex min-h-10 px-3 py-2 text-sm"
-      >
-        Open audit log
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          href="/admin/audit"
+          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
+        >
+          Open audit log
+        </Link>
+        <Link
+          href="/admin/settings"
+          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
+        >
+          Settings
+        </Link>
+      </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {queues.map((queue) => {

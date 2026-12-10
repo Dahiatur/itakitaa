@@ -7,7 +7,10 @@ import { generateBookingCode, holdExpiryFrom } from "@/lib/booking";
 import {
   cohortFillState,
   cohortStartWindow,
+  fullClassGross,
   generateCohortCode,
+  seatPriceAt,
+  seatPriceStepFor,
   rangesOverlap,
   seatsLeft,
   seatsPaid,
@@ -31,6 +34,7 @@ import {
 } from "@/server/services/booking-service";
 import { cancelConfirmedBooking } from "@/server/services/payment-service";
 import { eligibleTutorWhere } from "@/server/services/search-service";
+import { getCohortMaxSeats } from "@/server/services/settings-service";
 import { getMediaUrl } from "@/server/storage";
 
 /**
@@ -145,6 +149,20 @@ export async function createCohort(
     );
   }
 
+  const maxSeats = await getCohortMaxSeats(client);
+  if (input.capacity > maxSeats) {
+    const message = `Offer at most ${maxSeats} seats for now.`;
+    throw new ApiError("TOO_MANY_SEATS", message, 422, { capacity: message });
+  }
+
+  if (
+    input.durationMinutes > COHORT_RULES.freeMeetGroupLimitMinutes &&
+    !input.longMeetConfirmed
+  ) {
+    const message = `Free Google accounts end group calls after ${COHORT_RULES.freeMeetGroupLimitMinutes} minutes. Confirm your Meet account allows longer calls, or pick ${COHORT_RULES.freeMeetGroupLimitMinutes} minutes.`;
+    throw new ApiError("MEET_LIMIT", message, 422, { durationMinutes: message });
+  }
+
   const startAt = dhakaStart(input.date, input.startTime);
   if (!startAt) {
     throw new ApiError("INVALID_START", "That date didn't look right.", 400, {
@@ -199,8 +217,9 @@ export async function createCohort(
       endAt,
       durationMinutes: input.durationMinutes,
       seatPrice: input.seatPrice,
+      seatPriceStep: seatPriceStepFor(input.seatPrice),
       capacity: input.capacity,
-      minSeats: Math.min(COHORT_RULES.minSeatsToRun, input.capacity),
+      minSeats: COHORT_RULES.baseSeats,
       commissionPercent: COHORT_RULES.commissionPercent,
     },
     select: { id: true, code: true, startAt: true, endAt: true },
@@ -220,6 +239,7 @@ const cohortCardSelect = {
   endAt: true,
   durationMinutes: true,
   seatPrice: true,
+  seatPriceStep: true,
   capacity: true,
   minSeats: true,
   commissionPercent: true,
@@ -233,14 +253,25 @@ type CohortCardRow = Prisma.CohortGetPayload<{ select: typeof cohortCardSelect }
 export type CohortCard = Omit<CohortCardRow, "bookings"> & {
   seats: CohortSeats;
   fill: FillState;
+  /** What the next student would pay; fixed once they take the seat. */
+  nextSeatPrice: number;
+  /** Gross if every seat sells, before commission. */
+  fullClassGross: number;
 };
 
 function toCard(row: CohortCardRow, now: Date): CohortCard {
   const { bookings, ...rest } = row;
   const seats = seatSummary(row.capacity, bookings, now);
+  const ladder = {
+    basePrice: row.seatPrice,
+    step: row.seatPriceStep,
+    baseSeats: row.minSeats,
+  };
   return {
     ...rest,
     seats,
+    nextSeatPrice: seatPriceAt({ ...ladder, seatNumber: seats.taken + 1 }),
+    fullClassGross: fullClassGross({ ...ladder, capacity: row.capacity }),
     fill: cohortFillState({
       startAt: row.startAt,
       minSeats: row.minSeats,
@@ -405,6 +436,8 @@ export async function joinCohort(
             endAt: true,
             durationMinutes: true,
             seatPrice: true,
+            seatPriceStep: true,
+            minSeats: true,
             capacity: true,
             commissionPercent: true,
             tutor: { select: { userId: true, hourlyRate: true } },
@@ -448,13 +481,22 @@ export async function joinCohort(
           );
         }
 
-        if (seatsTaken(cohort.bookings, now) >= cohort.capacity) {
+        const taken = seatsTaken(cohort.bookings, now);
+        if (taken >= cohort.capacity) {
           throw new ApiError(
             "COHORT_FULL",
             "This class just filled up. Nothing has been charged.",
             409,
           );
         }
+
+        // Price is set by seat order and frozen on the booking (D049).
+        const price = seatPriceAt({
+          basePrice: cohort.seatPrice,
+          step: cohort.seatPriceStep,
+          baseSeats: cohort.minSeats,
+          seatNumber: taken + 1,
+        });
 
         // Retire this student's own lapsed hold so the unique index is free.
         await tx.booking.updateMany({
@@ -484,7 +526,7 @@ export async function joinCohort(
             endAt: cohort.endAt,
             durationMinutes: cohort.durationMinutes,
             hourlyRate: cohort.tutor.hourlyRate,
-            sessionFee: cohort.seatPrice,
+            sessionFee: price,
             commissionPercent: cohort.commissionPercent,
             status: "PENDING_PAYMENT",
             holdExpiresAt: holdExpiryFrom(now),
@@ -505,10 +547,10 @@ export async function joinCohort(
             bookingId: booking.id,
             provider: "MANUAL",
             status: "PENDING",
-            amount: cohort.seatPrice,
-            amountDue: cohort.seatPrice,
+            amount: price,
+            amountDue: price,
             commission: 0,
-            tutorPayout: cohort.seatPrice,
+            tutorPayout: price,
           },
         });
 

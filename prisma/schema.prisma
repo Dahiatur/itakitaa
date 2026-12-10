@@ -160,6 +160,7 @@ enum EmailType {
   REPORT_ALERT
   FLAG_ALERT
   TUTOR_WARNING
+  BOOKING_RESCHEDULED
 }
 
 enum CancellationReason {
@@ -394,7 +395,10 @@ model Cohort {
   startAt           DateTime     @db.Timestamptz(3)
   endAt             DateTime     @db.Timestamptz(3)
   durationMinutes   Int
+  // Price of each of the first `minSeats` seats. Every seat after that costs
+  // `seatPriceStep` more than the one before (D049).
   seatPrice         Int
+  seatPriceStep     Int          @default(0)
   capacity          Int
   minSeats          Int
   commissionPercent Int
@@ -411,6 +415,16 @@ model Cohort {
 
   @@index([status, startAt])
   @@index([tutorId, startAt])
+}
+
+/// Admin-editable platform settings (D049). One row per key; the code holds
+/// the default and the allowed range for every key.
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model Payment {

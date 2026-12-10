@@ -1,3 +1,6 @@
+-- AlterEnum
+ALTER TYPE "EmailType" ADD VALUE 'BOOKING_RESCHEDULED';
+
 -- CreateEnum
 CREATE TYPE "CohortStatus" AS ENUM ('OPEN', 'CANCELLED');
 
@@ -19,6 +22,7 @@ CREATE TABLE "Cohort" (
     "endAt" TIMESTAMPTZ(3) NOT NULL,
     "durationMinutes" INTEGER NOT NULL,
     "seatPrice" INTEGER NOT NULL,
+    "seatPriceStep" INTEGER NOT NULL DEFAULT 0,
     "capacity" INTEGER NOT NULL,
     "minSeats" INTEGER NOT NULL,
     "commissionPercent" INTEGER NOT NULL,
@@ -30,6 +34,17 @@ CREATE TABLE "Cohort" (
     "updatedAt" TIMESTAMPTZ(3) NOT NULL,
 
     CONSTRAINT "Cohort_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PlatformSetting" (
+    "key" TEXT NOT NULL,
+    "value" JSONB NOT NULL,
+    "updatedById" TEXT,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL,
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PlatformSetting_pkey" PRIMARY KEY ("key")
 );
 
 -- CreateIndex
@@ -84,7 +99,7 @@ ALTER TABLE "Cohort"
 
 ALTER TABLE "Cohort"
   ADD CONSTRAINT "Cohort_price_positive"
-  CHECK ("seatPrice" > 0);
+  CHECK ("seatPrice" > 0 AND "seatPriceStep" >= 0);
 
 ALTER TABLE "Cohort"
   ADD CONSTRAINT "Cohort_commission_range"

@@ -87,6 +87,42 @@ export function rangesOverlap(
   return aStart.getTime() < bEnd.getTime() && bStart.getTime() < aEnd.getTime();
 }
 
+/** Price added to each seat after the base, from the base seat price. */
+export function seatPriceStepFor(basePrice: number): number {
+  const raw = (basePrice * COHORT_RULES.priceStepPercent) / 100;
+  const round = COHORT_RULES.priceStepRoundTo;
+  return Math.max(round, Math.ceil(raw / round) * round);
+}
+
+/**
+ * Price of seat number `seatNumber` (1-based). Seats up to `baseSeats` cost the
+ * base price; each one after that costs `step` more than the previous seat.
+ * The price is fixed when the seat is taken and never changes afterwards.
+ */
+export function seatPriceAt(input: {
+  basePrice: number;
+  step: number;
+  baseSeats: number;
+  seatNumber: number;
+}): number {
+  const extra = Math.max(0, input.seatNumber - input.baseSeats);
+  return input.basePrice + input.step * extra;
+}
+
+/** What a full class pays in total, before commission. */
+export function fullClassGross(input: {
+  basePrice: number;
+  step: number;
+  baseSeats: number;
+  capacity: number;
+}): number {
+  let total = 0;
+  for (let n = 1; n <= input.capacity; n += 1) {
+    total += seatPriceAt({ ...input, seatNumber: n });
+  }
+  return total;
+}
+
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /** Human-friendly class code, e.g. GRP-7F3K-9Q2M. */

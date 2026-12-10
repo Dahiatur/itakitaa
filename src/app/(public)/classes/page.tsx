@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Group classes",
-  description: `Small group classes of up to ${COHORT_RULES.maxCapacity} students, run by verified university tutors. Pay per seat with bKash.`,
+  description: "Small group classes run by verified university tutors. Pay for one seat with bKash; early seats cost less.",
 };
 
 export default async function ClassesPage() {
@@ -33,10 +33,11 @@ export default async function ClassesPage() {
           Learn together, pay less
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Small classes of {COHORT_RULES.minCapacity}–{COHORT_RULES.maxCapacity}{" "}
-          students with a verified tutor, usually before an exam. You pay for
-          one seat. If a class doesn&apos;t reach {COHORT_RULES.minSeatsToRun}{" "}
-          students a day before it starts, we cancel it and refund you in full.
+          Small classes with a verified tutor, usually before an exam. You pay
+          for one seat, and the first {COHORT_RULES.baseSeats} seats in every
+          class cost the least. If a class doesn&apos;t reach{" "}
+          {COHORT_RULES.baseSeats} paid students a day before it starts, we
+          cancel it and refund you in full.
         </p>
 
         <div className="mt-6 space-y-3">

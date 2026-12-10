@@ -4,7 +4,10 @@ import { COHORT_COMMISSION_PERCENT, COMMISSION_PERCENT } from "@/config/payments
 import {
   cohortFillState,
   cohortStartWindow,
+  fullClassGross,
   generateCohortCode,
+  seatPriceAt,
+  seatPriceStepFor,
   isSeatTaken,
   rangesOverlap,
   seatsLeft,
@@ -112,11 +115,34 @@ describe("create cohort validation", () => {
   });
 
   it("rejects capacity, price, time and length outside the rules", () => {
-    expect(createCohortSchema.safeParse({ ...valid, capacity: "4" }).success).toBe(false);
-    expect(createCohortSchema.safeParse({ ...valid, capacity: "16" }).success).toBe(false);
+    expect(createCohortSchema.safeParse({ ...valid, capacity: "2" }).success).toBe(false);
+    expect(createCohortSchema.safeParse({ ...valid, capacity: "31" }).success).toBe(false);
     expect(createCohortSchema.safeParse({ ...valid, seatPrice: "99" }).success).toBe(false);
     expect(createCohortSchema.safeParse({ ...valid, seatPrice: "300.5" }).success).toBe(false);
     expect(createCohortSchema.safeParse({ ...valid, startTime: "19:15" }).success).toBe(false);
     expect(createCohortSchema.safeParse({ ...valid, durationMinutes: "45" }).success).toBe(false);
+  });
+});
+
+describe("seat price ladder", () => {
+  it("rounds the step up to ৳5 with a ৳5 floor", () => {
+    expect(seatPriceStepFor(300)).toBe(10); // 3% = 9 → 10
+    expect(seatPriceStepFor(100)).toBe(5); // 3% = 3 → 5
+    expect(seatPriceStepFor(500)).toBe(15); // 3% = 15
+    expect(seatPriceStepFor(2000)).toBe(60);
+  });
+
+  it("charges the base for the first seats, then steps up", () => {
+    const ladder = { basePrice: 300, step: 10, baseSeats: COHORT_RULES.baseSeats };
+    expect([1, 2, 3, 4, 5, 10].map((n) => seatPriceAt({ ...ladder, seatNumber: n }))).toEqual([
+      300, 300, 300, 310, 320, 370,
+    ]);
+    // 3×300 + 310+320+…+370 = 900 + 2380
+    expect(fullClassGross({ ...ladder, capacity: 10 })).toBe(3280);
+  });
+
+  it("defaults to 3 base seats and a maximum of 10", () => {
+    expect(COHORT_RULES.baseSeats).toBe(3);
+    expect(COHORT_RULES.defaultMaxSeats).toBe(10);
   });
 });

@@ -46,8 +46,8 @@ export function CohortSummaryCard({
           ) : null}
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-lg font-extrabold text-ink">৳{cohort.seatPrice}</p>
-          <p className="text-xs text-muted">per seat</p>
+          <p className="text-lg font-extrabold text-ink">৳{cohort.nextSeatPrice}</p>
+          <p className="text-xs text-muted">next seat</p>
         </div>
       </div>
       <p
