@@ -74,7 +74,14 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 0 (setup and tokens)
+### 2026-12-10 — D050 UI redesign, Phase 1 (component kit)
+
+- New kit in `src/components/kit/` (exported from `index.ts`): Button/ButtonLink, Field, Chip/ChipLink, Badge, Stamp, Highlight, Price, SeatMeter, TutorSummaryCard, CourseSearch, SlotPicker, PayPanel, CopyButton, Sheet (Vaul), Toaster (Sonner), EmptyState, Skeletons. Icons from `@phosphor-icons/react` (`/dist/ssr` in server components).
+- `src/lib/format.ts` with `formatTaka` (integer-only, Bangla digits), `shouldShowRating` (3+ reviews), `seatsLeftLabel`; covered by `tests/unit/format.test.ts`.
+- `/dev/ui` shows every part with sample content and returns 404 in production.
+- Nothing in existing pages uses the kit yet; Phase 2 rebuilds home, search, tutor profile, cohort and course pages with it.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 0 (setup and tokens)
 
 - Tailwind v3 → v4.3.5 via the official upgrade tool: `tailwind.config.ts` and `autoprefixer` removed, `@tailwindcss/postcss` added, `@tailwind` directives replaced with `@import "tailwindcss"`, `@layer components` classes now `@utility`. The codemod renamed v3 classes (`rounded` → `rounded-sm`, `shadow-sm` → `shadow-xs`, `break-words` → `wrap-break-word`, `outline-none` → `outline-hidden`, `backdrop-blur` → `backdrop-blur-sm`).
 - New `src/styles/tokens.css` (palette, type scale, radius, motion) and `src/app/fonts.ts` (Anek Latin, Anek Bangla, Hind Siliguri via `next/font`). Old colour names are aliases onto the new palette, so every page already shows the new look.
