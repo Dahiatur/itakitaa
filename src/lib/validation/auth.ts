@@ -84,6 +84,61 @@ export const registerSchema = z
     }
   });
 
+/**
+ * Finishing a sign-up that started with Google (D053). The email comes from
+ * Google, so it is checked here for the tutor university rule.
+ */
+export function googleSignupSchema(email: string) {
+  return z
+    .object({
+      role: z.enum(ROLES),
+      name: z
+        .string()
+        .trim()
+        .min(2, "Tell us your name — at least 2 characters.")
+        .max(80, "That name is a little too long."),
+      phone: phoneSchema,
+      gender: z.enum(GENDERS).optional(),
+      department: z.string().trim().max(120).optional(),
+      year: z.coerce.number().int().min(1).max(6).optional(),
+    })
+    .superRefine((value, ctx) => {
+      if (value.role !== "TUTOR") return;
+
+      if (!isUniversityEmail(email)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["role"],
+          message:
+            "Tutors need a university Google account (ending in .edu.bd or .ac.bd). Sign up as a student, or use your university email.",
+        });
+      }
+      if (!value.gender) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["gender"],
+          message: "Please choose a gender — students use this filter for safety.",
+        });
+      }
+      if (!value.department) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["department"],
+          message: "Which department are you in?",
+        });
+      }
+      if (!value.year) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["year"],
+          message: "Which year are you in?",
+        });
+      }
+    });
+}
+
+export type GoogleSignupInput = z.infer<ReturnType<typeof googleSignupSchema>>;
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password."),

@@ -74,6 +74,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-10 — D053 Continue with Google
+
+- Google sign-in on `/login` and `/register`, shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Links existing accounts by verified email (`User.googleId`), new people finish at `/register/google`, students still do the SMS step at `/login/phone` when codes are on. Details and safety rules in D053.
+- Migration `20261210020000_google_sign_in` adds `User.googleId` (nullable, unique).
+- Google Cloud redirect URI: `<NEXTAUTH_URL>/api/auth/callback/google`.
+
 ### 2026-12-10 — D049 group classes (cohorts)
 
 - Tutors publish group classes at `/tutor/classes`; students browse `/classes` and take a seat at `/classes/[code]`, which creates a normal 15-minute hold and the usual bKash payment page. Admin watches fill, moves or cancels classes at `/admin/cohorts` (new console tile), and sets maximum seats at `/admin/settings`.

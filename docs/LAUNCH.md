@@ -30,6 +30,7 @@ separately for Preview, with a **non-production database**).
 | `DIRECT_URL` | Direct or session-pooler URL used by `prisma migrate deploy` |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` (no trailing slash) |
 | `NEXTAUTH_URL` | Same origin as `NEXT_PUBLIC_APP_URL` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional. Google OAuth web client; redirect URI `<NEXTAUTH_URL>/api/auth/callback/google` (D053) |
 | `NEXTAUTH_SECRET` | 32+ random bytes, hex; different from `CRON_SECRET` |
 | `EMAIL_PROVIDER` | `resend` |
 | `RESEND_API_KEY` | Resend API key for the verified domain |
