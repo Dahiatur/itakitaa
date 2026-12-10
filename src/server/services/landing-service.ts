@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { rankPopularCourses } from "@/lib/home";
 import type { LandingStats } from "@/lib/landing";
 import {
   eligibleTutorWhere,
@@ -62,4 +63,26 @@ export async function getFeaturedTutors(
   );
 
   return result.results.slice(0, limit);
+}
+
+/**
+ * Course names that eligible tutors teach, most-taught first, for the one-tap
+ * chips under the home search. Real data only: an empty list hides the chips.
+ */
+export async function getPopularCourses(
+  limit = 6,
+  client: PrismaClient = prisma,
+): Promise<string[]> {
+  if (limit <= 0) return [];
+  const rows = await client.tutorCourse.groupBy({
+    by: ["courseName"],
+    where: { tutor: eligibleTutorWhere() },
+    _count: { tutorId: true },
+    orderBy: { _count: { tutorId: "desc" } },
+    take: 50,
+  });
+  return rankPopularCourses(
+    rows.map((row) => ({ courseName: row.courseName, tutorCount: row._count.tutorId })),
+    limit,
+  );
 }
