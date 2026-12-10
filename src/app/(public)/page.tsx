@@ -26,6 +26,7 @@ import {
   EmptyState,
   Highlight,
   Marquee,
+  Illustration,
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
@@ -407,6 +408,7 @@ export default async function HomePage() {
       >
         <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
           <div>
+            <Illustration name="payment-lock" className="mb-4 w-32 sm:w-40" />
             <h2 id="refund-heading" className="text-[1.75rem] font-bold">
               Your payment is protected until the session takes place
             </h2>
@@ -538,13 +540,16 @@ export default async function HomePage() {
 
       {/* 7. Last call: the search again, not a slogan. */}
       <section className="ruled border-t border-rule">
-        <div className="reveal container-page py-14">
-          <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
-          <CourseSearch
-            courses={courses}
-            inputId="course-search-bottom"
-            className="mt-4 max-w-xl"
-          />
+        <div className="reveal container-page grid items-center gap-6 py-14 md:grid-cols-[minmax(0,1fr)_16rem]">
+          <div>
+            <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
+            <CourseSearch
+              courses={courses}
+              inputId="course-search-bottom"
+              className="mt-4 max-w-xl"
+            />
+          </div>
+          <Illustration name="exam-crunch" className="mx-auto hidden w-56 md:block" />
         </div>
       </section>
     </div>

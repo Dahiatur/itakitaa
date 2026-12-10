@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 import { RefundLadder } from "@/components/home/RefundLadder";
-import { ButtonLink } from "@/components/kit";
+import { ButtonLink, Illustration } from "@/components/kit";
 import { TUTOR_NO_SHOW_GOODWILL_BDT } from "@/config/payments";
 import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
@@ -51,7 +51,10 @@ export default function ForParentsPage() {
       </section>
 
       <section className="container-page py-12">
-        <h2 className="text-[1.75rem] font-bold">How we verify tutors</h2>
+        <div className="flex items-center gap-4">
+          <Illustration name="verified-badge" className="w-16 shrink-0 sm:w-20" />
+          <h2 className="text-[1.75rem] font-bold">How we verify tutors</h2>
+        </div>
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           <Card
             icon={<IdentificationCard aria-hidden className="size-6" />}

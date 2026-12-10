@@ -24,3 +24,4 @@ export { CopyButton } from "./CopyButton";
 export { Sheet } from "./Sheet";
 export { SlotPicker, type SlotDay } from "./SlotPicker";
 export { Toaster, toast } from "./Toaster";
+export { Illustration, type IllustrationName } from "./Illustration";

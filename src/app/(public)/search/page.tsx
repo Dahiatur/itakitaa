@@ -174,6 +174,7 @@ export default async function SearchPage(props: {
                 </>
               ) : (
                 <EmptyState
+                  illustration="empty-notebook"
                   className="mt-3"
                   title={
                     hasFilters
