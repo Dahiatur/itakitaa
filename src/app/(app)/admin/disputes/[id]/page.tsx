@@ -90,7 +90,7 @@ export default async function AdminDisputeDetailPage({
                 {dispute.status.toLowerCase()}
               </span>
             </div>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">
+            <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-6">
               {dispute.details}
             </p>
             <p className="mt-3 text-xs text-muted">
@@ -209,7 +209,7 @@ export default async function AdminDisputeDetailPage({
                       {dispute.payoutAmount ?? 0}
                     </p>
                   </div>
-                  <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">
+                  <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-6">
                     {dispute.resolutionNote}
                   </p>
                   <p className="mt-2 text-xs text-muted">

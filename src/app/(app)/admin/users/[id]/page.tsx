@@ -285,7 +285,7 @@ export default async function AdminUserDetailPage({
                         {strike.isActive ? "active" : "inactive"}
                       </span>
                     </div>
-                    <p className="mt-1 whitespace-pre-wrap break-words leading-6">
+                    <p className="mt-1 whitespace-pre-wrap wrap-break-word leading-6">
                       {strike.reason}
                     </p>
                     <p className="mt-1 text-xs text-muted">
@@ -356,7 +356,7 @@ export default async function AdminUserDetailPage({
                       </span>
                     </div>
                     {review.comment ? (
-                      <p className="mt-1 whitespace-pre-wrap break-words leading-6 text-muted">
+                      <p className="mt-1 whitespace-pre-wrap wrap-break-word leading-6 text-muted">
                         {review.comment}
                       </p>
                     ) : null}
@@ -405,7 +405,7 @@ export default async function AdminUserDetailPage({
                             {dateTime.format(report.createdAt)}
                           </p>
                           {report.details ? (
-                            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
+                            <p className="mt-1 whitespace-pre-wrap wrap-break-word text-xs leading-5 text-muted">
                               {report.details}
                             </p>
                           ) : null}
@@ -440,7 +440,7 @@ export default async function AdminUserDetailPage({
                             {dateTime.format(report.createdAt)}
                           </p>
                           {report.details ? (
-                            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted">
+                            <p className="mt-1 whitespace-pre-wrap wrap-break-word text-xs leading-5 text-muted">
                               {report.details}
                             </p>
                           ) : null}

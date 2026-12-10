@@ -60,7 +60,7 @@ function ReviewCard({ review }: { review: AdminReviewRow }) {
       </div>
 
       {review.comment ? (
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+        <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-6">
           {review.comment}
         </p>
       ) : (
@@ -112,7 +112,7 @@ function StrikeCard({ strike }: { strike: ActiveStrikeRow }) {
         {strike.user.name} ({strike.user.role.toLowerCase()}) &middot;{" "}
         {strike.user.email}
       </p>
-      <p className="mt-1 whitespace-pre-wrap break-words leading-6">
+      <p className="mt-1 whitespace-pre-wrap wrap-break-word leading-6">
         {strike.reason}
       </p>
       <Link

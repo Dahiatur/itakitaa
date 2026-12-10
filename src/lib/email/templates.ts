@@ -10,11 +10,11 @@ function escapeHtml(value: string): string {
 function layout(body: string): string {
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:#FFF8EF;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1D1B16;">
-    <div style="max-width:560px;margin:0 auto;background:#FFFDF9;border:1px solid #E7DCCB;border-radius:20px;padding:28px;">
-      <div style="font-size:22px;font-weight:800;color:#0F6B5A;margin-bottom:20px;">itakitaa</div>
+  <body style="margin:0;padding:24px;background:#F5F7FE;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#141A33;">
+    <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #DDE3F6;border-radius:20px;padding:28px;">
+      <div style="font-size:22px;font-weight:800;color:#2337C6;margin-bottom:20px;">itakitaa</div>
       ${body}
-      <p style="margin:28px 0 0;padding-top:18px;border-top:1px solid #E7DCCB;font-size:12px;color:#6B6257;">
+      <p style="margin:28px 0 0;padding-top:18px;border-top:1px solid #DDE3F6;font-size:12px;color:#545A74;">
         itakitaa — peer tutoring, made human.<br />
         If this wasn't you, you can ignore this email.
       </p>
@@ -25,9 +25,9 @@ function layout(body: string): string {
 
 function button(url: string, label: string): string {
   return `<p style="margin:24px 0;">
-    <a href="${escapeHtml(url)}" style="display:inline-block;background:#0F6B5A;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;">${escapeHtml(label)}</a>
+    <a href="${escapeHtml(url)}" style="display:inline-block;background:#2337C6;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;">${escapeHtml(label)}</a>
   </p>
-  <p style="font-size:13px;color:#6B6257;word-break:break-all;">Or paste this link: ${escapeHtml(url)}</p>`;
+  <p style="font-size:13px;color:#545A74;word-break:break-all;">Or paste this link: ${escapeHtml(url)}</p>`;
 }
 
 export function verificationEmail(input: { name: string; url: string }): {
@@ -218,7 +218,7 @@ export function paymentRejectedEmail(input: {
     html: layout(`
       <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, we couldn't confirm that payment.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> wasn't confirmed. Here's what our team found:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
       ${refundLine}
       <p style="margin:0 0 8px;line-height:1.6;">The time has been released. You can book again whenever you're ready.</p>
       ${button(input.url, "Find another time")}
@@ -376,7 +376,7 @@ export function tutorRejectedEmail(input: {
     html: layout(`
       <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, a small fix needed.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">We reviewed your profile and can't approve it just yet. Here's what our team noticed:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is normal — most profiles need one small tweak. Update what you can and submit again whenever you're ready.</p>
       ${button(input.url, "Update my profile")}
       <p style="margin:0;line-height:1.6;">If something in this note doesn't make sense, reply and we'll explain.</p>
@@ -405,7 +405,7 @@ export function reportAlertAdminEmail(input: {
       <h1 style="font-size:22px;margin:0 0 12px;">A booking chat was reported</h1>
       <p style="margin:0 0 8px;line-height:1.6;"><strong>${reporter}</strong> reported <strong>${reported}</strong> on booking <strong>${code}</strong>.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Category: ${category}</p>
-      ${details ? `<p style="margin:0 0 8px;padding:12px 14px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${details}</p>` : ""}
+      ${details ? `<p style="margin:0 0 8px;padding:12px 14px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${details}</p>` : ""}
       <p style="margin:0 0 8px;line-height:1.6;">Read the full chat transcript before deciding anything. Reports are not automatic punishment.</p>
       ${button(input.url, "Open the report queue")}
     `),
@@ -561,7 +561,7 @@ export function tutorWarningEmail(input: {
     html: layout(`
       <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, a note from our team.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">A person on our team reviewed a recent concern and recorded a warning on your account. Here is what we saw:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#FFF8EF;border:1px solid #E7DCCB;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is a warning, not a suspension. Please take it seriously: repeated issues can lead to limits on your account.</p>
       <p style="margin:0 0 8px;line-height:1.6;">If you think we've misunderstood something, reply to this email. A human will read it.</p>
       ${button(input.url, "Open your dashboard")}

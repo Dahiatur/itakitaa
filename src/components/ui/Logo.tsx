@@ -4,10 +4,10 @@ export function Logo({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/"
-      className={`text-xl font-extrabold tracking-tight text-brand ${className}`}
+      className={`font-display text-[1.375rem] font-extrabold tracking-[-0.03em] text-ballpoint ${className}`}
       aria-label="itakitaa home"
     >
-      itakitaa<span className="text-accent">.</span>
+      itakitaa
     </Link>
   );
 }

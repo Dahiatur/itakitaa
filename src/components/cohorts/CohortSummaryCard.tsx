@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Price, SeatMeter } from "@/components/kit";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
 import type { PublicCohort } from "@/server/services/cohort-service";
 
@@ -46,15 +47,15 @@ export function CohortSummaryCard({
           ) : null}
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-lg font-extrabold text-ink">৳{cohort.nextSeatPrice}</p>
-          <p className="text-xs text-muted">next seat</p>
+          <Price amount={cohort.nextSeatPrice} per="seat" className="text-lg" />
+          <p className="text-xs text-muted">{full ? "class full" : "next seat"}</p>
         </div>
       </div>
-      <p
-        className={`pill mt-3 ${full ? "bg-cream text-muted" : "bg-brand-soft text-brand-dark"}`}
-      >
-        {seatsLabel(cohort.seats.left, cohort.capacity)}
-      </p>
+      <SeatMeter
+        className="mt-3"
+        capacity={cohort.capacity}
+        taken={cohort.capacity - cohort.seats.left}
+      />
     </Link>
   );
 }

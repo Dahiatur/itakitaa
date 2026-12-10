@@ -292,3 +292,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** The owner wants one platform for 1-on-1 and small exam-rescue classes. Reusing the booking as the seat means no second money engine and no new dispute or refund rules. Early seats costing less rewards the students who make a class viable.
 
 **Impact:** Numbers live in `src/config/cohorts.ts` and `src/config/payments.ts`; changing them affects only new classes and bookings. Tutors confirm completion per seat and get one reminder per seat for now. Future admin settings (commission rates, price step, fill deadline) should reuse `PlatformSetting` and `settings-service.ts`.
+
+## D050 — New UI: "a senior's notes" design system, built in six phases
+
+**Decision:** Rebuild the interface (not the backend) around the look of a senior's annotated notes: paper white, ballpoint blue #2337C6, one highlighter mark per screen (#DDF54A), margin red #D93A30 for warnings only, tilted verification stamps. Anek Latin/Anek Bangla for display and Hind Siliguri for text, loaded with `next/font`. English is the default with an EN · বাংলা switch (Phase 4, `next-intl` with a cookie). Tailwind moves from v3 to v4 so tokens live in CSS (`src/styles/tokens.css`); the rules are in `DESIGN.md`. Six phases, one PR each: 0 setup and tokens, 1 component kit, 2 public pages, 3 booking/pay/auth/dashboard, 4 Bangla/parents/tutors pages/dark mode, 5 tutor dashboard and admin re-skin.
+
+**Why:** Farhan approved the plan on 2026-12-10 (https://claude.ai/artifact/Xkpe59bXadREqkbvcZ8vT6). The old cream/teal skin read as generic; the notes idea comes straight from what the product sells and gives proof-first trust (verified grade stamps, refund promise beside the money).
+
+**Impact:** Phase 0 maps the old colour names (`cream`, `line`, `brand`, `accent`, `danger`) onto the new palette so every page is re-skinned at once without touching markup; later phases remove the aliases page by page. `autoprefixer` and `tailwind.config.ts` are gone (Tailwind v4 uses `@tailwindcss/postcss` and CSS `@theme`). Email templates and the global error page use the new hex values inline.

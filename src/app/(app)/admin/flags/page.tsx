@@ -136,7 +136,7 @@ export default async function AdminFlagsPage() {
 
                 {flag.message ? (
                   <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5">
-                    <p className="max-h-28 overflow-hidden whitespace-pre-wrap break-words text-sm leading-6">
+                    <p className="max-h-28 overflow-hidden whitespace-pre-wrap wrap-break-word text-sm leading-6">
                       {flag.message.content}
                     </p>
                     <p className="mt-2 text-xs text-muted">
@@ -148,7 +148,7 @@ export default async function AdminFlagsPage() {
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>
                     Matched:{" "}
-                    <code className="break-all rounded bg-danger-soft px-1.5 py-0.5 font-mono text-danger">
+                    <code className="break-all rounded-sm bg-danger-soft px-1.5 py-0.5 font-mono text-danger">
                       {flag.matchedText ?? flag.type.toLowerCase()}
                     </code>
                   </span>

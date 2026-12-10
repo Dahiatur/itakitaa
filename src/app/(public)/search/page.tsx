@@ -1,11 +1,20 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { X } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import {
+  ButtonLink,
+  CourseSearch,
+  EmptyState,
+  TutorSummaryCard,
+} from "@/components/kit";
+import { FilterSheetButton } from "@/components/tutors/FilterSheetButton";
 import { SearchPagination } from "@/components/tutors/SearchPagination";
-import { TutorCard } from "@/components/tutors/TutorCard";
 import { TutorFilters } from "@/components/tutors/TutorFilters";
 import { UNIVERSITIES } from "@/config/universities";
 import { getAppUrl } from "@/lib/env";
+import { toTutorSummary } from "@/lib/home";
 import { parseSearchFilters } from "@/lib/search";
+import { activeFilterChips } from "@/lib/search-chips";
 import { searchTutors } from "@/server/services/search-service";
 
 export const dynamic = "force-dynamic";
@@ -31,13 +40,9 @@ export default async function SearchPage(props: {
 }) {
   const searchParams = await props.searchParams;
   const { filters, error } = parseSearchFilters(searchParams);
-  const hasFilters = Boolean(
-    filters.q ||
-      filters.university ||
-      filters.femaleOnly ||
-      filters.minPrice !== null ||
-      filters.maxPrice !== null,
-  );
+  const chips = activeFilterChips(filters);
+  const hasFilters = Boolean(filters.q || chips.length > 0);
+  const universities = UNIVERSITIES.map((university) => university.name);
 
   const results = error ? null : await searchTutors(filters);
   const firstResult =
@@ -49,101 +54,156 @@ export default async function SearchPage(props: {
     : 0;
 
   return (
-    <div className="container-page py-8 sm:py-10">
-      <div className="max-w-2xl">
-        <span className="pill bg-brand-soft text-brand-dark">
-          Verified student tutors
-        </span>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Find someone who already passed it.
-        </h1>
-        <p className="mt-3 text-base leading-7 text-muted sm:text-lg">
-          Search by course, course code, or university. Every tutor here has a
-          reviewed photo, a demo video, and a real university email.
-        </p>
-      </div>
+    <div className="container-page py-6 sm:py-10">
+      <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
+        {filters.q ? (
+          <>
+            Tutors for <span className="text-ballpoint">{filters.q}</span>
+          </>
+        ) : (
+          "Find someone who already passed it"
+        )}
+      </h1>
 
-      <div className="mt-6">
-        <TutorFilters
-          filters={filters}
-          universities={UNIVERSITIES.map((university) => university.name)}
-        />
-      </div>
-
-      {error ? (
-        <div className="error-box mt-5" role="alert">
-          {error}
-        </div>
-      ) : null}
-
-      {results ? (
-        <section className="mt-7" aria-labelledby="results-heading">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="results-heading" className="text-lg font-bold">
-              {results.total === 0
-                ? "No tutors found"
-                : results.total === 1
-                  ? "1 tutor found"
-                  : `${results.total} tutors found`}
-            </h2>
-            {results.total > results.pageSize ? (
-              <p className="text-sm text-muted">
-                Showing {firstResult}–{lastResult} of {results.total}
-              </p>
-            ) : null}
-          </div>
-
-          {results.results.length > 0 ? (
-            <>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {results.results.map((tutor) => (
-                  <li key={tutor.id}>
-                    <TutorCard tutor={tutor} />
-                  </li>
-                ))}
-              </ul>
-
-              <SearchPagination
-                filters={{ ...filters, page: results.page }}
-                page={results.page}
-                pageCount={results.pageCount}
+      {/* Search stays in reach; other filters ride along as hidden fields. */}
+      <div className="sticky top-0 z-30 -mx-4 mt-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+        <div className="flex items-center gap-2">
+          <CourseSearch
+            defaultValue={filters.q}
+            className="min-w-0 flex-1 lg:max-w-xl"
+            hiddenFields={{
+              university: filters.university,
+              female: filters.femaleOnly ? "1" : "",
+              minPrice:
+                filters.minPrice === null ? "" : String(filters.minPrice),
+              maxPrice:
+                filters.maxPrice === null ? "" : String(filters.maxPrice),
+            }}
+          />
+          <div className="lg:hidden">
+            <FilterSheetButton count={chips.length}>
+              <TutorFilters
+                filters={filters}
+                universities={universities}
+                idPrefix="sheet"
               />
-
-              <p className="mt-6 text-xs leading-5 text-muted">
-                Rating and session counts come only from completed sessions on
-                itakitaa. New tutors are labelled honestly — we never invent
-                numbers.
-              </p>
-            </>
-          ) : (
-            <div className="card mt-3 p-6 text-center sm:p-8">
-              <h3 className="text-xl font-extrabold tracking-tight">
-                {hasFilters
-                  ? "No tutors match those filters just yet."
-                  : "We're onboarding our first tutors right now."}
-              </h3>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted">
-                {hasFilters
-                  ? "The list is still small, so one filter can sometimes clear it. Try removing the price range, choosing all universities, or searching for a course code like EEE 101."
-                  : "There are no approved tutor profiles to show yet. Check back soon, or apply if you're a university student who can explain a tricky course calmly."}
-              </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-                {hasFilters ? (
-                  <Link href="/search" className="btn-primary">
-                    Clear filters
-                  </Link>
-                ) : null}
+            </FilterSheetButton>
+          </div>
+        </div>
+        {chips.length > 0 ? (
+          <ul
+            className="mt-2.5 flex flex-wrap gap-1.5"
+            aria-label="Active filters"
+          >
+            {chips.map((chip) => (
+              <li key={chip.key}>
                 <Link
-                  href="/register?role=tutor"
-                  className={hasFilters ? "btn-secondary" : "btn-primary"}
+                  href={chip.removeHref}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full bg-ballpoint-soft pl-3 pr-2 text-small font-semibold text-ballpoint-dark"
+                  aria-label={`Remove filter: ${chip.label}`}
                 >
-                  Apply to tutor
+                  {chip.label}
+                  <X aria-hidden weight="bold" className="size-3.5" />
                 </Link>
-              </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className="hidden lg:block" aria-label="Filters">
+          <div className="sticky top-6 rounded-card border border-rule p-4">
+            <h2 className="mb-4 text-title font-bold">Filters</h2>
+            <TutorFilters
+              filters={filters}
+              universities={universities}
+              idPrefix="side"
+            />
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          {error ? (
+            <div className="error-box" role="alert">
+              {error}
             </div>
-          )}
-        </section>
-      ) : null}
+          ) : null}
+
+          {results ? (
+            <section aria-labelledby="results-heading">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2
+                  id="results-heading"
+                  className="font-semibold"
+                  aria-live="polite"
+                >
+                  {results.total === 0
+                    ? "No tutors found"
+                    : results.total === 1
+                      ? "1 tutor"
+                      : `${results.total} tutors`}
+                </h2>
+                {results.total > results.pageSize ? (
+                  <p className="text-small text-muted">
+                    Showing {firstResult}–{lastResult} of {results.total}
+                  </p>
+                ) : null}
+              </div>
+
+              {results.results.length > 0 ? (
+                <>
+                  <ul className="mt-3 grid gap-2.5 md:grid-cols-2">
+                    {results.results.map((tutor) => (
+                      <li key={tutor.id} className="min-w-0">
+                        <TutorSummaryCard tutor={toTutorSummary(tutor)} />
+                      </li>
+                    ))}
+                  </ul>
+
+                  <SearchPagination
+                    filters={{ ...filters, page: results.page }}
+                    page={results.page}
+                    pageCount={results.pageCount}
+                  />
+
+                  <p className="mt-6 text-small text-muted">
+                    Ratings and session counts come only from completed sessions
+                    on itakitaa. Stars appear after 3 reviews; new tutors are
+                    labelled honestly.
+                  </p>
+                </>
+              ) : (
+                <EmptyState
+                  className="mt-3"
+                  title={
+                    hasFilters
+                      ? "No tutors match that just yet"
+                      : "We're onboarding our first tutors right now"
+                  }
+                  action={
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      {hasFilters ? (
+                        <ButtonLink href="/search">Clear search</ButtonLink>
+                      ) : null}
+                      <ButtonLink
+                        href="/register?role=tutor"
+                        variant={hasFilters ? "secondary" : "primary"}
+                      >
+                        Apply to tutor
+                      </ButtonLink>
+                    </div>
+                  }
+                >
+                  {hasFilters
+                    ? "The list is still small, so one filter can clear it. Try removing the price range, choosing all universities, or a shorter course code like EEE 101."
+                    : "There are no approved profiles to show yet. Check back soon, or apply if you can explain a tricky course calmly."}
+                </EmptyState>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export async function Header() {
   const user = session?.user;
 
   return (
-    <header className="border-b border-line/80 bg-cream/90 backdrop-blur">
+    <header className="border-b border-line/80 bg-cream/90 backdrop-blur-sm">
       <div className="container-page flex min-h-16 items-center justify-between gap-3 py-3">
         <Logo />
 
