@@ -203,7 +203,7 @@ export default async function CohortPage({
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Stamp>Uni email checked</Stamp>
+              <Stamp>Verified tutor</Stamp>
               <Link
                 href={`/tutors/${cohort.tutor.slug}`}
                 className="inline-flex min-h-11 items-center text-small font-semibold text-ballpoint hover:text-ballpoint-dark"

@@ -84,7 +84,7 @@ export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
     studyLine: studyLine || null,
     photoUrl: tutor.photoUrl,
     hourlyRate: tutor.hourlyRate,
-    proof: "Uni email checked",
+    proof: "Verified tutor",
     ratingAvg: tutor.ratingAvg,
     ratingCount: tutor.ratingCount,
   };

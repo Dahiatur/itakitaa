@@ -8,7 +8,11 @@ import type { PublicTutorSearchResult } from "@/server/services/search-service";
  * Tall tutor card for the home carousel: a big real photo, what was checked,
  * the courses they teach, and the price. Stars only after 3 reviews.
  */
-export function TutorProfileCard({ tutor }: { tutor: PublicTutorSearchResult }) {
+export function TutorProfileCard({
+  tutor,
+}: {
+  tutor: PublicTutorSearchResult;
+}) {
   const where = [tutor.department, tutor.university].filter(Boolean).join(", ");
   const showRating = shouldShowRating(tutor.ratingCount);
   const courses = tutor.courses.slice(0, 3);
@@ -26,7 +30,7 @@ export function TutorProfileCard({ tutor }: { tutor: PublicTutorSearchResult }) 
           className="size-full text-[3.5rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
         <Stamp className="absolute left-3 top-3 bg-paper/95 [--tilt:-4deg]">
-          Uni email checked
+          Verified tutor
         </Stamp>
         {tutor.isNew ? (
           <span className="absolute right-3 top-3 rounded-full bg-highlighter px-2.5 py-1 text-[0.75rem] font-bold text-ink">
@@ -35,23 +39,21 @@ export function TutorProfileCard({ tutor }: { tutor: PublicTutorSearchResult }) 
         ) : null}
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate font-display text-title font-bold">{tutor.name}</p>
-            {where || tutor.year ? (
-              <p className="truncate text-small text-muted">
-                {[where, tutor.year ? `Year ${tutor.year}` : ""].filter(Boolean).join(" · ")}
-              </p>
-            ) : null}
-          </div>
-          {showRating ? (
-            <span className="flex shrink-0 items-center gap-1 text-small font-semibold">
-              <Star aria-hidden weight="fill" className="size-4 text-ballpoint" />
-              {tutor.ratingAvg.toFixed(1)}
-              <span className="font-normal text-muted">({tutor.ratingCount})</span>
-            </span>
-          ) : null}
-        </div>
+        <p className="font-display text-title font-bold leading-snug text-balance">
+          {tutor.name}
+        </p>
+        {where || tutor.year ? (
+          <p className="mt-0.5 text-small text-muted">
+            {[where, tutor.year ? `Year ${tutor.year}` : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        ) : null}
+        {tutor.bio ? (
+          <p className="mt-2 line-clamp-3 text-small text-ink/80">
+            {tutor.bio}
+          </p>
+        ) : null}
         {courses.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Teaches">
             {courses.map((course) => (
@@ -63,20 +65,42 @@ export function TutorProfileCard({ tutor }: { tutor: PublicTutorSearchResult }) 
               </li>
             ))}
             {more > 0 ? (
-              <li className="rounded-full px-1 py-1 text-[0.8125rem] text-muted">+{more} more</li>
+              <li className="rounded-full px-1 py-1 text-[0.8125rem] text-muted">
+                +{more} more
+              </li>
             ) : null}
           </ul>
         ) : null}
-        <div className="mt-auto flex items-end justify-between pt-4">
-          <Price amount={tutor.hourlyRate} per="hour" className="text-title" />
-          <span className="flex items-center gap-1 text-small font-semibold text-ballpoint">
-            View profile
-            <ArrowRight
-              aria-hidden
-              weight="bold"
-              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+        <div className="mt-auto pt-4">
+          {showRating ? (
+            <p className="mb-1 flex items-center gap-1 text-small font-semibold">
+              <Star
+                aria-hidden
+                weight="fill"
+                className="size-4 text-ballpoint"
+              />
+              {tutor.ratingAvg.toFixed(1)}
+              <span className="font-normal text-muted">
+                ({tutor.ratingCount}{" "}
+                {tutor.ratingCount === 1 ? "review" : "reviews"})
+              </span>
+            </p>
+          ) : null}
+          <div className="flex items-end justify-between">
+            <Price
+              amount={tutor.hourlyRate}
+              per="hour"
+              className="text-title"
             />
-          </span>
+            <span className="flex items-center gap-1 text-small font-semibold text-ballpoint">
+              View profile
+              <ArrowRight
+                aria-hidden
+                weight="bold"
+                className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+              />
+            </span>
+          </div>
         </div>
       </div>
     </Link>

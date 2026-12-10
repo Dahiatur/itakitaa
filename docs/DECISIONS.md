@@ -318,6 +318,8 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - The preview can show labelled sample tutors, classes, reviews and stats from code (`src/server/demo/sample-content.ts`) when `SAMPLE_CONTENT=on`. It is never shown when `VERCEL_ENV=production`, and nothing is written to the database. Booking and joining are disabled for sample IDs, and a banner on every page says the content is sample data.
 - The header shows an account avatar (initials) that opens a menu with the dashboard, profile links and log out. Signed-out phones get a profile icon that links to log in.
 - Course banners and dark class cards get a subtle shimmer and glow (`.shimmer`, `.glow-orb`), off under reduced motion.
+- Tutor stamps say "Verified tutor" (every public tutor passed uni-email and team review). Tutor cards show the full name, university line and a 3-line bio, with the rating above the price.
+- On phones the bottom navigation ends with a Menu button that opens the drawer, which has a Settings section (Language: English, Bangla coming soon). The header hamburger now shows only on tablets.
 
 **Why:** The preview and production share one Supabase database, so sample rows can't be seeded safely; serving them from code keeps production untouched while Farhan sees a populated site.
 

@@ -235,7 +235,7 @@ export default async function HomePage() {
                 <Link
                   key={course.label}
                   href={`/search?${new URLSearchParams({ q: course.label })}`}
-                  className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-rule bg-paper px-4 text-small font-semibold text-ink transition-colors hover:border-ballpoint hover:text-ballpoint"
+                  className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-paper px-4 text-small font-semibold text-ink shadow-[0_1px_0_rgb(20_26_51/0.06),0_4px_10px_-4px_rgb(20_26_51/0.18)] transition-colors hover:border-ballpoint hover:text-ballpoint"
                 >
                   <span aria-hidden className="size-1.5 rounded-full bg-ballpoint" />
                   {course.label}

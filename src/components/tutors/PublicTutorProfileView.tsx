@@ -84,7 +84,7 @@ export function PublicTutorProfileView({
                 <p className="mt-0.5 text-muted">{studyLine}</p>
               ) : null}
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Stamp animate>Uni email checked</Stamp>
+                <Stamp animate>Verified tutor</Stamp>
                 {tutor.videoUrl ? <Stamp>Demo reviewed</Stamp> : null}
               </div>
             </div>

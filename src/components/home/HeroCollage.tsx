@@ -143,7 +143,7 @@ export function HeroCollage({
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <Stamp>Uni email checked</Stamp>
+              <Stamp>Verified tutor</Stamp>
               {shouldShowRating(tutor.ratingCount) ? (
                 <span className="flex items-center gap-1 text-small font-semibold">
                   <Star aria-hidden weight="fill" className="size-4 text-ballpoint" />

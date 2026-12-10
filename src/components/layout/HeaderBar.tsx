@@ -9,8 +9,10 @@ import { buttonClasses, cx } from "@/components/kit";
 import { Logo } from "@/components/ui/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { OPEN_MENU_EVENT } from "@/components/layout/menu-event";
 
 export type NavLink = { href: string; label: string };
+
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -40,6 +42,13 @@ export function HeaderBar({
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // The bottom navigation's Menu button opens this same drawer on phones.
+  useEffect(() => {
+    const openMenu = () => setOpen(true);
+    window.addEventListener(OPEN_MENU_EVENT, openMenu);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, openMenu);
   }, []);
 
   const all = [...links, ...accountLinks];
@@ -103,7 +112,7 @@ export function HeaderBar({
             <Drawer.Trigger asChild>
               <button
                 type="button"
-                className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-panel lg:hidden"
+                className="hidden size-11 items-center justify-center rounded-full text-ink hover:bg-panel md:flex lg:hidden"
                 aria-label="Open menu"
               >
                 <List aria-hidden weight="bold" className="size-6" />
@@ -151,6 +160,17 @@ export function HeaderBar({
                       );
                     })}
                   </ul>
+                  <div className="mt-6 border-t border-rule px-3 pt-4">
+                    <p className="text-small font-semibold uppercase tracking-wide text-muted">
+                      Settings
+                    </p>
+                    <div className="mt-2 flex min-h-12 items-center justify-between rounded-xl bg-panel px-3">
+                      <span className="font-semibold">Language</span>
+                      <span className="text-small text-muted">
+                        English · বাংলা coming soon
+                      </span>
+                    </div>
+                  </div>
                 </nav>
                 <div className="border-t border-rule px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                   {signedIn ? (

@@ -20,14 +20,12 @@ export async function MobileNav() {
       { href: "/", label: "Home", icon: "home" },
       { href: "/search", label: "Tutors", icon: "search" },
       { href: "/classes", label: "Classes", icon: "group" },
-      { href: "/login", label: "Log in", icon: "login" },
     ];
   } else if (user.role === "ADMIN") {
     items = [
       { href: "/", label: "Home", icon: "home" },
       { href: "/search", label: "Search", icon: "search" },
       { href: "/admin", label: "Admin", icon: "shield" },
-      { href: "/policies", label: "Policies", icon: "user" },
     ];
   } else if (user.role === "TUTOR") {
     items = [
