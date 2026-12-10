@@ -199,3 +199,16 @@ export function getR2Config(): R2Config {
 
   return config;
 }
+
+/**
+ * Google sign-in (D053). Both values come from the Google Cloud OAuth client.
+ * When either is empty the Google button is hidden and nothing else changes.
+ */
+export function getGoogleAuthConfig(): {
+  clientId: string;
+  clientSecret: string;
+} | null {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
