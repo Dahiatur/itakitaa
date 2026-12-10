@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Wordmark } from "@/components/ui/Logo";
 import { POLICIES, policyHref } from "@/config/policies";
 import { getSupportEmail, getSupportWhatsapp } from "@/lib/env";
 
@@ -60,7 +61,7 @@ export function Footer() {
       <div className="container-page relative py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr]">
           <div className="col-span-2 max-w-xs md:col-span-1">
-            <p className="font-display text-[1.75rem] font-extrabold tracking-[-0.03em]">itakitaa</p>
+            <Wordmark className="w-36 text-white" />
             <p className="mt-2 leading-6 text-white/70">
               Peer tutoring from verified university students who have already passed your course.
             </p>
