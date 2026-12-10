@@ -299,6 +299,23 @@ describe("launch readiness", () => {
     expect(statusOf(off.checks, "phone-verification")).toBe("pass");
   });
 
+  it("needs BulkSMSBD keys when that provider is on", () => {
+    const base = {
+      ...completeProductionEnv,
+      PHONE_VERIFICATION: "signup_and_login",
+      SMS_PROVIDER: "bulksmsbd",
+    };
+    const missing = evaluateLaunchReadiness(base, { production: true });
+    expect(statusOf(missing.checks, "phone-verification")).toBe("pass");
+    expect(statusOf(missing.checks, "bulksmsbd-keys")).toBe("fail");
+
+    const set = evaluateLaunchReadiness(
+      { ...base, BULKSMSBD_API_KEY: "k", BULKSMSBD_SENDER_ID: "8809612345678" },
+      { production: true },
+    );
+    expect(statusOf(set.checks, "bulksmsbd-keys")).toBe("pass");
+  });
+
   it("fails when the session and cron secrets are the same", () => {
     const result = evaluateLaunchReadiness(
       {

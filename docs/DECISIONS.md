@@ -277,7 +277,7 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 
 **Why:** Ported from the retired `ItaKitaa_MVP` repo (blueprint §11.1 lists phone OTP as P0 for fraud prevention). Farhan chose signup and every login for students on 2026-12-10. Checking at first booking is deferred.
 
-**Impact:** Every student login costs one SMS. Phone numbers cannot be edited after signup today; if editing is added, it must clear `phoneVerifiedAt` and send a code to the new number. Choosing a Bangladeshi SMS provider is still open: add it as a branch in `sendSms`, add its variables to `.env.example`, and switch `SMS_PROVIDER`. Keep `PHONE_VERIFICATION=off` in production until then.
+**Impact:** Every student login costs one SMS. Phone numbers cannot be edited after signup today; if editing is added, it must clear `phoneVerifiedAt` and send a code to the new number. BulkSMSBD (`SMS_PROVIDER=bulksmsbd`, `BULKSMSBD_API_KEY`, `BULKSMSBD_SENDER_ID`) is the first real provider, on a non-masking sender ID so no operator approval is needed. Another provider is a new branch in `sendSms`. Keep `PHONE_VERIFICATION=off` in production until the BulkSMSBD account is verified and topped up.
 
 ## D049 — Group classes are cohorts of ordinary seat bookings
 

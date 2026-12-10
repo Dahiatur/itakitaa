@@ -84,7 +84,7 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Previous: 2026-12-10 — D048 SMS login codes for students
 
-- `PHONE_VERIFICATION=signup_and_login` makes students enter a 6-digit SMS code at every login. The first one after signup also confirms the phone. Tutors and admins are unaffected. Default `off`.
+- `PHONE_VERIFICATION=signup_and_login` makes students enter a 6-digit SMS code at every login. The first one after signup also confirms the phone. Tutors and admins are unaffected. Default `off`. Real SMS: `SMS_PROVIDER=bulksmsbd` with `BULKSMSBD_API_KEY` and `BULKSMSBD_SENDER_ID`.
 - New: `User.phoneVerifiedAt` and the `PhoneVerificationCode` table (migration `20261210000000_phone_verification`; run `npm run prisma:deploy`), `src/lib/phone-verification.ts`, `src/lib/sms/provider.ts`, `phone-verification-service.ts`, `/api/auth/login-code`, a code step in `LoginForm`, a `code` credential in NextAuth, and a `phoneCodeVerified` JWT claim checked in `getCurrentUser`.
 - Dev: codes print in the terminal and are saved to `.sms/`.
 - Open: choose a Bangladeshi SMS provider and add it to `sendSms`. Keep the mode `off` in production until then; `check:launch` enforces this.
