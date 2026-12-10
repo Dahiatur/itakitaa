@@ -185,7 +185,7 @@ export default async function HomePage() {
               </ButtonLink>
             ) : null}
           </div>
-          <HeroCollage tutor={featured[0] ?? null} cohort={cohorts[0] ?? null} />
+          <HeroCollage />
         </div>
 
         {/* Ticker of real courses people can tap straight into. */}
