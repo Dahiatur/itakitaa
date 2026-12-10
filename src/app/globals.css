@@ -303,14 +303,21 @@
       transparent
     );
   }
-  /* Matte black band with a medium grey square grid (D056). Flat on purpose:
-     no gradients or glows behind it. */
-  .matte-grid {
-    background-color: var(--color-matte);
+  /* Blueprint band (D056): deep blueprint blue with a drafting grid, fine
+     lines every 24px and bolder ones every 96px. Flat on purpose: no
+     gradients or glows behind it. */
+  .blueprint-grid {
+    background-color: var(--color-blueprint, #12307f);
     background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
-    background-size: 44px 44px;
+      linear-gradient(to right, rgb(255 255 255 / 0.26) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.26) 1.5px, transparent 1.5px),
+      linear-gradient(to right, rgb(255 255 255 / 0.1) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.1) 1px, transparent 1px);
+    background-size:
+      96px 96px,
+      96px 96px,
+      24px 24px,
+      24px 24px;
     background-position: -1px -1px;
   }
   .glow-orb {

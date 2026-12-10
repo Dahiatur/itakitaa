@@ -34,7 +34,7 @@ export function CohortSummaryCard({
       href={`/classes/${cohort.code}`}
       className={`press relative flex h-full flex-col overflow-hidden rounded-card border p-4 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${
         dark
-          ? "shimmer border-white/15 bg-white/[0.06] text-white backdrop-blur-[6px] [--glow:rgb(0_0_0/0.6)] [--shimmer-duration:8s] hover:border-white/35 hover:bg-white/[0.1]"
+          ? "shimmer border-white/15 bg-[rgb(8_24_80/0.45)] text-white backdrop-blur-md [--glow:rgb(0_10_40/0.55)] [--shimmer-duration:8s] hover:border-white/35 hover:bg-white/[0.1]"
           : "border-rule bg-paper hover:border-ballpoint/40"
       }`}
     >

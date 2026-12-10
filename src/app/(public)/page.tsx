@@ -212,7 +212,7 @@ export default async function HomePage() {
       {/* 2. Exam season: open group classes, when there are any. */}
       {cohorts.length > 0 ? (
         <section
-          className="matte-grid relative overflow-hidden text-white"
+          className="blueprint-grid relative overflow-hidden text-white"
           aria-labelledby="classes-heading"
         >
           <div className="container-page relative py-12 sm:py-16">
@@ -469,7 +469,7 @@ export default async function HomePage() {
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {!user || user.role === "TUTOR" ? (
         <section
-          className="matte-grid text-white"
+          className="blueprint-grid text-white"
           aria-labelledby="tutor-cta-heading"
         >
           <div className="reveal container-page grid gap-8 py-14 md:grid-cols-2 md:items-center">
