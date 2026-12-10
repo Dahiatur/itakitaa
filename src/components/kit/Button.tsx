@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "marker";
-type Size = "md" | "lg";
+type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary: "bg-ballpoint text-white hover:bg-ballpoint-dark",
@@ -17,6 +17,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
+  sm: "min-h-10 px-3.5 text-small",
   md: "min-h-11 px-4 text-body",
   lg: "min-h-12 px-5 text-[1.0625rem]",
 };

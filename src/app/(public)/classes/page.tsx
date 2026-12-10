@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink, EmptyState, Highlight } from "@/components/kit";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { COHORT_RULES } from "@/config/cohorts";
 import { logger } from "@/lib/logger";
@@ -26,42 +26,44 @@ export default async function ClassesPage() {
   }
 
   return (
-    <div className="container-page py-8 sm:py-10">
-      <div className="mx-auto max-w-3xl">
-        <span className="pill bg-brand-soft text-brand-dark">Group classes</span>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight">
-          Learn together, pay less
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          Small classes with a verified tutor, usually before an exam. You pay
-          for one seat, and the first {COHORT_RULES.baseSeats} seats in every
-          class cost the least. If a class doesn&apos;t reach{" "}
-          {COHORT_RULES.baseSeats} paid students a day before it starts, we
-          cancel it and refund you in full.
-        </p>
-
-        <div className="mt-6 space-y-3">
-          {failed ? (
-            <div className="error-box">
-              We couldn&apos;t load classes just now. Please refresh in a moment.
-            </div>
-          ) : cohorts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line bg-cream px-4 py-5 text-sm leading-6 text-muted">
-              <p className="font-semibold text-ink">No group classes are open right now.</p>
-              <p className="mt-1">
-                Tutors add classes ahead of exams. In the meantime you can{" "}
-                <Link href="/search" className="font-semibold text-brand hover:text-brand-dark">
-                  book a 1-on-1 session
-                </Link>
-                .
-              </p>
-            </div>
-          ) : (
-            cohorts.map((cohort) => (
-              <CohortSummaryCard key={cohort.id} cohort={cohort} />
-            ))
-          )}
+    <div>
+      <section className="ruled border-b border-rule">
+        <div className="container-page pb-8 pt-8 sm:pb-12 sm:pt-12">
+          <p className="font-semibold text-ballpoint">Group classes</p>
+          <h1 className="mt-2 max-w-[18ch] text-display font-bold text-balance">
+            Exam coming? Learn it together, <Highlight swipe>pay less.</Highlight>
+          </h1>
+          <p className="mt-4 max-w-xl text-muted">
+            Small classes with a verified senior, usually right before an exam. You pay for one
+            seat, and the first {COHORT_RULES.baseSeats} seats cost the least. If fewer than{" "}
+            {COHORT_RULES.baseSeats} students have paid a day before, we cancel and refund you
+            in full.
+          </p>
         </div>
+      </section>
+
+      <div className="container-page py-8">
+        {failed ? (
+          <div className="error-box">
+            We couldn&apos;t load classes just now. Please refresh in a moment.
+          </div>
+        ) : cohorts.length === 0 ? (
+          <EmptyState
+            title="No group classes are open right now"
+            action={<ButtonLink href="/search">Book a 1-on-1 session</ButtonLink>}
+          >
+            Tutors add classes ahead of exams. Check back soon, or learn 1-on-1 in the
+            meantime.
+          </EmptyState>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {cohorts.map((cohort) => (
+              <li key={cohort.id} className="min-w-0">
+                <CohortSummaryCard cohort={cohort} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

@@ -259,7 +259,7 @@ export function PublicTutorProfileView({
 
         {/* Desktop: booking card beside the profile. */}
         <aside className="hidden md:block">
-          <div className="sticky top-6 rounded-card border border-rule p-5">
+          <div className="sticky top-24 rounded-card border border-rule p-5">
             <Price
               amount={tutor.hourlyRate}
               per="hour"

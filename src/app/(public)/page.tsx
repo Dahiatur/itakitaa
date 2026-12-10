@@ -3,19 +3,27 @@ import { getServerSession } from "next-auth";
 import {
   ArrowRight,
   ChatCircleText,
+  Lightning,
   MagnifyingGlass,
   ShieldCheck,
   VideoCamera,
   Wallet,
 } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
+import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
 import { EarningsCalculator } from "@/components/home/EarningsCalculator";
+import { HeroCollage } from "@/components/home/HeroCollage";
 import { RefundLadder } from "@/components/home/RefundLadder";
+import { ReviewCard } from "@/components/home/ReviewCard";
+import { TutorProfileCard } from "@/components/home/TutorProfileCard";
 import {
   ButtonLink,
+  Carousel,
   CourseSearch,
   EmptyState,
   Highlight,
-  TutorSummaryCard,
+  Marquee,
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
@@ -25,15 +33,19 @@ import {
 } from "@/config/payments";
 import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
-import { toTutorSummary } from "@/lib/home";
 import { landingStatItems } from "@/lib/landing";
 import { logger } from "@/lib/logger";
 import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
+import { listOpenCohorts } from "@/server/services/cohort-service";
 import {
+  getCourseShowcase,
   getFeaturedTutors,
   getLandingStats,
-  getPopularCourses,
+  getReviewHighlights,
 } from "@/server/services/landing-service";
+
+/** Reviews show as a row only once there are enough to not look thin. */
+const MIN_REVIEWS_FOR_SECTION = 3;
 
 export const dynamic = "force-dynamic";
 
@@ -101,18 +113,28 @@ const faqs = [
 ];
 
 export default async function HomePage() {
-  const [statsResult, featuredResult, coursesResult, sessionResult] =
-    await Promise.allSettled([
-      getLandingStats(),
-      getFeaturedTutors(3),
-      getPopularCourses(6),
-      getServerSession(authOptions),
-    ]);
+  const [
+    statsResult,
+    featuredResult,
+    coursesResult,
+    sessionResult,
+    cohortsResult,
+    reviewsResult,
+  ] = await Promise.allSettled([
+    getLandingStats(),
+    getFeaturedTutors(8),
+    getCourseShowcase(12),
+    getServerSession(authOptions),
+    listOpenCohorts({ take: 8 }),
+    getReviewHighlights(8),
+  ]);
 
   for (const [label, result] of [
     ["Landing stats unavailable", statsResult],
     ["Featured tutors unavailable", featuredResult],
-    ["Popular courses unavailable", coursesResult],
+    ["Course showcase unavailable", coursesResult],
+    ["Open classes unavailable", cohortsResult],
+    ["Review highlights unavailable", reviewsResult],
   ] as const) {
     if (result.status === "rejected") {
       logger.warn(label, {
@@ -127,8 +149,13 @@ export default async function HomePage() {
   const stats = statsResult.status === "fulfilled" ? statsResult.value : null;
   const featured =
     featuredResult.status === "fulfilled" ? featuredResult.value : [];
-  const courses =
+  const showcase =
     coursesResult.status === "fulfilled" ? coursesResult.value : [];
+  const courses = showcase.slice(0, 6).map((course) => course.label);
+  const cohorts =
+    cohortsResult.status === "fulfilled" ? cohortsResult.value : [];
+  const reviews =
+    reviewsResult.status === "fulfilled" ? reviewsResult.value : [];
   const statItems = stats ? landingStatItems(stats) : [];
   const hasTutors = Boolean(stats && stats.tutorCount > 0);
   const user =
@@ -149,55 +176,164 @@ export default async function HomePage() {
   return (
     <div>
       {/* 1. Hero + course search: the main action, above the fold. */}
-      <section className="ruled border-b border-rule">
-        <div className="container-page pb-10 pt-8 sm:pb-14 sm:pt-14">
-          <h1 className="max-w-[16ch] text-display font-bold text-balance sm:text-[3.25rem]">
-            Stuck on a course? Learn it from a senior who{" "}
-            <Highlight swipe>already passed it.</Highlight>
-          </h1>
-          <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
-            Verified university students, 1-on-1 on Google Meet. Pay with bKash.
-            Full refund if your tutor doesn&apos;t show.
-          </p>
-          <CourseSearch courses={courses} className="mt-6 max-w-xl" />
-          {statItems.length > 0 ? (
-            <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-              {statItems.map((item) => (
-                <div key={item.label} className="flex items-baseline gap-1.5">
-                  <dt className="font-display text-title font-bold">
-                    {item.value}
-                  </dt>
-                  <dd className="text-small text-muted">{item.label}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="mt-6 max-w-xl text-small text-muted">
-              We&apos;re onboarding our first tutors now. No invented counts or
-              placeholder reviews here: real profiles appear only after a person
-              checks them.
+      <section className="ruled relative overflow-hidden border-b border-rule">
+        <div className="container-page grid items-center gap-10 pb-12 pt-8 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+          <div>
+            <p className="motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both] inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-small font-semibold text-muted">
+              <span className="size-2 rounded-full bg-highlighter ring-2 ring-highlighter-ink/30" />
+              Peer tutoring by university students in Bangladesh
             </p>
-          )}
-          {signedInCta ? (
-            <ButtonLink
-              href={signedInCta.href}
-              variant="secondary"
-              className="mt-6"
-            >
-              {signedInCta.label}
-            </ButtonLink>
-          ) : null}
+            <h1 className="mt-4 max-w-[16ch] text-display font-bold text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
+              Stuck on a course? Learn it from a senior who{" "}
+              <Highlight swipe>already passed it.</Highlight>
+            </h1>
+            <p className="mt-4 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
+              Verified university students, 1-on-1 or in small group classes on
+              Google Meet. Pay with bKash. Full refund if your tutor doesn&apos;t
+              show.
+            </p>
+            <div className="motion-safe:animate-[reveal-up_700ms_var(--ease-out)_240ms_both]">
+              <CourseSearch courses={courses} className="mt-6 max-w-xl" />
+            </div>
+            {statItems.length > 0 ? (
+              <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+                {statItems.map((item) => (
+                  <div key={item.label} className="flex items-baseline gap-1.5">
+                    <dt className="font-display text-title font-bold">
+                      {item.value}
+                    </dt>
+                    <dd className="text-small text-muted">{item.label}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-6 max-w-xl text-small text-muted">
+                We&apos;re onboarding our first tutors now. No invented counts or
+                placeholder reviews here: real profiles appear only after a person
+                checks them.
+              </p>
+            )}
+            {signedInCta ? (
+              <ButtonLink
+                href={signedInCta.href}
+                variant="secondary"
+                className="mt-6"
+              >
+                {signedInCta.label}
+              </ButtonLink>
+            ) : null}
+          </div>
+          <HeroCollage tutor={featured[0] ?? null} cohort={cohorts[0] ?? null} />
         </div>
+
+        {/* Ticker of real courses people can tap straight into. */}
+        {showcase.length >= 4 ? (
+          <div className="border-t border-rule bg-paper/80 py-3 backdrop-blur-sm">
+            <Marquee
+              label="Courses taught on itakitaa"
+              durationSeconds={Math.max(30, showcase.length * 5)}
+              items={showcase.map((course) => (
+                <Link
+                  key={course.label}
+                  href={`/search?${new URLSearchParams({ q: course.label })}`}
+                  className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-rule bg-paper px-4 text-small font-semibold text-ink transition-colors hover:border-ballpoint hover:text-ballpoint"
+                >
+                  <span aria-hidden className="size-1.5 rounded-full bg-ballpoint" />
+                  {course.label}
+                </Link>
+              ))}
+            />
+          </div>
+        ) : null}
       </section>
 
-      {/* 2. Proof that exists before reviews do. */}
+      {/* 2. Exam season: open group classes, when there are any. */}
+      {cohorts.length > 0 ? (
+        <section
+          className="relative overflow-hidden bg-ink text-white"
+          aria-labelledby="classes-heading"
+        >
+          <div
+            aria-hidden
+            className="parallax pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-ballpoint/50 blur-3xl [--drift:-80px]"
+          />
+          <div className="container-page relative py-12 sm:py-16">
+            <div className="reveal flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-highlighter px-3 py-1 text-small font-bold text-ink">
+                  <Lightning aria-hidden weight="fill" className="size-4" />
+                  Group classes open now
+                </p>
+                <h2
+                  id="classes-heading"
+                  className="mt-3 text-[2rem] font-bold leading-[1.1] sm:text-[2.5rem]"
+                >
+                  Exam coming? Learn it together and pay less per seat.
+                </h2>
+                <p className="mt-2 text-white/70">
+                  A senior runs one session for a small group. Early seats cost
+                  the least, and the class runs once enough students join.
+                </p>
+              </div>
+              <Link
+                href="/classes"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-card px-3 font-semibold text-highlighter hover:bg-white/10"
+              >
+                All classes <ArrowRight aria-hidden className="size-4" />
+              </Link>
+            </div>
+            <Carousel
+              label="Open group classes"
+              tone="dark"
+              className="reveal mt-6"
+              itemClassName="w-[86%] sm:w-[48%] lg:w-[31%]"
+            >
+              {cohorts.map((cohort) => (
+                <CohortSummaryCard
+                  key={cohort.id}
+                  cohort={cohort}
+                  tone="dark"
+                />
+              ))}
+            </Carousel>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 3. Browse by course: the showcase. */}
+      {showcase.length > 0 ? (
+        <section
+          className="container-page pt-14"
+          aria-labelledby="courses-heading"
+        >
+          <div className="reveal">
+            <h2 id="courses-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
+              Courses seniors are teaching
+            </h2>
+            <p className="mt-1 text-muted">
+              Tap one to see who teaches it and when they&apos;re free.
+            </p>
+          </div>
+          <Carousel
+            label="Courses"
+            className="reveal mt-6"
+            itemClassName="w-[66%] sm:w-[38%] lg:w-[23.5%]"
+          >
+            {showcase.map((course, i) => (
+              <CourseShowcaseCard key={course.label} course={course} index={i} />
+            ))}
+          </Carousel>
+        </section>
+      ) : null}
+
+      {/* 4. Proof that exists before reviews do. */}
       <section
-        className="container-page py-12"
+        className="container-page py-14"
         aria-labelledby="featured-heading"
       >
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="reveal flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="featured-heading" className="text-[1.75rem] font-bold">
+            <h2 id="featured-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
               Seniors you can book now
             </h2>
             <p className="mt-1 text-muted">
@@ -212,13 +348,11 @@ export default async function HomePage() {
           ) : null}
         </div>
         {featured.length > 0 ? (
-          <ul className="mt-5 grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+          <Carousel label="Featured tutors" className="reveal mt-6">
             {featured.map((tutor) => (
-              <li key={tutor.id} className="min-w-0">
-                <TutorSummaryCard tutor={toTutorSummary(tutor)} />
-              </li>
+              <TutorProfileCard key={tutor.id} tutor={tutor} />
             ))}
-          </ul>
+          </Carousel>
         ) : (
           <EmptyState
             className="mt-5"
@@ -236,16 +370,33 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* 4b. Real reviews, only once there are a few. */}
+      {reviews.length >= MIN_REVIEWS_FOR_SECTION ? (
+        <section
+          className="container-page pb-14"
+          aria-labelledby="reviews-heading"
+        >
+          <h2 id="reviews-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
+            What students said after their session
+          </h2>
+          <Carousel label="Student reviews" className="reveal mt-6">
+            {reviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+          </Carousel>
+        </section>
+      ) : null}
+
       {/* 3. Is this complicated? Three steps. */}
       <section
         className="border-y border-rule bg-panel"
         aria-labelledby="how-heading"
       >
-        <div className="container-page py-12">
-          <h2 id="how-heading" className="text-[1.75rem] font-bold">
+        <div className="container-page py-14">
+          <h2 id="how-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
             How it works
           </h2>
-          <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
             <Step
               icon={<MagnifyingGlass aria-hidden className="size-6" />}
               n={1}
@@ -276,10 +427,10 @@ export default async function HomePage() {
 
       {/* 4. The biggest objection to manual bKash: is my money safe? */}
       <section
-        className="container-page py-12"
+        className="container-page py-14"
         aria-labelledby="refund-heading"
       >
-        <div className="grid gap-8 md:grid-cols-2 md:items-start">
+        <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
           <div>
             <h2 id="refund-heading" className="text-[1.75rem] font-bold">
               Your money is held until the session happens
@@ -340,7 +491,7 @@ export default async function HomePage() {
       >
         <div
           lang="bn"
-          className="rounded-card border border-rule bg-panel p-5 sm:p-6"
+          className="reveal rounded-card border border-rule bg-panel p-5 sm:p-6"
         >
           <h2
             id="parents-heading"
@@ -364,7 +515,7 @@ export default async function HomePage() {
           className="bg-ink text-white"
           aria-labelledby="tutor-cta-heading"
         >
-          <div className="container-page grid gap-8 py-12 md:grid-cols-2 md:items-center">
+          <div className="reveal container-page grid gap-8 py-14 md:grid-cols-2 md:items-center">
             <div>
               <h2 id="tutor-cta-heading" className="text-[1.75rem] font-bold">
                 Passed a hard course? Get paid to explain it.
@@ -403,11 +554,11 @@ export default async function HomePage() {
       ) : null}
 
       {/* 6. Questions. */}
-      <section className="container-page py-12" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="text-[1.75rem] font-bold">
+      <section className="container-page py-14" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
           Questions people actually ask
         </h2>
-        <div className="mt-5 divide-y divide-rule border-y border-rule">
+        <div className="reveal mt-5 divide-y divide-rule border-y border-rule">
           {faqs.map((faq) => (
             <details key={faq.question} className="group">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold">
@@ -427,8 +578,8 @@ export default async function HomePage() {
 
       {/* 7. Last call: the search again, not a slogan. */}
       <section className="ruled border-t border-rule">
-        <div className="container-page py-12">
-          <h2 className="text-[1.75rem] font-bold">Which course is it?</h2>
+        <div className="reveal container-page py-14">
+          <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course is it?</h2>
           <CourseSearch
             courses={courses}
             inputId="course-search-bottom"
@@ -452,13 +603,24 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <li>
-      <div className="flex items-center gap-3 text-ballpoint">
-        {icon}
+    <li
+      className="reveal lift relative overflow-hidden rounded-[1.25rem] border border-rule bg-paper p-5"
+      style={{ animationRangeStart: `entry ${n * 8}%` }}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-2 -top-6 font-display text-[7rem] font-extrabold leading-none text-ballpoint-soft"
+      >
+        {n}
+      </span>
+      <div className="relative flex items-center gap-3 text-ballpoint">
+        <span className="flex size-11 items-center justify-center rounded-full bg-ballpoint-soft">
+          {icon}
+        </span>
         <span className="font-display text-small font-bold">Step {n}</span>
       </div>
-      <h3 className="mt-2 text-title font-bold">{title}</h3>
-      <p className="mt-1 text-muted">{children}</p>
+      <h3 className="relative mt-3 text-title font-bold">{title}</h3>
+      <p className="relative mt-1 text-muted">{children}</p>
     </li>
   );
 }

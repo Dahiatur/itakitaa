@@ -1,8 +1,13 @@
-import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { Logo } from "@/components/ui/Logo";
-import { SignOutButton } from "@/components/layout/SignOutButton";
+import { HeaderBar, type NavLink } from "@/components/layout/HeaderBar";
+
+const PUBLIC_LINKS: NavLink[] = [
+  { href: "/search", label: "Find a tutor" },
+  { href: "/classes", label: "Group classes" },
+  { href: "/for-tutors", label: "Teach on itakitaa" },
+  { href: "/for-parents", label: "For parents" },
+];
 
 export async function Header() {
   // Use the JWT only for display. Protected pages still call getCurrentUser()
@@ -10,80 +15,33 @@ export async function Header() {
   const session = await getServerSession(authOptions).catch(() => null);
   const user = session?.user;
 
-  return (
-    <header className="border-b border-line/80 bg-cream/90 backdrop-blur-sm">
-      <div className="container-page flex min-h-16 items-center justify-between gap-3 py-3">
-        <Logo />
+  let accountLinks: NavLink[] = [];
+  if (user?.role === "STUDENT") {
+    accountLinks = [{ href: "/dashboard", label: "My sessions" }];
+  } else if (user?.role === "TUTOR") {
+    accountLinks = [
+      { href: "/tutor/bookings", label: "Sessions" },
+      { href: "/tutor/profile", label: "Profile" },
+      { href: "/tutor/availability", label: "Availability" },
+      { href: "/tutor/classes", label: "Classes" },
+    ];
+  } else if (user?.role === "ADMIN") {
+    accountLinks = [{ href: "/admin", label: "Admin" }];
+  }
 
-        <nav className="flex items-center gap-2 sm:gap-4">
-          {user ? (
-            <>
-              <div className="hidden items-center gap-4 md:flex">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                >
-                  Dashboard
-                </Link>
-                {user.role === "STUDENT" ? (
-                  <Link
-                    href="/classes"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                  >
-                    Group classes
-                  </Link>
-                ) : null}
-                {user.role === "ADMIN" ? (
-                  <Link
-                    href="/admin"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                  >
-                    Admin
-                  </Link>
-                ) : null}
-                {user.role === "TUTOR" ? (
-                  <>
-                    <Link
-                      href="/tutor/profile"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Profile
-                    </Link>
-                    <Link
-                      href="/tutor/availability"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Availability
-                    </Link>
-                    <Link
-                      href="/tutor/classes"
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink"
-                    >
-                      Classes
-                    </Link>
-                  </>
-                ) : null}
-              </div>
-              <SignOutButton />
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden min-h-11 items-center text-sm font-medium text-muted hover:text-ink sm:inline-flex"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/register"
-                className="btn-primary min-h-10 px-3 py-2 text-sm"
-              >
-                Create account
-              </Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
+  const links =
+    user?.role === "TUTOR"
+      ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors" && l.href !== "/for-parents")
+      : user?.role === "STUDENT"
+        ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors")
+        : PUBLIC_LINKS;
+
+  return (
+    <HeaderBar
+      links={links}
+      accountLinks={accountLinks}
+      signedIn={Boolean(user)}
+      name={user?.name ?? null}
+    />
   );
 }

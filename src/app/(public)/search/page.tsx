@@ -66,7 +66,7 @@ export default async function SearchPage(props: {
       </h1>
 
       {/* Search stays in reach; other filters ride along as hidden fields. */}
-      <div className="sticky top-0 z-30 -mx-4 mt-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky top-16 z-30 -mx-4 mt-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <div className="flex items-center gap-2">
           <CourseSearch
             defaultValue={filters.q}
@@ -113,7 +113,7 @@ export default async function SearchPage(props: {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-6 rounded-card border border-rule p-4">
+          <div className="sticky top-24 rounded-card border border-rule p-4">
             <h2 className="mb-4 text-title font-bold">Filters</h2>
             <TutorFilters
               filters={filters}

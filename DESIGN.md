@@ -60,6 +60,8 @@ Every text pair used meets WCAG AA (4.5:1). Ink on highlighter is 14:1.
 - Tappable things press to 0.97 (`press` utility; built into `btn`).
 - Animate only `transform` and `opacity` (the highlighter swipe animates `background-size` once).
 - No scroll-jacking, no smooth-scroll library. Everything respects `prefers-reduced-motion` (handled globally in `globals.css`).
+- Scroll motion is CSS only (D051): `reveal` fades a block up as it enters the screen; `parallax` drifts decorative layers by `--drift` over the first screen of scroll; `lift` raises cards on hover; `floaty` bobs a doodle; `tilt` rotates by `--tilt`. Never put `parallax` on text people must read or on a form.
+- Carousels never autoplay. The next card always peeks so people know to swipe.
 
 ## Copy and data
 
@@ -90,6 +92,8 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 | `Sheet` (client) | Vaul bottom sheet for filters and confirmations |
 | `Toaster`, `toast` (client) | Sonner toasts, mounted per layout that needs them |
 | `EmptyState`, `Skeleton`, `TutorCardSkeleton` | friendly dead ends and same-size placeholders |
+| `Carousel` (client) | native scroll-snap row with prev/next buttons; `tone="dark"` on ink sections |
+| `Marquee` | slow ticker of real items, paused on hover, plain row with reduced motion |
 
 ## Every UI pull request
 
@@ -102,7 +106,7 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 
 0. Tailwind v4, fonts, tokens, this file. **(done)**
 1. Component kit and a dev-only gallery page. **(done)**
-2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards.
-3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat.
+2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards. **(done, plus D051 navbar, motion and carousels)**
+3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat. **(done except chat restyle)**
 4. Bangla switch, For tutors and For parents pages, dark mode, motion pass.
 5. Tutor dashboard polish, admin re-skin via tokens, remove legacy aliases, final audit.

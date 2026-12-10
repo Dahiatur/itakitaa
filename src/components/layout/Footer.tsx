@@ -2,87 +2,95 @@ import Link from "next/link";
 import { POLICIES, policyHref } from "@/config/policies";
 import { getSupportEmail, getSupportWhatsapp } from "@/lib/env";
 
+type FooterLink = { href: string; label: string; external?: boolean };
+
+function Column({ title, links }: { title: string; links: FooterLink[] }) {
+  return (
+    <nav aria-label={title}>
+      <p className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-white/50">
+        {title}
+      </p>
+      <ul className="mt-2">
+        {links.map((link) => (
+          <li key={link.href}>
+            {link.external ? (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-10 items-center text-white/80 transition-colors hover:text-highlighter"
+              >
+                {link.label}
+              </a>
+            ) : (
+              <Link
+                href={link.href}
+                className="inline-flex min-h-10 items-center text-white/80 transition-colors hover:text-highlighter"
+              >
+                {link.label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function Footer() {
   const supportEmail = getSupportEmail();
   const supportWhatsapp = getSupportWhatsapp();
   const year = new Date().getFullYear();
 
+  const support: FooterLink[] = [];
+  if (supportEmail) support.push({ href: `mailto:${supportEmail}`, label: "Email support", external: true });
+  if (supportWhatsapp)
+    support.push({
+      href: `https://wa.me/${supportWhatsapp.replace(/\D/g, "")}`,
+      label: "WhatsApp",
+      external: true,
+    });
+  support.push({ href: "/login", label: "Log in" }, { href: "/register", label: "Create account" });
+
   return (
-    <footer className="mt-12 border-t border-line/80 py-8">
-      <div className="container-page space-y-6 text-sm text-muted">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-sm">
-            <p className="font-semibold text-ink">itakitaa</p>
-            <p className="mt-1 leading-6">
-              Peer tutoring, made human. Built for students in Bangladesh.
+    <footer className="relative mt-16 overflow-hidden bg-ink text-small text-white">
+      {/* Notebook margin line, the one flourish down here. */}
+      <div aria-hidden className="absolute inset-y-0 left-2 w-px bg-margin/50 sm:left-3 xl:left-10" />
+      <div className="container-page relative py-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr]">
+          <div className="col-span-2 max-w-xs md:col-span-1">
+            <p className="font-display text-[1.75rem] font-extrabold tracking-[-0.03em]">itakitaa</p>
+            <p className="mt-2 leading-6 text-white/70">
+              Learn from a senior who took the same course, at your university, this year.
+            </p>
+            <p className="mt-4 text-white/60" lang="bn">
+              ইতাকিতা — সিনিয়রের কাছে শেখো
             </p>
           </div>
-
-          <nav aria-label="Policies">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Policies
-            </p>
-            <ul className="mt-1 flex flex-wrap gap-x-4">
-              {POLICIES.map((policy) => (
-                <li key={policy.slug}>
-                  <Link
-                    href={policyHref(policy.slug)}
-                    className="inline-flex min-h-11 items-center hover:text-ink"
-                  >
-                    {policy.navLabel}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <Column
+            title="Students"
+            links={[
+              { href: "/search", label: "Find a tutor" },
+              { href: "/classes", label: "Group classes" },
+              { href: "/for-parents", label: "For parents" },
+            ]}
+          />
+          <Column
+            title="Tutors"
+            links={[
+              { href: "/for-tutors", label: "Teach on itakitaa" },
+              { href: "/register?role=tutor", label: "Apply as a tutor" },
+            ]}
+          />
+          <Column
+            title="Policies"
+            links={POLICIES.map((p) => ({ href: policyHref(p.slug), label: p.navLabel }))}
+          />
+          <Column title="Help" links={support} />
         </div>
-
-        <div className="flex flex-col gap-2 border-t border-line/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-x-4">
-            <Link
-              href="/search"
-              className="inline-flex min-h-11 items-center hover:text-ink"
-            >
-              Find a tutor
-            </Link>
-            <Link
-              href="/classes"
-              className="inline-flex min-h-11 items-center hover:text-ink"
-            >
-              Group classes
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center hover:text-ink"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-11 items-center hover:text-ink"
-            >
-              Create account
-            </Link>
-            {supportEmail ? (
-              <a
-                href={`mailto:${supportEmail}`}
-                className="inline-flex min-h-11 items-center hover:text-ink"
-              >
-                Email support
-              </a>
-            ) : null}
-            {supportWhatsapp ? (
-              <a
-                href={`https://wa.me/${supportWhatsapp.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center hover:text-ink"
-              >
-                WhatsApp
-              </a>
-            ) : null}
-          </div>
-          <p className="text-xs">© {year} itakitaa</p>
+        <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-5 text-white/55 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} itakitaa. Made in Bangladesh.</p>
+          <p>Payments by bKash. Times shown in Dhaka time.</p>
         </div>
       </div>
     </footer>

@@ -300,3 +300,12 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** Farhan approved the plan on 2026-12-10 (https://claude.ai/artifact/Xkpe59bXadREqkbvcZ8vT6). The old cream/teal skin read as generic; the notes idea comes straight from what the product sells and gives proof-first trust (verified grade stamps, refund promise beside the money).
 
 **Impact:** Phase 0 maps the old colour names (`cream`, `line`, `brand`, `accent`, `danger`) onto the new palette so every page is re-skinned at once without touching markup; later phases remove the aliases page by page. `autoprefixer` and `tailwind.config.ts` are gone (Tailwind v4 uses `@tailwindcss/postcss` and CSS `@theme`). Email templates and the global error page use the new hex values inline.
+
+## D051 — Motion, navigation and showcase carousels without a JS animation library
+
+**Decision:** The site gets a real sticky header (main links with active state, a slide-in menu on phones, glass background once scrolled), a richer footer, and a livelier home page: a hero collage built from real records (top tutor, next open class), a ticker of real courses, an "exam is coming" group-class banner, and swipeable rows for courses, tutors and real reviews. Motion is pure CSS: scroll-driven reveals (`animation-timeline: view()`), layered parallax on decorative pieces only (`animation-timeline: scroll()`), a hover lift, and a paused-on-hover marquee. Carousels are native scroll-snap rows with arrow buttons, no autoplay. No smooth-scroll or animation library.
+
+**Why:** Farhan felt the new UI was too blank (2026-12-10) and asked for a navbar, parallax and smooth motion, banners and carousels. Our users are mostly on low-end Android phones: CSS scroll timelines run off the main thread and cost no JavaScript, while smooth-scroll libraries hijack native scrolling and drop frames. Where scroll timelines are unsupported, content simply appears without animation.
+
+**Impact:** All motion is off under `prefers-reduced-motion`. Sections that need data hide themselves when it is missing (no classes → no banner; fewer than 3 reviews → no review row). New kit parts: `Carousel`, `Marquee`, `Button size="sm"`; new utilities `reveal`, `parallax`, `lift`, `floaty`, `tilt`, `no-scrollbar`. UI merges wait for Farhan to see a preview first.
+

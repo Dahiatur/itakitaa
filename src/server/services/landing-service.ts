@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { rankPopularCourses } from "@/lib/home";
+import { rankCourseShowcase, type CourseShowcaseItem } from "@/lib/home";
+import { reviewerDisplayName } from "@/lib/reviews";
 import type { LandingStats } from "@/lib/landing";
 import {
   eligibleTutorWhere,
@@ -73,16 +74,76 @@ export async function getPopularCourses(
   limit = 6,
   client: PrismaClient = prisma,
 ): Promise<string[]> {
+  return (await getCourseShowcase(limit, client)).map((course) => course.label);
+}
+
+/**
+ * Courses eligible tutors teach, most-taught first, with how many tutors teach
+ * each. Real data only: an empty list hides the chips and the showcase.
+ */
+export async function getCourseShowcase(
+  limit = 10,
+  client: PrismaClient = prisma,
+): Promise<CourseShowcaseItem[]> {
   if (limit <= 0) return [];
   const rows = await client.tutorCourse.groupBy({
     by: ["courseName"],
     where: { tutor: eligibleTutorWhere() },
     _count: { tutorId: true },
     orderBy: { _count: { tutorId: "desc" } },
-    take: 50,
+    take: 60,
   });
-  return rankPopularCourses(
+  return rankCourseShowcase(
     rows.map((row) => ({ courseName: row.courseName, tutorCount: row._count.tutorId })),
     limit,
   );
+}
+
+export type ReviewHighlight = {
+  id: string;
+  rating: number;
+  comment: string;
+  courseName: string;
+  reviewerName: string;
+  tutorName: string;
+  tutorSlug: string;
+};
+
+/**
+ * Recent, visible, written reviews from real completed bookings for the home
+ * page. Nothing is edited or picked by hand; an empty list hides the section.
+ */
+export async function getReviewHighlights(
+  limit = 8,
+  client: PrismaClient = prisma,
+): Promise<ReviewHighlight[]> {
+  const rows = await client.review.findMany({
+    where: {
+      isHidden: false,
+      rating: { gte: 4 },
+      comment: { not: null },
+      tutor: eligibleTutorWhere(),
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      booking: { select: { courseName: true } },
+      student: { select: { name: true } },
+      tutor: { select: { slug: true, user: { select: { name: true } } } },
+    },
+  });
+  return rows
+    .filter((row) => row.comment && row.comment.trim().length >= 12)
+    .map((row) => ({
+      id: row.id,
+      rating: row.rating,
+      comment: row.comment!.trim(),
+      courseName: row.booking.courseName,
+      reviewerName: reviewerDisplayName(row.student.name),
+      tutorName: row.tutor.user.name,
+      tutorSlug: row.tutor.slug,
+    }));
 }

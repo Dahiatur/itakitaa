@@ -1,37 +1,98 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import {
+  ArrowRight,
+  ChalkboardTeacher,
+  MagnifyingGlass,
+  UsersThree,
+} from "@phosphor-icons/react/dist/ssr";
 import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { Badge, ButtonLink, EmptyState, Price } from "@/components/kit";
 import { HOLD_MINUTES } from "@/config/booking";
+import {
+  BOOKING_STATUS_LABEL,
+  BOOKING_STATUS_TONE,
+  effectiveStatus,
+  splitStudentBookings,
+  type DashboardBookingStatus,
+} from "@/lib/dashboard";
+import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
 import { listStudentBookings, listTutorBookings } from "@/server/services/booking-service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
-const roleLabel: Record<string, string> = {
-  STUDENT: "Student",
-  TUTOR: "Tutor",
-  ADMIN: "Admin",
+const dayNumber = new Intl.DateTimeFormat("en-BD", { day: "numeric", timeZone: "Asia/Dhaka" });
+const monthShort = new Intl.DateTimeFormat("en-BD", { month: "short", timeZone: "Asia/Dhaka" });
+
+type ListRow = {
+  id: string;
+  status: string;
+  startAt: Date;
+  courseName: string;
+  sessionFee: number;
+  cohort: { title: string } | null;
+  withName: string;
 };
 
-const bookingDate = new Intl.DateTimeFormat("en-BD", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Dhaka",
-});
+function StatusBadge({ status }: { status: string }) {
+  const key = status as DashboardBookingStatus;
+  return (
+    <Badge tone={BOOKING_STATUS_TONE[key] ?? "neutral"} className="whitespace-nowrap">
+      {BOOKING_STATUS_LABEL[key] ?? status}
+    </Badge>
+  );
+}
 
-const bookingStatusLabel: Record<string, string> = {
-  PENDING_PAYMENT: "Hold active",
-  PAYMENT_SUBMITTED: "Payment in review",
-  CONFIRMED: "Confirmed",
-  COMPLETION_PENDING: "Finished — confirm",
-  COMPLETED: "Completed",
-  DISPUTED: "In review",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Hold ended",
-};
+/** Date block + course + who + status. Used for both students and tutors. */
+function BookingRow({ booking, featured = false }: { booking: ListRow; featured?: boolean }) {
+  return (
+    <Link
+      href={`/bookings/${booking.id}`}
+      className={`press group flex items-center gap-4 rounded-card border p-3 transition-colors sm:p-4 ${
+        featured
+          ? "border-ink bg-ink text-white hover:bg-ink/95"
+          : "border-rule bg-paper hover:border-ballpoint/40"
+      }`}
+    >
+      <span
+        className={`flex size-14 shrink-0 flex-col items-center justify-center rounded-card ${
+          featured ? "bg-highlighter text-ink" : "bg-ballpoint-soft text-ballpoint"
+        }`}
+      >
+        <span className="font-display text-[1.375rem] font-bold leading-none">
+          {dayNumber.format(booking.startAt)}
+        </span>
+        <span className="text-[0.75rem] font-semibold uppercase">{monthShort.format(booking.startAt)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">
+          {booking.cohort ? booking.cohort.title : booking.courseName}
+        </span>
+        <span className={`block truncate text-small ${featured ? "text-white/70" : "text-muted"}`}>
+          {booking.cohort ? "Group class · " : ""}with {booking.withName} · {dhakaTimeLabel(booking.startAt)}
+        </span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-2">
+          <StatusBadge status={booking.status} />
+          <Price
+            amount={booking.sessionFee}
+            className={`text-small ${featured ? "text-white" : ""}`}
+          />
+        </span>
+      </span>
+      <ArrowRight
+        aria-hidden
+        weight="bold"
+        className={`size-5 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+          featured ? "text-highlighter" : "text-ballpoint"
+        }`}
+      />
+    </Link>
+  );
+}
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -40,9 +101,9 @@ export default async function DashboardPage() {
   if (!user.emailVerifiedAt) {
     return (
       <div className="mx-auto max-w-xl">
-        <div className="card p-6 sm:p-8">
-          <span className="pill bg-accent-soft text-accent">One last step</span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
+        <div className="rounded-[1.25rem] border border-rule p-6 shadow-lift sm:p-8">
+          <Badge tone="highlight">One last step</Badge>
+          <h1 className="mt-3 text-[2rem] font-bold">
             Verify your email, {user.name.split(" ")[0]}
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
@@ -58,7 +119,7 @@ export default async function DashboardPage() {
             />
           </div>
 
-          <div className="mt-6 border-t border-line pt-5">
+          <div className="mt-6 border-t border-rule pt-5">
             <SignOutButton />
           </div>
         </div>
@@ -66,227 +127,211 @@ export default async function DashboardPage() {
     );
   }
 
-  const bookings =
-    user.role === "STUDENT" ? await listStudentBookings(user.id) : [];
+  const now = new Date();
+  const firstName = user.name.split(" ")[0];
+  const studentRows =
+    user.role === "STUDENT" ? await listStudentBookings(user.id, undefined, 20) : [];
   const tutorBookings =
     user.role === "TUTOR" ? await listTutorBookings(user.id, undefined, 5) : [];
+  const { upcoming, past } = splitStudentBookings(studentRows, now);
+  const toRow = (b: (typeof studentRows)[number]): ListRow => ({
+    ...b,
+    status: effectiveStatus(b, now),
+    withName: b.tutor.user.name,
+  });
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="pill bg-brand-soft text-brand-dark">
-            {roleLabel[user.role] ?? user.role}
-          </span>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-            Hi {user.name.split(" ")[0]} 👋
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Your email is verified. You&apos;re ready for the next step.
-          </p>
-        </div>
-        <Link href="/" className="btn-secondary min-h-10 px-3 py-2 text-sm">
-          Back to home
-        </Link>
-      </div>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="card p-5">
-          <h2 className="text-base font-bold">Your account</h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Name</dt>
-              <dd className="text-right font-medium">{user.name}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Email</dt>
-              <dd className="text-right font-medium">{user.email}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Phone</dt>
-              <dd className="text-right font-medium">{user.phone || "—"}</dd>
-            </div>
-            {user.university ? (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">University</dt>
-                <dd className="text-right font-medium">{user.university}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </div>
-
-        <div className="card p-5">
-          <h2 className="text-base font-bold">What&apos;s next</h2>
-          {user.role === "TUTOR" ? (
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Add your bio, courses, hourly rate, photo, and demo video. Once a
-              human approves your profile, publish the weekly hours students can
-              book.
-            </p>
-          ) : user.role === "ADMIN" ? (
-            <p className="mt-3 text-sm leading-6 text-muted">
-              You&apos;re an admin. Tutor verification, payments, refunds,
-              payouts, chats, reports, reviews, warnings, and account limits
-              are live. The dispute queue is read-only for now.
-            </p>
+    <div className="mx-auto max-w-4xl">
+      {/* Greeting */}
+      <section className="border-b border-rule pb-8">
+        <p className="text-small font-semibold text-muted">
+          {dhakaDateLabel(now)} · Dhaka
+        </p>
+        <h1 className="mt-1 text-[2.25rem] font-bold motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both]">
+          Hi {firstName}
+          {user.role === "STUDENT" && upcoming.length > 0 ? (
+            <>
+              , you have{" "}
+              <span className="hl">
+                {upcoming.length === 1 ? "1 session" : `${upcoming.length} sessions`}
+              </span>{" "}
+              coming up.
+            </>
           ) : (
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Search approved tutors by course and university, then hold an open
-              time for {HOLD_MINUTES} minutes. Send the exact amount by bKash and
-              submit the transaction ID; a human confirms it.
-            </p>
+            "."
           )}
-          {user.role === "TUTOR" ? (
-            <>
-              <Link href="/tutor/profile" className="btn-primary mt-4 w-full">
-                Open your tutor profile
-              </Link>
+        </h1>
+        {user.role === "STUDENT" ? (
+          <div className="mt-5 grid gap-2 sm:grid-cols-3">
+            {[
+              { href: "/search", label: "Find a tutor", note: "1-on-1, your course", icon: MagnifyingGlass },
+              { href: "/classes", label: "Group classes", note: "Cheaper, before exams", icon: UsersThree },
+              { href: "/for-tutors", label: "Teach a course", note: "Earn from what you passed", icon: ChalkboardTeacher },
+            ].map((tile) => (
               <Link
-                href="/tutor/availability"
-                className="btn-secondary mt-2 w-full"
+                key={tile.href}
+                href={tile.href}
+                className="lift flex items-center gap-3 rounded-card border border-rule bg-paper p-3"
               >
-                Edit weekly availability
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ballpoint-soft text-ballpoint">
+                  <tile.icon aria-hidden weight="bold" className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{tile.label}</span>
+                  <span className="block truncate text-small text-muted">{tile.note}</span>
+                </span>
               </Link>
-              <Link
-                href="/tutor/classes"
-                className="btn-secondary mt-2 w-full"
-              >
-                Run a group class
-              </Link>
-              <Link
-                href="/tutor/bookings"
-                className="btn-secondary mt-2 w-full"
-              >
-                See your bookings
-              </Link>
-            </>
-          ) : null}
-          {user.role === "STUDENT" ? (
-            <>
-              <Link href="/search" className="btn-primary mt-4 w-full">
-                Find a tutor
-              </Link>
-              <Link href="/classes" className="btn-secondary mt-2 w-full">
-                Browse group classes
-              </Link>
-              <Link
-                href="/tutor/profile"
-                className="btn-secondary mt-2 w-full"
-              >
-                Want to tutor? Start here
-              </Link>
-            </>
-          ) : null}
-          {user.role === "ADMIN" ? (
-            <Link href="/admin" className="btn-primary mt-4 w-full">
-              Open admin console
-            </Link>
-          ) : null}
-        </div>
-      </div>
+            ))}
+          </div>
+        ) : user.role === "TUTOR" ? (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ButtonLink href="/tutor/profile">Open your tutor profile</ButtonLink>
+            <ButtonLink href="/tutor/availability" variant="secondary">Weekly hours</ButtonLink>
+            <ButtonLink href="/tutor/classes" variant="secondary">Run a group class</ButtonLink>
+          </div>
+        ) : (
+          <ButtonLink href="/admin" className="mt-5">
+            Open admin console
+          </ButtonLink>
+        )}
+      </section>
 
       {user.role === "STUDENT" ? (
-        <div className="card mt-4 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-bold">Your sessions</h2>
-            <Link
-              href="/search"
-              className="text-sm font-semibold text-brand hover:text-brand-dark"
-            >
-              Find a tutor
-            </Link>
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="space-y-8">
+            <section aria-labelledby="upcoming-heading">
+              <h2 id="upcoming-heading" className="text-title font-bold">
+                Coming up
+              </h2>
+              {upcoming.length === 0 ? (
+                <EmptyState
+                  className="mt-3"
+                  title="Nothing booked yet"
+                  action={<ButtonLink href="/search">Find a tutor</ButtonLink>}
+                >
+                  Pick a course, hold an open time for {HOLD_MINUTES} minutes, and pay by bKash. It shows up here with its countdown.
+                </EmptyState>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {upcoming.map((booking, i) => (
+                    <li key={booking.id}>
+                      <BookingRow booking={toRow(booking)} featured={i === 0} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {past.length > 0 ? (
+              <section aria-labelledby="past-heading">
+                <h2 id="past-heading" className="text-title font-bold">
+                  Earlier
+                </h2>
+                <ul className="mt-3 space-y-2">
+                  {past.map((booking) => (
+                    <li key={booking.id}>
+                      <BookingRow booking={toRow(booking)} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
 
-          {bookings.length === 0 ? (
-            <p className="mt-2 text-sm leading-6 text-muted">
-              No bookings yet. When you hold a time with a tutor, it shows up
-              here with its countdown.
-            </p>
-          ) : (
-            <ul className="mt-3 divide-y divide-line">
-              {bookings.map((booking) => (
-                <li key={booking.id}>
-                  <Link
-                    href={`/bookings/${booking.id}`}
-                    className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {booking.courseName}
-                        {booking.cohort ? ` · Group: ${booking.cohort.title}` : ""}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {booking.tutor.user.name} ·{" "}
-                        {bookingDate.format(booking.startAt)} (Dhaka)
-                      </span>
-                    </span>
-                    <span className="pill w-fit bg-cream text-muted">
-                      {bookingStatusLabel[booking.status] ?? booking.status}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <AccountCard user={user} />
         </div>
       ) : null}
 
       {user.role === "TUTOR" ? (
-        <div className="card mt-4 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-bold">Your sessions</h2>
-            <Link
-              href="/tutor/bookings"
-              className="text-sm font-semibold text-brand hover:text-brand-dark"
-            >
-              All bookings
-            </Link>
-          </div>
-
-          {tutorBookings.length === 0 ? (
-            <p className="mt-2 text-sm leading-6 text-muted">
-              No bookings yet. When a student holds a time with you, it appears
-              here with their name and your chat.
-            </p>
-          ) : (
-            <ul className="mt-3 divide-y divide-line">
-              {tutorBookings.map((booking) => (
-                <li key={booking.id}>
-                  <Link
-                    href={`/bookings/${booking.id}`}
-                    className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {booking.courseName}
-                        {booking.cohort ? ` · Group: ${booking.cohort.title}` : ""}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {booking.student.name} ·{" "}
-                        {bookingDate.format(booking.startAt)} (Dhaka)
-                      </span>
-                    </span>
-                    <span className="pill w-fit bg-cream text-muted">
-                      {bookingStatusLabel[booking.status] ?? booking.status}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <section aria-labelledby="tutor-sessions-heading">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="tutor-sessions-heading" className="text-title font-bold">
+                Your latest bookings
+              </h2>
+              <Link
+                href="/tutor/bookings"
+                className="inline-flex min-h-11 items-center text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
+              >
+                All bookings
+              </Link>
+            </div>
+            {tutorBookings.length === 0 ? (
+              <EmptyState className="mt-3" title="No bookings yet">
+                When a student holds a time with you, it appears here with their name and your chat.
+              </EmptyState>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {tutorBookings.map((booking) => (
+                  <li key={booking.id}>
+                    <BookingRow
+                      booking={{
+                        ...booking,
+                        status: effectiveStatus(booking, now),
+                        withName: booking.student.name,
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <AccountCard user={user} />
         </div>
       ) : null}
 
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-paper px-4 py-3 text-sm">
-        <span className="text-muted">
-          Email verified{" "}
-          {new Intl.DateTimeFormat("en-BD", {
-            dateStyle: "medium",
-            timeZone: "Asia/Dhaka",
-          }).format(user.emailVerifiedAt)}
-        </span>
+      {user.role === "ADMIN" ? (
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <p className="text-muted">
+            Tutor verification, payments, refunds, payouts, chats, reports,
+            reviews, warnings, and account limits are live in the admin console.
+          </p>
+          <AccountCard user={user} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AccountCard({
+  user,
+}: {
+  user: {
+    name: string;
+    email: string;
+    phone: string | null;
+    university: string | null;
+    emailVerifiedAt: Date | null;
+  };
+}) {
+  return (
+    <aside className="h-fit rounded-card border border-rule bg-panel p-4 text-small" aria-labelledby="account-heading">
+      <h2 id="account-heading" className="font-bold uppercase tracking-[0.12em] text-muted">
+        Your account
+      </h2>
+      <dl className="mt-3 space-y-2">
+        <div>
+          <dt className="text-muted">Name</dt>
+          <dd className="font-semibold">{user.name}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Email</dt>
+          <dd className="break-all font-semibold">{user.email}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Phone</dt>
+          <dd className="font-semibold">{user.phone || "Not added"}</dd>
+        </div>
+        {user.university ? (
+          <div>
+            <dt className="text-muted">University</dt>
+            <dd className="font-semibold">{user.university}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <div className="mt-3 border-t border-rule pt-2">
         <SignOutButton />
       </div>
-    </div>
+    </aside>
   );
 }

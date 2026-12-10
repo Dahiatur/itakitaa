@@ -168,3 +168,101 @@
     }
   }
 }
+
+/* ---- Scroll motion (D050) ----------------------------------------------------
+   Pure CSS scroll-driven animations: they run on the compositor, cost no
+   JavaScript, and simply don't animate where unsupported (content stays
+   visible). Everything is off when the phone asks for reduced motion.
+   No smooth-scroll library: native scrolling stays native. */
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drift-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--drift, -120px));
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--tilt, 0deg));
+  }
+}
+
+@layer components {
+  .tilt {
+    transform: rotate(var(--tilt, 0deg));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* Fades and lifts in as it enters the screen. */
+      .reveal {
+        animation: reveal-up linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 220px;
+      }
+      /* Moves slower than the page: parallax for decorative layers only. */
+      .parallax {
+        animation: drift-up linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+    }
+
+    .floaty {
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .marquee-track {
+      animation: marquee var(--marquee-duration, 40s) linear infinite;
+    }
+    .marquee:hover .marquee-track,
+    .marquee:focus-within .marquee-track {
+      animation-play-state: paused;
+    }
+
+    .lift {
+      transition:
+        transform 220ms var(--ease-out),
+        box-shadow 220ms var(--ease-out),
+        border-color 220ms var(--ease-out);
+    }
+    .lift:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lift);
+    }
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
