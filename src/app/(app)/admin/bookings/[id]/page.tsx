@@ -314,7 +314,7 @@ export default async function AdminBookingDetailPage({
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{event.label}</p>
                     {event.detail ? (
-                      <p className="mt-0.5 break-words text-xs text-muted">
+                      <p className="mt-0.5 wrap-break-word text-xs text-muted">
                         {event.detail}
                       </p>
                     ) : null}
@@ -429,7 +429,7 @@ export default async function AdminBookingDetailPage({
               <p className="mt-2 text-sm font-medium">
                 {disputeReasonLabel(booking.dispute.reason)}
               </p>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted">
+              <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-muted">
                 {booking.dispute.details}
               </p>
               <p className="mt-2 text-xs text-muted">

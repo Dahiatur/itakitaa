@@ -87,7 +87,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           onClick={() => setRole("STUDENT")}
           className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
             role === "STUDENT"
-              ? "bg-white text-ink shadow-sm"
+              ? "bg-white text-ink shadow-xs"
               : "text-muted hover:text-ink"
           }`}
         >
@@ -98,7 +98,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           onClick={() => setRole("TUTOR")}
           className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
             role === "TUTOR"
-              ? "bg-white text-ink shadow-sm"
+              ? "bg-white text-ink shadow-xs"
               : "text-muted hover:text-ink"
           }`}
         >

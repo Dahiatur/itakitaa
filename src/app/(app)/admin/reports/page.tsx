@@ -105,7 +105,7 @@ export default async function AdminReportsPage() {
 
                 <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm leading-6">
                   {report.details ? (
-                    <p className="whitespace-pre-wrap break-words">
+                    <p className="whitespace-pre-wrap wrap-break-word">
                       {report.details}
                     </p>
                   ) : (

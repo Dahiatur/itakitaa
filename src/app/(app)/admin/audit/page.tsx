@@ -193,7 +193,7 @@ export default async function AdminAuditPage(props: {
                   <summary className="cursor-pointer text-xs font-semibold text-brand">
                     Metadata
                   </summary>
-                  <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-cream/60 p-3 text-xs leading-5">
+                  <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-line bg-cream/60 p-3 text-xs leading-5">
                     {JSON.stringify(row.metadata, null, 2)}
                   </pre>
                 </details>

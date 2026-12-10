@@ -331,7 +331,7 @@ export function ChatPanel(props: {
 
       <div
         ref={listRef}
-        className="max-h-[26rem] min-h-48 space-y-3 overflow-y-auto bg-cream/40 px-3 py-4 sm:px-4"
+        className="max-h-104 min-h-48 space-y-3 overflow-y-auto bg-cream/40 px-3 py-4 sm:px-4"
         aria-live="polite"
       >
         {messages.length === 0 ? (
@@ -353,7 +353,7 @@ export function ChatPanel(props: {
                       : "rounded-bl-md border border-line bg-paper text-ink"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap break-words">
+                  <p className="whitespace-pre-wrap wrap-break-word">
                     {message.content}
                   </p>
                 </div>

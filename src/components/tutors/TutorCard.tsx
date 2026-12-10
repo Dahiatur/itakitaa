@@ -12,7 +12,7 @@ export function TutorCard({ tutor }: { tutor: PublicTutorSearchResult }) {
   return (
     <Link
       href={`/tutors/${tutor.slug}`}
-      className="card block p-4 transition hover:border-brand/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand/30 sm:p-5"
+      className="card block p-4 transition hover:border-brand/40 hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-brand/30 sm:p-5"
     >
       <div className="flex items-start gap-3 sm:gap-4">
         {tutor.photoUrl ? (

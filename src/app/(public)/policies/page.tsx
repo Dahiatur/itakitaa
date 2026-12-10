@@ -34,7 +34,7 @@ export default function PoliciesIndexPage() {
           <li key={policy.slug}>
             <Link
               href={policyHref(policy.slug)}
-              className="card block h-full p-5 transition hover:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/30"
+              className="card block h-full p-5 transition hover:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand/30"
             >
               <h2 className="text-base font-extrabold tracking-tight">
                 {policy.title}

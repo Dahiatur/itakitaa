@@ -1,0 +1,93 @@
+/*
+  Design tokens for itakitaa: "a senior's notes".
+  The one source of truth for colour, type, shape and motion. DESIGN.md
+  explains when to use each token. Change values here, never in components.
+*/
+
+@theme {
+  /* ---- Core palette ---------------------------------------------------- */
+  --color-paper: #ffffff; /* ground */
+  --color-ink: #141a33; /* text, blue-black like a gel pen */
+  --color-muted: #545a74; /* secondary text, 6.8:1 on paper */
+  --color-rule: #dde3f6; /* borders, dividers, ruled lines */
+  --color-panel: #f5f7fe; /* quiet surfaces, page sections */
+
+  --color-ballpoint: #2337c6; /* brand + actions, 8:1 on paper */
+  --color-ballpoint-dark: #1a2a99; /* hover / pressed */
+  --color-ballpoint-soft: #e9ecfb; /* tinted fills, selection */
+
+  --color-highlighter: #ddf54a; /* ONE mark per screen, behind ink text only */
+  --color-highlighter-soft: #f4fbc9;
+  --color-highlighter-ink: #4d5a00; /* readable olive text on highlighter-soft */
+
+  --color-margin: #d93a30; /* margin red: warnings, deadlines, report */
+  --color-margin-text: #c23329; /* red text on tinted fills, AA at small sizes */
+  --color-margin-soft: #fef4f3;
+
+  /* ---- Legacy names (pre-redesign), mapped onto the new palette --------
+     Existing pages use these. New code uses the names above. They are
+     removed page by page as Phases 1-5 rebuild each screen. */
+  --color-cream: var(--color-panel);
+  --color-line: var(--color-rule);
+  --color-brand: var(--color-ballpoint);
+  --color-brand-dark: var(--color-ballpoint-dark);
+  --color-brand-soft: var(--color-ballpoint-soft);
+  --color-accent: var(--color-highlighter-ink);
+  --color-accent-soft: var(--color-highlighter-soft);
+  --color-danger: var(--color-margin-text);
+  --color-danger-soft: var(--color-margin-soft);
+
+  /* ---- Type ------------------------------------------------------------ */
+  --font-sans:
+    var(--font-hind-siliguri), "Noto Sans Bengali", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display:
+    var(--font-anek-latin), var(--font-anek-bangla), ui-sans-serif, system-ui,
+    sans-serif;
+
+  /* Four sizes only: small, body, title, display (fluid). */
+  --text-small: 0.8125rem; /* 13px */
+  --text-small--line-height: 1.45;
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.55;
+  --text-title: 1.3125rem; /* 21px */
+  --text-title--line-height: 1.2;
+  --text-display: clamp(2rem, 1.4rem + 2.6vw, 2.75rem); /* 32 to 44px */
+  --text-display--line-height: 1.05;
+
+  /* ---- Shape ----------------------------------------------------------- */
+  --radius-card: 0.75rem; /* 12px: cards, inputs, buttons */
+  --radius-xl2: 0.75rem; /* legacy name, same as card */
+  --shadow-card: 0 1px 2px rgb(20 26 51 / 0.04);
+  --shadow-lift: 0 18px 40px -22px rgb(20 26 51 / 0.45);
+
+  /* ---- Motion ---------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* the one UI curve */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); /* bottom sheets */
+  --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1); /* stamp overshoot */
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-out);
+
+  --animate-swipe: swipe 900ms var(--ease-out) 300ms both;
+  --animate-stamp: stamp 380ms var(--ease-stamp) both;
+
+  @keyframes swipe {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: rotate(-14deg) scale(1.6);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-3deg) scale(1);
+    }
+  }
+}
