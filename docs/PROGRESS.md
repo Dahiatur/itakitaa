@@ -26,7 +26,7 @@ Last updated: 2026-12-10
 - D050 UI redesign Phase 2a (new home page): **done — lint, typecheck, unit tests pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 2b (search results, tutor profile): **done — lint, typecheck, unit tests pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 3a (booking, bKash pay, auth screens, shared form/button styles): **done — lint, typecheck, unit tests pass; booking smoke at 360px**
-- D050 UI redesign Phase 2c (cohort/course pages) and 3b (dashboard, booking detail): **waiting for cohorts PR #5**; Phases 4–5: **not started**
+- D050 UI redesign Phase 2c (cohort/course pages) and 3b (dashboard, booking detail): **waiting for cohorts PR #5**; Phase 4a (For tutors and For parents pages): **done**; Phase 4b (Bangla switch, dark mode) and Phase 5: **not started**
 - App code: **started**
 
 ## Milestones

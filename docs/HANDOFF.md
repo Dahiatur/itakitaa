@@ -74,7 +74,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 3a (booking, pay, auth)
+### 2026-12-10 — D050 UI redesign, Phase 4a (For tutors, For parents)
+
+- `/for-tutors`: recruitment page with the earnings calculator, how payouts work (from `AUTO_RELEASE_HOURS` and `COMMISSION_PERCENT`), what approval checks, and the three fairness rules.
+- `/for-parents`: Bangla first (`lang="bn"`, parents addressed as আপনি) with an English summary at `#english`. Copy was written by Claude, not machine-translated, but a native speaker should read it before launch.
+- Home links to both (a short Bangla parents block and "How tutoring works" in the tutor section). Both are in the sitemap. Header/footer links wait for cohorts PR #5, which edits those files.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 3a (booking, pay, auth)
 
 - `/book/[slug]`: `BookingForm` uses course chips (radio group), the kit `SlotPicker` (day strip + time chips) and a sticky summary bar with "Hold this time" above the mobile nav.
 - `PaymentInstructions`: amount highlighted, copy buttons for amount, bKash number and booking code, kit `Field`s with TrxID first. `HoldCountdown` turns margin red in the last 3 minutes and announces once a minute to screen readers.
