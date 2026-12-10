@@ -1,0 +1,181 @@
+import type { PrismaClient } from "@prisma/client";
+import { ApiError } from "@/lib/api";
+import { prisma } from "@/lib/db";
+import { getPhoneVerificationMode } from "@/lib/env";
+import {
+  PHONE_CODE_DAILY_LIMIT,
+  PHONE_CODE_MAX_ATTEMPTS,
+  generatePhoneCode,
+  hashPhoneCode,
+  isPhoneCodeCoolingDown,
+  maskPhone,
+  phoneCodeExpiry,
+  phoneCodeMatches,
+  phoneCodeText,
+} from "@/lib/phone-verification";
+import { sendSms } from "@/lib/sms/provider";
+
+type DbClient = PrismaClient;
+
+export function isPhoneVerificationRequired(): boolean {
+  return getPhoneVerificationMode() === "before_booking";
+}
+
+export type SendPhoneCodeResult = {
+  sent: boolean;
+  cooldown: boolean;
+  alreadyVerified: boolean;
+  maskedPhone: string | null;
+};
+
+export async function sendPhoneCode(
+  userId: string,
+  options: {
+    now?: Date;
+    client?: DbClient;
+    send?: typeof sendSms;
+    generate?: () => string;
+  } = {},
+): Promise<SendPhoneCodeResult> {
+  const now = options.now ?? new Date();
+  const client = options.client ?? prisma;
+
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { id: true, phone: true, phoneVerifiedAt: true },
+  });
+  if (!user) {
+    throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
+  }
+  if (!user.phone) {
+    throw new ApiError(
+      "PHONE_MISSING",
+      "There's no phone number on your account. Please contact support so we can add it.",
+      422,
+    );
+  }
+
+  const maskedPhone = maskPhone(user.phone);
+  if (user.phoneVerifiedAt) {
+    return { sent: false, cooldown: false, alreadyVerified: true, maskedPhone };
+  }
+
+  const recent = await client.phoneVerificationCode.findMany({
+    where: {
+      userId,
+      createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+
+  if (isPhoneCodeCoolingDown(recent[0]?.createdAt ?? null, now)) {
+    return { sent: false, cooldown: true, alreadyVerified: false, maskedPhone };
+  }
+
+  if (recent.length >= PHONE_CODE_DAILY_LIMIT) {
+    throw new ApiError(
+      "RATE_LIMITED",
+      "We've sent several codes today. Please try again tomorrow, or contact support if the SMS isn't arriving.",
+      429,
+    );
+  }
+
+  const code = (options.generate ?? generatePhoneCode)();
+
+  // Only the newest code counts: retire any older unused code first.
+  await client.$transaction([
+    client.phoneVerificationCode.updateMany({
+      where: { userId, usedAt: null },
+      data: { usedAt: now },
+    }),
+    client.phoneVerificationCode.create({
+      data: {
+        userId,
+        phone: user.phone,
+        codeHash: hashPhoneCode(userId, code),
+        expiresAt: phoneCodeExpiry(now),
+        createdAt: now,
+      },
+    }),
+  ]);
+
+  await (options.send ?? sendSms)({ to: user.phone, text: phoneCodeText(code) });
+
+  return { sent: true, cooldown: false, alreadyVerified: false, maskedPhone };
+}
+
+export async function verifyPhoneCode(
+  userId: string,
+  code: string,
+  options: { now?: Date; client?: DbClient } = {},
+): Promise<{ verified: true }> {
+  const now = options.now ?? new Date();
+  const client = options.client ?? prisma;
+
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { phone: true, phoneVerifiedAt: true },
+  });
+  if (!user) {
+    throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
+  }
+  if (user.phoneVerifiedAt) return { verified: true };
+
+  const latest = await client.phoneVerificationCode.findFirst({
+    where: { userId, usedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (
+    !latest ||
+    latest.expiresAt.getTime() <= now.getTime() ||
+    latest.phone !== user.phone
+  ) {
+    throw new ApiError(
+      "CODE_EXPIRED",
+      "That code has expired. Please ask for a new one.",
+      410,
+    );
+  }
+
+  if (latest.attempts >= PHONE_CODE_MAX_ATTEMPTS) {
+    throw new ApiError(
+      "TOO_MANY_ATTEMPTS",
+      "Too many wrong tries for this code. Please ask for a new one.",
+      429,
+    );
+  }
+
+  if (!phoneCodeMatches(userId, code, latest.codeHash)) {
+    await client.phoneVerificationCode.updateMany({
+      where: { id: latest.id, usedAt: null },
+      data: { attempts: { increment: 1 } },
+    });
+    throw new ApiError(
+      "CODE_INCORRECT",
+      "That code doesn't match. Check the SMS and try again.",
+      422,
+    );
+  }
+
+  await client.$transaction(async (tx) => {
+    const claim = await tx.phoneVerificationCode.updateMany({
+      where: { id: latest.id, usedAt: null },
+      data: { usedAt: now },
+    });
+    if (claim.count === 0) {
+      throw new ApiError(
+        "CODE_EXPIRED",
+        "That code was already used. Please ask for a new one.",
+        410,
+      );
+    }
+    await tx.user.update({
+      where: { id: userId },
+      data: { phoneVerifiedAt: now },
+    });
+  });
+
+  return { verified: true };
+}

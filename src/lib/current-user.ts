@@ -17,6 +17,7 @@ export const currentUserSelect = {
   role: true,
   avatarKey: true,
   emailVerifiedAt: true,
+  phoneVerifiedAt: true,
   isBanned: true,
   suspendedUntil: true,
   sessionInvalidBefore: true,

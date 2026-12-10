@@ -270,3 +270,11 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 **Why:** Ported from the retired `ItaKitaa_MVP` repo, which escalated 3+ flags to a fraud flag (blueprint §4.3). Here every flag already reaches the admin queue, so the useful part is spotting the pattern, not creating another row. Flags stay advisory: no strike, suspension, or new flag is created automatically.
 
 **Impact:** No schema change. Change the threshold or window only with the unit tests in `tests/unit/flags.test.ts`. If an automatic action is ever wanted, it needs its own decision and must go through `moderation-service` with an audit row.
+
+## D048 — Optional phone verification by SMS code before the first booking
+
+**Decision:** Students can be required to confirm their registered phone with a 6-digit SMS code before their first booking. It is controlled by `PHONE_VERIFICATION` (`off` by default, or `before_booking`). Codes are hashed with the user id, expire after 10 minutes, allow 5 wrong tries, have a 60-second resend cooldown and a cap of 5 per day, and only the newest code is valid. `User.phoneVerifiedAt` records success in a new `PhoneVerificationCode` table. `createBooking` refuses with `PHONE_NOT_VERIFIED` when the mode is on, and `/book/[slug]` shows the verification panel first. SMS goes through `src/lib/sms/provider.ts`; only the dev `console` provider exists, and it refuses to run in production. `check:launch` fails if verification is on without a real provider.
+
+**Why:** Ported from the retired `ItaKitaa_MVP` repo (blueprint §11.1 lists phone OTP as P0 for fraud prevention). Asking at first booking rather than signup blocks fake accounts at the moment money moves, without adding friction to browsing. Each SMS costs money, so codes are sent only when needed.
+
+**Impact:** Phone numbers cannot be edited after signup today; if editing is added, it must clear `phoneVerifiedAt`. Choosing a Bangladeshi SMS provider is still open: add it as a second branch in `sendSms`, add its variables to `.env.example`, and switch `SMS_PROVIDER`. Until then keep `PHONE_VERIFICATION=off` in production.

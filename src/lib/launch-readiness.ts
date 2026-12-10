@@ -217,6 +217,17 @@ export function evaluateLaunchReadiness(
     "Use a different random secret from NEXTAUTH_SECRET.",
   );
 
+  const phoneVerification = value(env, "PHONE_VERIFICATION").toLowerCase();
+  const smsProvider = value(env, "SMS_PROVIDER").toLowerCase();
+  required(
+    "phone-verification",
+    "Phone verification has a real SMS provider when it is on",
+    phoneVerification === "" ||
+      phoneVerification === "off" ||
+      (smsProvider !== "" && smsProvider !== "console"),
+    "PHONE_VERIFICATION=before_booking needs a real SMS_PROVIDER; the console provider refuses to run in production.",
+  );
+
   required(
     "payment-provider",
     "PAYMENT_PROVIDER is manual",

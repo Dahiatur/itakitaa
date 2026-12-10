@@ -281,6 +281,24 @@ describe("launch readiness", () => {
     expect(statusOf(result.checks, "bkash-number")).toBe("fail");
   });
 
+  it("refuses phone verification with the console SMS provider", () => {
+    const on = evaluateLaunchReadiness(
+      {
+        ...completeProductionEnv,
+        PHONE_VERIFICATION: "before_booking",
+        SMS_PROVIDER: "console",
+      },
+      { production: true },
+    );
+    expect(statusOf(on.checks, "phone-verification")).toBe("fail");
+
+    const off = evaluateLaunchReadiness(
+      { ...completeProductionEnv, PHONE_VERIFICATION: "off" },
+      { production: true },
+    );
+    expect(statusOf(off.checks, "phone-verification")).toBe("pass");
+  });
+
   it("fails when the session and cron secrets are the same", () => {
     const result = evaluateLaunchReadiness(
       {

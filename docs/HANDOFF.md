@@ -74,12 +74,19 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D047 repeat chat-flag senders
+### 2026-12-10 — D048 phone verification by SMS code
+
+- `PHONE_VERIFICATION=before_booking` makes students confirm their phone with a 6-digit SMS code before their first booking. Default `off`.
+- New: `User.phoneVerifiedAt`, `PhoneVerificationCode` table (migration `20261210000000_phone_verification`, run `npm run prisma:deploy`), `src/lib/phone-verification.ts`, `src/lib/sms/provider.ts`, `phone-verification-service.ts`, `/api/auth/phone/send`, `/api/auth/phone/verify`, `PhoneVerificationPanel` on `/book/[slug]`.
+- Dev: codes print in the terminal and save to `.sms/`.
+- Open: choose a Bangladeshi SMS provider and add it to `sendSms`. Keep the mode `off` in production until then; `check:launch` enforces it.
+- Remaining port from `ItaKitaa_MVP`: the bKash gateway for M11.
+
+## Previous: 2026-12-10 — D047 repeat chat-flag senders
 
 - `/admin/flags` shows a "Repeat" badge and a summary line for senders with 3+ flagged messages in the last 30 days, and links each sender to their admin account page.
 - Logic: `REPEAT_FLAG_THRESHOLD`, `REPEAT_FLAG_WINDOW_DAYS`, `isRepeatFlagSender` in `src/lib/flags.ts`; `countRecentFlagsBySender` in `src/server/services/chat-queries.ts`.
 - Advisory only: nothing is created or punished automatically. No schema change.
-- Remaining ports from `ItaKitaa_MVP`: phone OTP at signup, then the bKash gateway for M11.
 
 ## Previous: 2026-10-29 — Local two-account money smoke
 

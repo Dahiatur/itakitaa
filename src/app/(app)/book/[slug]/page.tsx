@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { PhoneVerificationPanel } from "@/components/auth/PhoneVerificationPanel";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { MAX_BOOKABLE_SLOTS_SHOWN, SESSION_MINUTES } from "@/config/booking";
 import { getCurrentUser } from "@/lib/current-user";
+import { maskPhone } from "@/lib/phone-verification";
 import { groupSlotsForDisplay } from "@/lib/slots";
 import {
   getBookableTutorBySlug,
   getTutorSlots,
 } from "@/server/services/booking-service";
+import { isPhoneVerificationRequired } from "@/server/services/phone-verification-service";
 
 export const metadata: Metadata = {
   title: "Book a session",
@@ -40,6 +43,31 @@ export default async function BookTutorPage({
           <Link href="/dashboard" className="btn-primary mt-5">
             Open your dashboard
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    user.role === "STUDENT" &&
+    isPhoneVerificationRequired() &&
+    !user.phoneVerifiedAt &&
+    user.phone
+  ) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <div className="card p-6 sm:p-8">
+          <span className="pill bg-accent-soft text-accent">One last step</span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight">
+            Confirm your phone before booking
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            It keeps fake accounts out and lets your tutor reach you if
+            something goes wrong.
+          </p>
+          <div className="mt-5">
+            <PhoneVerificationPanel maskedPhone={maskPhone(user.phone)} />
+          </div>
         </div>
       </div>
     );
