@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-10-28
+Last updated: 2026-12-10
 
 ## Current status
 
@@ -74,7 +74,14 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-10-29 — Local two-account money smoke
+### 2026-12-10 — D047 repeat chat-flag senders
+
+- `/admin/flags` shows a "Repeat" badge and a summary line for senders with 3+ flagged messages in the last 30 days, and links each sender to their admin account page.
+- Logic: `REPEAT_FLAG_THRESHOLD`, `REPEAT_FLAG_WINDOW_DAYS`, `isRepeatFlagSender` in `src/lib/flags.ts`; `countRecentFlagsBySender` in `src/server/services/chat-queries.ts`.
+- Advisory only: nothing is created or punished automatically. No schema change.
+- Remaining ports from `ItaKitaa_MVP`: phone OTP at signup, then the bKash gateway for M11.
+
+## Previous: 2026-10-29 — Local two-account money smoke
 
 - Ran the whole money path through the real UI in headless Edge at a true 390×844 viewport (CDP device emulation), with three labelled `@example.test` accounts and an approved ৳300/hour tutor.
 - 39 page measurements across 6 phases and 0 horizontal overflow. Booking A went hold → payment → admin confirm → student confirm → tutor confirm → review → payout. Booking B went hold → payment → admin confirm → cancel 14 days out → refund paid.

@@ -8,6 +8,7 @@ import {
   listChatMessages,
   sendChatMessage,
 } from "@/server/services/chat-service";
+import { countRecentFlagsBySender } from "@/server/services/chat-queries";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -200,6 +201,37 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
     expect(adminChat.messages).toHaveLength(1);
     expect(adminChat.messages[0]?.content).toContain("bkash");
     expect(adminChat.messages[0]?.flags).toHaveLength(3);
+  });
+
+  it("counts flagged messages per sender, not keywords", async () => {
+    const booking = await seedBooking({
+      status: "CONFIRMED",
+      studentId: otherStudent.id,
+    });
+
+    await sendChatMessage({
+      bookingId: booking.id,
+      senderId: otherStudent.id,
+      content: "bkash 01712-345678 or WhatsApp me",
+      client: prisma,
+    });
+    let counts = await countRecentFlagsBySender([otherStudent.id], prisma);
+    expect(counts.get(otherStudent.id)).toBe(1);
+
+    for (const content of ["send by bkash", "my whatsapp is open"]) {
+      await sendChatMessage({
+        bookingId: booking.id,
+        senderId: otherStudent.id,
+        content,
+        client: prisma,
+      });
+    }
+    counts = await countRecentFlagsBySender([otherStudent.id], prisma);
+    expect(counts.get(otherStudent.id)).toBe(3);
+
+    const future = new Date(Date.now() + 31 * 24 * 3_600_000);
+    counts = await countRecentFlagsBySender([otherStudent.id], prisma, future);
+    expect(counts.get(otherStudent.id)).toBeUndefined();
   });
 
   it("rejects the 21st message inside one minute", async () => {

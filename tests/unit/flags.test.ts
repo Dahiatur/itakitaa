@@ -49,3 +49,21 @@ describe("detectChatFlags", () => {
     expect(detectChatFlags("Reference 9017123456789")).toEqual([]);
   });
 });
+
+describe("repeat flag escalation", () => {
+  it("escalates at three flags, not before", async () => {
+    const { isRepeatFlagSender } = await import("@/lib/flags");
+    expect(isRepeatFlagSender(0)).toBe(false);
+    expect(isRepeatFlagSender(2)).toBe(false);
+    expect(isRepeatFlagSender(3)).toBe(true);
+    expect(isRepeatFlagSender(7)).toBe(true);
+  });
+
+  it("looks back thirty days", async () => {
+    const { repeatFlagWindowStart } = await import("@/lib/flags");
+    const now = new Date("2026-12-10T09:00:00Z");
+    expect(repeatFlagWindowStart(now).toISOString()).toBe(
+      "2026-11-10T09:00:00.000Z",
+    );
+  });
+});

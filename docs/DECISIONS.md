@@ -262,3 +262,11 @@ Decisions made during planning/build. Newest last. Format: ID, decision, why, im
 **Why:** Vitest 2.1.9 carried critical advisories in `vitest`/`tinypool` and a high in `vite`. They were development-only, but the pre-launch bar in D043 was "no known advisories at all". Vitest 5 requires Node 22.12+ and Vite 6.4+, so the version bump and the runtime baseline are one migration. The app already runs on Node 24 locally and on Vercel's Node 22 runtime, so this raises the documented floor rather than changing production behaviour.
 
 **Impact:** Do not lower `engines.node` or the CI `node-version` below 22.12 without checking Vitest's requirement; `npm ci` on Node 20 will fail. Keep `vite` and `vitest` aligned when either is bumped, and do not remove `vite` from `devDependencies`. Vitest 5 enables `clearMocks` by default and fails on unawaited async assertions; the suite relies on neither old behaviour. `testTimeout` (60s) and `hookTimeout` (120s) stay as they are because the remote Supabase pooler latency is unchanged, and the integration suite still runs with `--no-file-parallelism`.
+
+## D047 — Repeat chat-flag senders are highlighted, never auto-punished
+
+**Decision:** The admin flag queue marks a sender with 3 or more flagged messages in the last 30 days (`REPEAT_FLAG_THRESHOLD`, `REPEAT_FLAG_WINDOW_DAYS` in `src/lib/flags.ts`) with a "Repeat" badge and a summary line. One message that trips several keywords counts once. Every flag status counts, so a dismissed flag still shows the pattern. The sender name links to `/admin/users/[id]`.
+
+**Why:** Ported from the retired `ItaKitaa_MVP` repo, which escalated 3+ flags to a fraud flag (blueprint §4.3). Here every flag already reaches the admin queue, so the useful part is spotting the pattern, not creating another row. Flags stay advisory: no strike, suspension, or new flag is created automatically.
+
+**Impact:** No schema change. Change the threshold or window only with the unit tests in `tests/unit/flags.test.ts`. If an automatic action is ever wanted, it needs its own decision and must go through `moderation-service` with an audit row.

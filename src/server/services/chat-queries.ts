@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { repeatFlagWindowStart } from "@/lib/flags";
 import type { DbClient } from "@/server/services/chat-service";
 
 const flagQueueSelect = {
@@ -31,6 +32,33 @@ export async function listOpenFlags(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take,
   });
+}
+
+/**
+ * Flagged messages per sender inside the repeat window, counting every flag
+ * status so a dismissed flag still shows the pattern. One message that trips
+ * several keywords counts once. Used to mark repeat senders.
+ */
+export async function countRecentFlagsBySender(
+  senderIds: string[],
+  client: DbClient = prisma,
+  now: Date = new Date(),
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (senderIds.length === 0) return counts;
+
+  const rows = await client.fraudFlag.groupBy({
+    by: ["senderId", "messageId"],
+    where: {
+      senderId: { in: [...new Set(senderIds)] },
+      createdAt: { gte: repeatFlagWindowStart(now) },
+    },
+  });
+
+  for (const row of rows) {
+    counts.set(row.senderId, (counts.get(row.senderId) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export async function listRecentResolvedFlags(
