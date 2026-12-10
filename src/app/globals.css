@@ -28,41 +28,42 @@
 }
 
 @utility label {
-  @apply mb-1.5 block text-sm font-medium text-ink;
+  @apply mb-1.5 block text-small font-semibold text-ink;
 }
 
+/* Legacy form classes, restyled to match the kit's Field (D050 Phase 3). */
 @utility field {
-  @apply w-full rounded-xl border border-line bg-white px-3.5 py-3 text-base text-ink placeholder:text-muted/60 focus:border-brand focus:outline-hidden focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-cream;
+  @apply min-h-12 w-full rounded-card border-[1.5px] border-rule bg-paper px-3.5 py-3 text-base text-ink placeholder:text-muted/70 focus:border-ballpoint focus:outline-3 focus:outline-ballpoint/20 disabled:cursor-not-allowed disabled:bg-panel;
 }
 
 @utility input {
   /* Shared small control. 44px tall and 16px text so it is comfortable to tap
      and does not trigger the iOS zoom-on-focus behaviour. */
-  @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/60 focus:border-brand focus:outline-hidden focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-cream;
+  @apply min-h-11 w-full rounded-card border-[1.5px] border-rule bg-paper px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-ballpoint focus:outline-3 focus:outline-ballpoint/20 disabled:cursor-not-allowed disabled:bg-panel;
 }
 
 @utility btn {
-  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold transition active:scale-[0.97] focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-card px-4 py-2.5 text-base font-semibold transition active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint disabled:cursor-not-allowed disabled:opacity-55;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand text-white hover:bg-brand-dark focus:ring-brand/30;
+  @apply btn bg-ballpoint text-white hover:bg-ballpoint-dark;
 }
 
 @utility btn-secondary {
-  @apply btn border border-line bg-white text-ink hover:bg-panel focus:ring-brand/20;
+  @apply btn border-[1.5px] border-ballpoint bg-paper text-ballpoint hover:bg-ballpoint-soft;
 }
 
 @utility btn-ghost {
-  @apply btn text-brand hover:bg-brand-soft focus:ring-brand/20;
+  @apply btn text-ballpoint hover:bg-ballpoint-soft;
 }
 
 @utility error-box {
-  @apply rounded-xl border border-danger/20 bg-danger-soft px-3.5 py-3 text-sm text-danger;
+  @apply rounded-card border border-l-[3px] border-margin/30 border-l-margin bg-margin-soft px-3.5 py-3 text-sm text-margin-text;
 }
 
 @utility success-box {
-  @apply rounded-xl border border-brand/20 bg-brand-soft px-3.5 py-3 text-sm text-brand-dark;
+  @apply rounded-card border border-ballpoint/20 bg-ballpoint-soft px-3.5 py-3 text-sm text-ballpoint-dark;
 }
 
 @utility pill {
