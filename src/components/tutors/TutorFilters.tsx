@@ -96,7 +96,7 @@ export function TutorFilters({
               name="female"
               value="1"
               defaultChecked={filters.femaleOnly}
-              className="mt-0.5 h-4 w-4 rounded border-line text-brand focus:ring-brand/30"
+              className="mt-0.5 h-4 w-4 rounded-sm border-line text-brand focus:ring-brand/30"
             />
             <span>
               <span className="font-medium">Female tutors only</span>

@@ -90,7 +90,7 @@ export default async function AdminDisputesPage() {
                 </div>
 
                 <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm leading-6">
-                  <p className="whitespace-pre-wrap break-words">
+                  <p className="whitespace-pre-wrap wrap-break-word">
                     {dispute.details}
                   </p>
                 </div>
@@ -98,7 +98,7 @@ export default async function AdminDisputesPage() {
                 <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
                   <div>
                     <dt className="text-muted">Raised by</dt>
-                    <dd className="break-words font-medium">
+                    <dd className="wrap-break-word font-medium">
                       {dispute.openedBy.name} ({dispute.openedBy.role.toLowerCase()})
                     </dd>
                   </div>

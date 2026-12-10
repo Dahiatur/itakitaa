@@ -74,7 +74,15 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D048 SMS login codes for students
+### 2026-12-10 — D050 UI redesign, Phase 0 (setup and tokens)
+
+- Tailwind v3 → v4.3.5 via the official upgrade tool: `tailwind.config.ts` and `autoprefixer` removed, `@tailwindcss/postcss` added, `@tailwind` directives replaced with `@import "tailwindcss"`, `@layer components` classes now `@utility`. The codemod renamed v3 classes (`rounded` → `rounded-sm`, `shadow-sm` → `shadow-xs`, `break-words` → `wrap-break-word`, `outline-none` → `outline-hidden`, `backdrop-blur` → `backdrop-blur-sm`).
+- New `src/styles/tokens.css` (palette, type scale, radius, motion) and `src/app/fonts.ts` (Anek Latin, Anek Bangla, Hind Siliguri via `next/font`). Old colour names are aliases onto the new palette, so every page already shows the new look.
+- New utilities `hl`, `stamp`, `ruled`, `press`; buttons press to 0.97; headings use the display face.
+- Logo, favicon, global error page and email templates moved to the new colours.
+- `DESIGN.md` at the repo root holds the rules. Next: Phase 1, the component kit and a dev-only gallery.
+
+## Previous: 2026-12-10 — D048 SMS login codes for students
 
 - `PHONE_VERIFICATION=signup_and_login` makes students enter a 6-digit SMS code at every login. The first one after signup also confirms the phone. Tutors and admins are unaffected. Default `off`. Real SMS: `SMS_PROVIDER=bulksmsbd` with `BULKSMSBD_API_KEY` and `BULKSMSBD_SENDER_ID`.
 - New: `User.phoneVerifiedAt` and the `PhoneVerificationCode` table (migration `20261210000000_phone_verification`; run `npm run prisma:deploy`), `src/lib/phone-verification.ts`, `src/lib/sms/provider.ts`, `phone-verification-service.ts`, `/api/auth/login-code`, a code step in `LoginForm`, a `code` credential in NextAuth, and a `phoneCodeVerified` JWT claim checked in `getCurrentUser`.

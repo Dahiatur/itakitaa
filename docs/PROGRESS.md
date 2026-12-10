@@ -21,6 +21,8 @@ Last updated: 2026-12-10
 - D045 (launch hardening): **done — verified locally and pushed**
 - D047 (repeat chat-flag senders): **done — lint, typecheck, unit and chat integration tests pass**
 - D048 (SMS login codes for students): **done in code, off by default; SMS provider not chosen**
+- D050 UI redesign Phase 0 (Tailwind v4, fonts, tokens, DESIGN.md): **done — lint, typecheck, unit tests and build pass; screenshots at 360/768/1280**
+- D050 UI redesign Phases 1–5: **not started**
 - App code: **started**
 
 ## Milestones

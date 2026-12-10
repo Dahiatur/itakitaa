@@ -21,8 +21,8 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#FFF8EF",
-          color: "#1D1B16",
+          background: "#F5F7FE",
+          color: "#141A33",
           fontFamily:
             "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
           padding: "24px",
@@ -36,7 +36,7 @@ export default function GlobalError({
               fontWeight: 600,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: "#6B6257",
+              color: "#545A74",
             }}
           >
             itakitaa
@@ -56,14 +56,14 @@ export default function GlobalError({
               margin: "12px 0 0",
               fontSize: "15px",
               lineHeight: 1.7,
-              color: "#6B6257",
+              color: "#545A74",
             }}
           >
             That one is on us. Nothing has been charged and no booking was
             changed. Try again, or go back to the home page.
           </p>
           {error.digest ? (
-            <p style={{ margin: "12px 0 0", fontSize: "12px", color: "#6B6257" }}>
+            <p style={{ margin: "12px 0 0", fontSize: "12px", color: "#545A74" }}>
               Reference: {error.digest}
             </p>
           ) : null}
@@ -83,7 +83,7 @@ export default function GlobalError({
                 padding: "0 18px",
                 borderRadius: "12px",
                 border: "none",
-                background: "#0F6B5A",
+                background: "#2337C6",
                 color: "#fff",
                 fontSize: "15px",
                 fontWeight: 600,
@@ -100,9 +100,9 @@ export default function GlobalError({
                 alignItems: "center",
                 padding: "0 18px",
                 borderRadius: "12px",
-                border: "1px solid #E7DCCB",
+                border: "1px solid #DDE3F6",
                 background: "#fff",
-                color: "#1D1B16",
+                color: "#141A33",
                 fontSize: "15px",
                 fontWeight: 600,
                 textDecoration: "none",
