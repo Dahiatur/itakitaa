@@ -13,8 +13,9 @@ import {
 } from "@/server/demo/sample-content";
 
 describe("sample content", () => {
-  it("is never on in production, even with the flag set", () => {
-    expect(isSampleContentEnabled({ SAMPLE_CONTENT: "on", VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+  it("follows the SAMPLE_CONTENT flag in every environment", () => {
+    expect(isSampleContentEnabled({ SAMPLE_CONTENT: "on", VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(isSampleContentEnabled({ VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(isSampleContentEnabled({ SAMPLE_CONTENT: "on", VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBe(true);
     expect(isSampleContentEnabled({ VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBe(false);
   });

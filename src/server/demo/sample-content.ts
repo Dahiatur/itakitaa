@@ -29,9 +29,12 @@ import type {
 
 export const SAMPLE_ID_PREFIX = "sample_";
 
-/** Sample content is never shown on a production deployment. */
+/**
+ * Sample content shows only when SAMPLE_CONTENT=on. Farhan turned it on for
+ * production too (2026-12-11) to demo the project; turn it off at launch,
+ * because it replaces real tutors, classes and reviews on public pages.
+ */
 export function isSampleContentEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.VERCEL_ENV === "production") return false;
   return env.SAMPLE_CONTENT === "on";
 }
 
