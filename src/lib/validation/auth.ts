@@ -87,6 +87,12 @@ export const registerSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/)
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
 });
 
 export const resendVerificationSchema = z.object({
@@ -108,10 +114,3 @@ export const verifyEmailSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-
-export const verifyPhoneCodeSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "The code is the 6 digits from the SMS."),
-});

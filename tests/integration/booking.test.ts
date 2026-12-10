@@ -314,15 +314,6 @@ describeWithDatabase("availability, booking, and hold expiry", () => {
       await expect(
         createBooking(tutor.id, bookingInput(slots[1]), { now }, prisma),
       ).rejects.toMatchObject({ code: "STUDENT_ONLY" });
-
-      process.env.PHONE_VERIFICATION = "before_booking";
-      try {
-        await expect(
-          createBooking(studentB.id, bookingInput(slots[1]), { now }, prisma),
-        ).rejects.toMatchObject({ code: "PHONE_NOT_VERIFIED" });
-      } finally {
-        delete process.env.PHONE_VERIFICATION;
-      }
     },
     90_000,
   );

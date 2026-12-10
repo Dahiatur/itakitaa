@@ -20,7 +20,7 @@ Last updated: 2026-12-10
 - D044 (Zod 4): **done — verified locally and pushed**
 - D045 (launch hardening): **done — verified locally and pushed**
 - D047 (repeat chat-flag senders): **done — lint, typecheck, unit and chat integration tests pass**
-- D048 (phone verification by SMS code): **done in code, off by default; SMS provider not chosen**
+- D048 (SMS login codes for students): **done in code, off by default; SMS provider not chosen**
 - App code: **started**
 
 ## Milestones
@@ -114,7 +114,7 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 - Team decision: this repo is the only codebase; ideas from `ItaKitaa_MVP` are ported in (bKash gateway for M11, phone OTP, repeat-flag escalation).
 - Added `CLAUDE.md` (imports `AGENTS.md`, adds the team's Claude Code working rules).
 - D047: the admin flag queue highlights senders with 3+ flagged messages in 30 days. No schema change.
-- D048: optional phone verification by SMS code before the first booking (`PHONE_VERIFICATION`). Migration `20261210000000_phone_verification`. Console SMS provider only.
+- D048: optional SMS login codes for students at signup and every login (`PHONE_VERIFICATION=signup_and_login`). Migration `20261210000000_phone_verification`. Console SMS provider only.
 
 ### 2026-10-20
 

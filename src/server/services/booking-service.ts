@@ -25,7 +25,6 @@ import {
 import type { CreateBookingInput } from "@/lib/validation/booking";
 import { eligibleTutorWhere } from "@/server/services/search-service";
 import { getMediaUrl } from "@/server/storage";
-import { isPhoneVerificationRequired } from "@/server/services/phone-verification-service";
 
 export type DbClient = PrismaClient;
 
@@ -320,7 +319,6 @@ export async function createBooking(
       id: true,
       role: true,
       emailVerifiedAt: true,
-      phoneVerifiedAt: true,
       isBanned: true,
       suspendedUntil: true,
     },
@@ -342,14 +340,6 @@ export async function createBooking(
     throw new ApiError(
       "EMAIL_NOT_VERIFIED",
       "Please verify your email first — it keeps the marketplace safe for everyone.",
-      403,
-    );
-  }
-
-  if (isPhoneVerificationRequired() && !student.phoneVerifiedAt) {
-    throw new ApiError(
-      "PHONE_NOT_VERIFIED",
-      "Please confirm your phone number first. We'll text you a 6-digit code.",
       403,
     );
   }

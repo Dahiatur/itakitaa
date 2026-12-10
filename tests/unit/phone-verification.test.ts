@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { isLoginCodeRequired } from "@/server/services/phone-verification-service";
 import {
   PHONE_CODE_LENGTH,
   generatePhoneCode,
@@ -37,5 +38,22 @@ describe("phone verification rules", () => {
 
   it("masks the middle of the number", () => {
     expect(maskPhone("01712345678")).toBe("017••••5678");
+  });
+});
+
+describe("who needs a login code", () => {
+  afterEach(() => {
+    delete process.env.PHONE_VERIFICATION;
+  });
+
+  it("asks nobody while the mode is off", () => {
+    expect(isLoginCodeRequired("STUDENT")).toBe(false);
+  });
+
+  it("asks only students when signup_and_login is on", () => {
+    process.env.PHONE_VERIFICATION = "signup_and_login";
+    expect(isLoginCodeRequired("STUDENT")).toBe(true);
+    expect(isLoginCodeRequired("TUTOR")).toBe(false);
+    expect(isLoginCodeRequired("ADMIN")).toBe(false);
   });
 });

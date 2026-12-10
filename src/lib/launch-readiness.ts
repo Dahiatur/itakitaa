@@ -225,7 +225,7 @@ export function evaluateLaunchReadiness(
     phoneVerification === "" ||
       phoneVerification === "off" ||
       (smsProvider !== "" && smsProvider !== "console"),
-    "PHONE_VERIFICATION=before_booking needs a real SMS_PROVIDER; the console provider refuses to run in production.",
+    "PHONE_VERIFICATION=signup_and_login needs a real SMS_PROVIDER; the console provider refuses to run in production.",
   );
 
   required(

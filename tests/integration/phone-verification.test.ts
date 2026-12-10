@@ -14,7 +14,7 @@ const suffix = `${Date.now().toString(36)}-${Math.random()
   .toString(36)
   .slice(2, 8)}`;
 
-describeWithDatabase("phone verification by SMS code", () => {
+describeWithDatabase("login codes by SMS", () => {
   const prisma = new PrismaClient({
     datasources: { db: { url: testDatabaseUrl } },
   });
@@ -72,8 +72,24 @@ describeWithDatabase("phone verification by SMS code", () => {
     const saved = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(saved.phoneVerifiedAt).not.toBeNull();
 
-    const again = await sendPhoneCode(user.id, { client: prisma, now, send });
-    expect(again.alreadyVerified).toBe(true);
+    // A later login sends a fresh code, even inside the resend cooldown
+    // because the last code was used, and keeps the first confirmation time.
+    const later = new Date(now.getTime() + 10_000);
+    const again = await sendPhoneCode(user.id, {
+      client: prisma,
+      now: later,
+      send,
+      generate: () => "654321",
+    });
+    expect(again.sent).toBe(true);
+    await expect(
+      verifyPhoneCode(user.id, "123456", { client: prisma, now: later }),
+    ).rejects.toMatchObject({ code: "CODE_INCORRECT" });
+    await expect(
+      verifyPhoneCode(user.id, "654321", { client: prisma, now: later }),
+    ).resolves.toEqual({ verified: true });
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.phoneVerifiedAt).toEqual(saved.phoneVerifiedAt);
   });
 
   it("applies the cooldown and retires the older code", async () => {

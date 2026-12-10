@@ -5,7 +5,7 @@ export const PHONE_CODE_LENGTH = 6;
 export const PHONE_CODE_TTL_MINUTES = 10;
 export const PHONE_CODE_MAX_ATTEMPTS = 5;
 export const PHONE_CODE_COOLDOWN_SECONDS = 60;
-export const PHONE_CODE_DAILY_LIMIT = 5;
+export const PHONE_CODE_DAILY_LIMIT = 10;
 
 export function generatePhoneCode(): string {
   return randomInt(0, 10 ** PHONE_CODE_LENGTH)
@@ -38,7 +38,7 @@ export function isPhoneCodeCoolingDown(lastSentAt: Date | null, now: Date): bool
 }
 
 export function phoneCodeText(code: string): string {
-  return `${code} is your itakitaa code. It expires in ${PHONE_CODE_TTL_MINUTES} minutes. Never share it with anyone.`;
+  return `${code} is your itakitaa login code. It expires in ${PHONE_CODE_TTL_MINUTES} minutes. Never share it with anyone.`;
 }
 
 /** Show 01712-345678 as 017••••5678 so the number isn't exposed on screen. */

@@ -285,7 +285,7 @@ describe("launch readiness", () => {
     const on = evaluateLaunchReadiness(
       {
         ...completeProductionEnv,
-        PHONE_VERIFICATION: "before_booking",
+        PHONE_VERIFICATION: "signup_and_login",
         SMS_PROVIDER: "console",
       },
       { production: true },

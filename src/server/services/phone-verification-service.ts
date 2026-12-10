@@ -17,14 +17,14 @@ import { sendSms } from "@/lib/sms/provider";
 
 type DbClient = PrismaClient;
 
-export function isPhoneVerificationRequired(): boolean {
-  return getPhoneVerificationMode() === "before_booking";
+/** Only students get an SMS step; tutors and admins log in as before. */
+export function isLoginCodeRequired(role: string): boolean {
+  return role === "STUDENT" && getPhoneVerificationMode() === "signup_and_login";
 }
 
 export type SendPhoneCodeResult = {
   sent: boolean;
   cooldown: boolean;
-  alreadyVerified: boolean;
   maskedPhone: string | null;
 };
 
@@ -42,7 +42,7 @@ export async function sendPhoneCode(
 
   const user = await client.user.findUnique({
     where: { id: userId },
-    select: { id: true, phone: true, phoneVerifiedAt: true },
+    select: { id: true, phone: true },
   });
   if (!user) {
     throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
@@ -56,9 +56,6 @@ export async function sendPhoneCode(
   }
 
   const maskedPhone = maskPhone(user.phone);
-  if (user.phoneVerifiedAt) {
-    return { sent: false, cooldown: false, alreadyVerified: true, maskedPhone };
-  }
 
   const recent = await client.phoneVerificationCode.findMany({
     where: {
@@ -66,11 +63,14 @@ export async function sendPhoneCode(
       createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
     },
     orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
+    select: { createdAt: true, usedAt: true },
   });
 
-  if (isPhoneCodeCoolingDown(recent[0]?.createdAt ?? null, now)) {
-    return { sent: false, cooldown: true, alreadyVerified: false, maskedPhone };
+  // The cooldown only protects a code that is still waiting to be used, so a
+  // student who logs out and straight back in still gets a fresh code.
+  const pending = recent[0] && !recent[0].usedAt ? recent[0] : null;
+  if (isPhoneCodeCoolingDown(pending?.createdAt ?? null, now)) {
+    return { sent: false, cooldown: true, maskedPhone };
   }
 
   if (recent.length >= PHONE_CODE_DAILY_LIMIT) {
@@ -102,7 +102,7 @@ export async function sendPhoneCode(
 
   await (options.send ?? sendSms)({ to: user.phone, text: phoneCodeText(code) });
 
-  return { sent: true, cooldown: false, alreadyVerified: false, maskedPhone };
+  return { sent: true, cooldown: false, maskedPhone };
 }
 
 export async function verifyPhoneCode(
@@ -120,7 +120,6 @@ export async function verifyPhoneCode(
   if (!user) {
     throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
   }
-  if (user.phoneVerifiedAt) return { verified: true };
 
   const latest = await client.phoneVerificationCode.findFirst({
     where: { userId, usedAt: null },
@@ -171,10 +170,13 @@ export async function verifyPhoneCode(
         410,
       );
     }
-    await tx.user.update({
-      where: { id: userId },
-      data: { phoneVerifiedAt: now },
-    });
+    // The first code ever entered is the signup confirmation of the phone.
+    if (!user.phoneVerifiedAt) {
+      await tx.user.update({
+        where: { id: userId },
+        data: { phoneVerifiedAt: now },
+      });
+    }
   });
 
   return { verified: true };
