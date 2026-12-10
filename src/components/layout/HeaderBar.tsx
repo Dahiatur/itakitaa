@@ -56,10 +56,10 @@ export function HeaderBar({
   return (
     <header
       className={cx(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300",
+        "sticky top-0 z-40 border-b-2 border-margin/70 transition-[background-color,box-shadow] duration-300",
         scrolled
-          ? "border-rule bg-paper/85 shadow-[0_8px_24px_-18px_rgb(20_26_51/0.35)] backdrop-blur-md"
-          : "border-transparent bg-paper",
+          ? "bg-paper/85 shadow-[0_8px_24px_-18px_rgb(20_26_51/0.35)] backdrop-blur-md"
+          : "bg-paper",
       )}
     >
       <div className="container-page flex h-16 items-center justify-between gap-4">

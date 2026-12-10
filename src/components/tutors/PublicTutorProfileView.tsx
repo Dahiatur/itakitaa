@@ -1,4 +1,5 @@
  
+import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { ArrowLeft, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import {
@@ -37,8 +38,8 @@ export function PublicTutorProfileView({
   cohorts?: PublicCohort[];
 }) {
   const studyLine = [
-    [tutor.department, tutor.university].filter(Boolean).join(", "),
-    tutor.year ? `Year ${tutor.year}` : "",
+    departmentDisplayName(tutor.department),
+    universityYearLabel(tutor.university, tutor.year),
   ]
     .filter(Boolean)
     .join(" · ");

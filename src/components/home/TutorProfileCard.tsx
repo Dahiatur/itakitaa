@@ -1,6 +1,7 @@
 import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { Avatar, Price, Stamp } from "@/components/kit";
+import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
 
@@ -13,7 +14,8 @@ export function TutorProfileCard({
 }: {
   tutor: PublicTutorSearchResult;
 }) {
-  const where = [tutor.department, tutor.university].filter(Boolean).join(", ");
+  const dept = departmentDisplayName(tutor.department);
+  const uniYear = universityYearLabel(tutor.university, tutor.year);
   const showRating = shouldShowRating(tutor.ratingCount);
   const courses = tutor.courses.slice(0, 3);
   const more = tutor.courses.length - courses.length;
@@ -42,13 +44,10 @@ export function TutorProfileCard({
         <p className="font-display text-title font-bold leading-snug text-balance">
           {tutor.name}
         </p>
-        {where || tutor.year ? (
-          <p className="mt-0.5 text-small text-muted">
-            {[where, tutor.year ? `Year ${tutor.year}` : ""]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+        {dept ? (
+          <p className="mt-1 text-small font-semibold text-ink/80">{dept}</p>
         ) : null}
+        {uniYear ? <p className="text-small text-muted">{uniYear}</p> : null}
         {tutor.bio ? (
           <p className="mt-2 line-clamp-3 text-small text-ink/80">
             {tutor.bio}
@@ -73,11 +72,11 @@ export function TutorProfileCard({
         ) : null}
         <div className="mt-auto pt-4">
           {showRating ? (
-            <p className="mb-1 flex items-center gap-1 text-small font-semibold">
+            <p className="mb-1.5 flex items-center gap-1.5 text-body font-semibold">
               <Star
                 aria-hidden
                 weight="fill"
-                className="size-4 text-ballpoint"
+                className="size-5 text-ballpoint"
               />
               {tutor.ratingAvg.toFixed(1)}
               <span className="font-normal text-muted">
@@ -90,7 +89,7 @@ export function TutorProfileCard({
             <Price
               amount={tutor.hourlyRate}
               per="hour"
-              className="text-title"
+              className="text-[1.75rem]"
             />
             <span className="flex items-center gap-1 text-small font-semibold text-ballpoint">
               View profile

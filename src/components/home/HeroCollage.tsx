@@ -1,4 +1,5 @@
  
+import { universityShortName } from "@/lib/academics";
 import { CalendarCheck, Star, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { Avatar, Price, SeatMeter, Stamp } from "@/components/kit";
@@ -137,7 +138,7 @@ export function HeroCollage({
               <div className="min-w-0">
                 <p className="truncate font-semibold">{tutor.name}</p>
                 <p className="truncate text-[0.8125rem] text-muted">
-                  {[tutor.department, tutor.university].filter(Boolean).join(", ") ||
+                  {[tutor.department, universityShortName(tutor.university)].filter(Boolean).join(", ") ||
                     "University senior"}
                 </p>
               </div>
