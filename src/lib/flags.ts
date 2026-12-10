@@ -69,3 +69,19 @@ export function flagReasonFor(flags: DetectedFlag[]): string | null {
     })
     .join(", ");
 }
+
+/**
+ * Repeat-offender escalation (blueprint §4.3). One flagged message is advisory;
+ * three or more flagged messages from the same sender inside the window means a pattern the
+ * admin should look at first. It never punishes anyone on its own.
+ */
+export const REPEAT_FLAG_THRESHOLD = 3;
+export const REPEAT_FLAG_WINDOW_DAYS = 30;
+
+export function repeatFlagWindowStart(now: Date): Date {
+  return new Date(now.getTime() - REPEAT_FLAG_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+}
+
+export function isRepeatFlagSender(flaggedMessagesInWindow: number): boolean {
+  return flaggedMessagesInWindow >= REPEAT_FLAG_THRESHOLD;
+}

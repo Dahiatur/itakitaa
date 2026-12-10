@@ -4,6 +4,11 @@ import type { Metadata } from "next";
 import { AdminFlagActions } from "@/components/admin/AdminFlagActions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
+  REPEAT_FLAG_WINDOW_DAYS,
+  isRepeatFlagSender,
+} from "@/lib/flags";
+import {
+  countRecentFlagsBySender,
   listOpenFlags,
   listRecentResolvedFlags,
 } from "@/server/services/chat-queries";
@@ -41,6 +46,15 @@ export default async function AdminFlagsPage() {
     listOpenFlags(),
     listRecentResolvedFlags(),
   ]);
+  const senderFlagCounts = await countRecentFlagsBySender(
+    openFlags.map((flag) => flag.sender.id),
+  );
+  const repeatCount = (senderId: string) => senderFlagCounts.get(senderId) ?? 0;
+  const repeatSenders = new Set(
+    openFlags
+      .filter((flag) => isRepeatFlagSender(repeatCount(flag.sender.id)))
+      .map((flag) => flag.sender.id),
+  );
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -65,7 +79,16 @@ export default async function AdminFlagsPage() {
 
       <section className="mt-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Open flags</h2>
+          <div>
+            <h2 className="text-lg font-bold">Open flags</h2>
+            {repeatSenders.size > 0 ? (
+              <p className="mt-1 text-sm text-danger">
+                {repeatSenders.size} sender{repeatSenders.size === 1 ? " has" : "s have"}{" "}
+                3 or more flagged messages in the last {REPEAT_FLAG_WINDOW_DAYS} days. Check
+                them first.
+              </p>
+            ) : null}
+          </div>
           <span className="pill bg-cream text-muted">
             {openFlags.length} flag{openFlags.length === 1 ? "" : "s"}
           </span>
@@ -82,11 +105,24 @@ export default async function AdminFlagsPage() {
               <li key={flag.id} className="card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="pill bg-danger-soft text-danger">
-                      {flagLabel[flag.type] ?? flag.type}
-                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="pill bg-danger-soft text-danger">
+                        {flagLabel[flag.type] ?? flag.type}
+                      </span>
+                      {repeatSenders.has(flag.sender.id) ? (
+                        <span className="pill bg-danger text-paper">
+                          Repeat: {repeatCount(flag.sender.id)} flagged messages in{" "}
+                          {REPEAT_FLAG_WINDOW_DAYS} days
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="mt-2 text-sm font-semibold">
-                      {flag.sender.name}{" "}
+                      <Link
+                        href={`/admin/users/${flag.sender.id}`}
+                        className="underline-offset-2 hover:underline"
+                      >
+                        {flag.sender.name}
+                      </Link>{" "}
                       <span className="font-normal text-muted">
                         ({flag.sender.role.toLowerCase()}) ·{" "}
                         {flag.sender.email}

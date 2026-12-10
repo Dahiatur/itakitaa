@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-10-28
+Last updated: 2026-12-10
 
 ## Status
 
@@ -19,6 +19,7 @@ Last updated: 2026-10-28
 - D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
 - D044 (Zod 4): **done — verified locally and pushed**
 - D045 (launch hardening): **done — verified locally and pushed**
+- D047 (repeat chat-flag senders): **done — lint, typecheck, unit and chat integration tests pass**
 - App code: **started**
 
 ## Milestones
@@ -106,6 +107,12 @@ The local money-path rehearsal passed on 2026-10-29: 39 pages measured at 390px 
 The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only Vitest/Vite advisories are all resolved. `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest 5, Vite 8).
 
 ## Dated log
+
+### 2026-12-10
+
+- Team decision: this repo is the only codebase; ideas from `ItaKitaa_MVP` are ported in (bKash gateway for M11, phone OTP, repeat-flag escalation).
+- Added `CLAUDE.md` (imports `AGENTS.md`, adds the team's Claude Code working rules).
+- D047: the admin flag queue highlights senders with 3+ flagged messages in 30 days. No schema change.
 
 ### 2026-10-20
 
