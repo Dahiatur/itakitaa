@@ -74,10 +74,10 @@ export function HeaderBar({
           : "bg-paper",
       )}
     >
-      <div className="container-page flex h-16 items-center justify-between gap-4">
+      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
         <Logo />
 
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden min-w-0 items-center lg:flex">
           {desktopLinks.map((link) => {
             const active = isActive(pathname, link.href);
             return (
@@ -86,9 +86,9 @@ export function HeaderBar({
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "group relative min-h-11 items-center rounded-full px-3 text-small font-semibold transition-colors",
+                  "group relative min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[0.9375rem] font-semibold transition-colors xl:px-2.5",
                   link.wideOnly ? "hidden xl:inline-flex" : "inline-flex",
-                  active ? "text-ink" : "text-muted hover:text-ink",
+                  active ? "text-ink" : "text-ink/70 hover:text-ink",
                 )}
               >
                 {link.label}
@@ -109,11 +109,11 @@ export function HeaderBar({
             <>
               <Link
                 href="/login"
-                className="hidden min-h-11 items-center px-2 text-small font-semibold text-muted hover:text-ink sm:inline-flex"
+                className="hidden min-h-11 items-center whitespace-nowrap px-2 text-[0.9375rem] font-semibold text-ink/70 hover:text-ink sm:inline-flex"
               >
                 Log in
               </Link>
-              <Link href="/register" className={buttonClasses({ size: "sm" })}>
+              <Link href="/register" className={`${buttonClasses({ size: "sm" })} whitespace-nowrap text-[0.9375rem]`}>
                 Sign up free
               </Link>
             </>

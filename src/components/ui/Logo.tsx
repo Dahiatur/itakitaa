@@ -22,7 +22,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <Link href="/" className={`inline-flex items-center text-ballpoint ${className}`} aria-label="itakitaa home">
-      <Wordmark className="w-[6.75rem]" />
+      <Wordmark className="w-[6.25rem]" />
     </Link>
   );
 }
