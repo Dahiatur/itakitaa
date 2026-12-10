@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/kit";
 import { buildSearchHref, type SearchFilters } from "@/lib/search";
 
 export function SearchPagination({
@@ -18,35 +18,29 @@ export function SearchPagination({
       className="mt-6 flex flex-wrap items-center justify-between gap-3"
     >
       {page > 1 ? (
-        <Link
+        <ButtonLink
           href={buildSearchHref(filters, { page: page - 1 })}
           rel="prev"
-          className="btn-secondary"
+          variant="secondary"
         >
           ← Previous
-        </Link>
+        </ButtonLink>
       ) : (
-        <span className="btn-secondary pointer-events-none opacity-50">
-          ← Previous
-        </span>
+        <span aria-hidden className="min-w-24" />
       )}
-
-      <span className="text-sm text-muted">
+      <span className="text-small text-muted">
         Page {page} of {pageCount}
       </span>
-
       {page < pageCount ? (
-        <Link
+        <ButtonLink
           href={buildSearchHref(filters, { page: page + 1 })}
           rel="next"
-          className="btn-secondary"
+          variant="secondary"
         >
           Next →
-        </Link>
+        </ButtonLink>
       ) : (
-        <span className="btn-secondary pointer-events-none opacity-50">
-          Next →
-        </span>
+        <span aria-hidden className="min-w-24" />
       )}
     </nav>
   );

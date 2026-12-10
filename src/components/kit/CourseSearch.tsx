@@ -12,18 +12,29 @@ export function CourseSearch({
   courses = [],
   activeCourse,
   placeholder = "e.g. EEE 101 or Signals",
+  hiddenFields,
+  inputId = "course-search",
   className,
 }: {
   defaultValue?: string;
   courses?: readonly string[];
   activeCourse?: string;
   placeholder?: string;
+  /** Other active filters to keep when the text query changes. Empty values are skipped. */
+  hiddenFields?: Record<string, string>;
+  /** Unique per page when the search appears more than once. */
+  inputId?: string;
   className?: string;
 }) {
   return (
     <div className={className}>
       <form action="/search" method="get" role="search" className="relative">
-        <label htmlFor="course-search" className="sr-only">
+        {Object.entries(hiddenFields ?? {})
+          .filter(([, value]) => value)
+          .map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+        <label htmlFor={inputId} className="sr-only">
           Search by course code, topic, or tutor name
         </label>
         <MagnifyingGlass
@@ -31,7 +42,7 @@ export function CourseSearch({
           className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted"
         />
         <input
-          id="course-search"
+          id={inputId}
           name="q"
           type="search"
           defaultValue={defaultValue}

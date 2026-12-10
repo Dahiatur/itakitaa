@@ -33,7 +33,7 @@ export function buttonClasses({
   className?: string;
 } = {}) {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-card font-semibold",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-card font-semibold",
     "transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
     "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint",
     "disabled:pointer-events-none disabled:opacity-55",
