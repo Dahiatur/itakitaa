@@ -29,31 +29,43 @@ export function HoldCountdown({
   }, [expiresAtIso]);
 
   const ended = remaining <= 0;
+  const urgent = !ended && remaining <= 180;
+  const minutesLeft = Math.ceil(remaining / 60);
 
   return (
     <div
-      className={`rounded-xl border p-4 ${
+      className={`rounded-card border p-4 ${
         ended
-          ? "border-line bg-cream text-muted"
-          : "border-accent/30 bg-accent-soft/60 text-ink"
+          ? "border-rule bg-panel text-muted"
+          : urgent
+            ? "border-margin/40 bg-margin-soft text-ink"
+            : "border-rule bg-paper text-ink"
       }`}
-      role="timer"
-      aria-live="off"
     >
-      <p className="text-sm font-semibold">
-        {ended ? "This hold has ended" : "Time left on this hold"}
+      <p className="text-small font-semibold">
+        {ended ? "This hold has ended" : "Your time is held for"}
       </p>
       {ended ? (
-        <p className="mt-1 text-sm leading-6">
+        <p className="mt-1 text-small">
           The time was released, and nothing was charged. Pick another slot when
           you&apos;re ready.
         </p>
       ) : (
         <>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums">
+          <p
+            role="timer"
+            aria-hidden
+            className={`mt-0.5 font-display text-display font-bold tabular-nums ${
+              urgent ? "text-margin-text" : ""
+            }`}
+          >
             {format(remaining)}
           </p>
-          <p className="mt-1 text-xs leading-5">
+          {/* Screen readers hear the time once a minute, not every second. */}
+          <p className="sr-only" aria-live="polite">
+            {minutesLeft} minute{minutesLeft === 1 ? "" : "s"} left on this hold
+          </p>
+          <p className="mt-1 text-small text-muted">
             When this reaches zero, the slot is released automatically.
           </p>
         </>

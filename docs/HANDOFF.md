@@ -74,7 +74,15 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 2b (search and tutor profile)
+### 2026-12-10 — D050 UI redesign, Phase 3a (booking, pay, auth)
+
+- `/book/[slug]`: `BookingForm` uses course chips (radio group), the kit `SlotPicker` (day strip + time chips) and a sticky summary bar with "Hold this time" above the mobile nav.
+- `PaymentInstructions`: amount highlighted, copy buttons for amount, bKash number and booking code, kit `Field`s with TrxID first. `HoldCountdown` turns margin red in the last 3 minutes and announces once a minute to screen readers.
+- Auth pages: ruled background and a lifted card (`AuthCard`, `(auth)/layout.tsx`).
+- The legacy `field`, `input`, `label`, `btn-*`, `error-box` and `success-box` utilities in `globals.css` now match the kit, so every older form and button shares the new look.
+- Not touched on purpose: `dashboard`, `bookings/[id]` page, admin booking pages, header/footer. Cohorts PR #5 edits them; restyle after it merges.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 2b (search and tutor profile)
 
 - `/search`: sticky course search that keeps other filters as hidden fields, removable active-filter chips (`src/lib/search-chips.ts`, tested), filters in a Vaul bottom sheet on phones and a sidebar on desktop (`TutorFilters` takes an `idPrefix` because it renders twice), results as `TutorSummaryCard`. The old `TutorCard` is removed.
 - `/tutors/[slug]`: stamps for what approval checks, rating only from 3 reviews, bio with the red margin line, course chips, tap-to-load demo video (`DemoVideo`), Web Share / copy-link `ShareButton`, a sticky price-and-book bar above the mobile nav and a booking card on desktop.
