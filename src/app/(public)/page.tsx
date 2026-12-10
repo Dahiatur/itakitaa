@@ -10,6 +10,8 @@ import {
   Wallet,
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { FaqList } from "@/components/home/FaqList";
+import { STUDENT_FAQS } from "@/config/faqs";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
 import { EarningsCalculator } from "@/components/home/EarningsCalculator";
@@ -27,7 +29,6 @@ import {
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
-  COHORT_COMMISSION_PERCENT,
   COMMISSION_PERCENT,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
@@ -71,46 +72,7 @@ export const metadata: Metadata = {
   },
 };
 
-const faqs = [
-  {
-    question: "Is this academic cheating?",
-    answer:
-      "No. Tutors explain concepts, work through practice questions and review your own attempts. They never sit exams or write work you submit. Our Academic Integrity Policy sets out the rules, and every chat has a Report button if anyone crosses the line.",
-  },
-  {
-    question: "How do I pay?",
-    answer:
-      "Through bKash Send Money. Send the exact amount, then submit the transaction ID on the booking page. Your slot is held for 15 minutes while you pay and stays reserved for up to 12 hours while we verify it. Most payments are confirmed within a few hours.",
-  },
-  {
-    question: "What if I need to cancel?",
-    answer:
-      "Your refund depends on how much notice you give: 100% with 24 hours or more, 90% with 4 to 24 hours, 70% with 1 to 4 hours, and 50% with less than an hour. The booking page shows the exact amount before you confirm.",
-  },
-  {
-    question: "What if my tutor doesn't attend?",
-    answer: `You can choose a full refund plus ৳${TUTOR_NO_SHOW_GOODWILL_BDT} from itakitaa, or a new time that suits you both. The tutor is not paid for the missed session, and the no-show is recorded. Report it from the booking page and our team will follow up.`,
-  },
-  {
-    question: "Can I choose a female tutor?",
-    answer:
-      "Yes. Use the \"Female tutors only\" filter in search. Gender is never shown on public profiles and never affects search ranking.",
-  },
-  {
-    question: "How much does itakitaa charge?",
-    answer: `The price shown is the price you pay. itakitaa keeps ${COMMISSION_PERCENT}% of each one-on-one session and ${COHORT_COMMISSION_PERCENT}% of each group class seat. The tutor receives the rest once the session is complete.`,
-  },
-  {
-    question: "How do I report a concern?",
-    answer:
-      "Open the booking chat and tap Report. Choose a category and add details if you wish. Our team reviews the conversation, the other person is not told who reported it, and we can hold the tutor's payout while we investigate.",
-  },
-  {
-    question: "Where can I read the full policies?",
-    answer:
-      "The Terms, Refund, Academic Integrity and Privacy policies are linked at the bottom of every page. Each one is short and written in plain language.",
-  },
-];
+
 
 export default async function HomePage() {
   const [
@@ -568,22 +530,10 @@ export default async function HomePage() {
         <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
           Frequently asked questions
         </h2>
-        <div className="reveal mt-5 divide-y divide-rule border-y border-rule">
-          {faqs.map((faq) => (
-            <details key={faq.question} className="group">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold">
-                <span>{faq.question}</span>
-                <span
-                  aria-hidden="true"
-                  className="text-title text-muted transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <p className="pb-4 text-muted">{faq.answer}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList faqs={STUDENT_FAQS} className="reveal mt-5" />
+        <Link href="/faq" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ballpoint">
+          See all questions <ArrowRight aria-hidden className="size-4" />
+        </Link>
       </section>
 
       {/* 7. Last call: the search again, not a slogan. */}

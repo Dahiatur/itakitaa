@@ -3,10 +3,18 @@ import { authOptions } from "@/lib/auth";
 import { HeaderBar, type NavLink } from "@/components/layout/HeaderBar";
 
 const PUBLIC_LINKS: NavLink[] = [
-  { href: "/search", label: "Find a tutor" },
+  { href: "/search", label: "Tutors" },
+  { href: "/courses", label: "Courses" },
   { href: "/classes", label: "Group classes" },
   { href: "/for-tutors", label: "Teach on itakitaa" },
   { href: "/for-parents", label: "For parents" },
+];
+
+/** Shown in the phone menu, and in the desktop bar on wide screens. */
+const MORE_LINKS: NavLink[] = [
+  { href: "/about", label: "About" },
+  { href: "/support", label: "Support" },
+  { href: "/faq", label: "FAQ" },
 ];
 
 export async function Header() {
@@ -43,6 +51,7 @@ export async function Header() {
   return (
     <HeaderBar
       links={links}
+      moreLinks={MORE_LINKS}
       accountLinks={accountLinks}
       signedIn={Boolean(user)}
       name={user?.name ?? null}

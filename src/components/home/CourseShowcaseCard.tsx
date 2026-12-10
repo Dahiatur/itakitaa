@@ -47,7 +47,7 @@ export function CourseShowcaseCard({
         className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:repeating-linear-gradient(0deg,currentColor_0,currentColor_1px,transparent_1px,transparent_28px)] [mask-image:linear-gradient(160deg,black,transparent_70%)]"
       />
       {code ? <span className="code relative font-display text-small font-bold tracking-wide">{code}</span> : null}
-      <span className="relative mt-1 font-display text-[1.5rem] font-bold leading-[1.1] text-balance">
+      <span className="relative mt-1 font-display text-[1.375rem] font-bold leading-[1.1] text-balance break-words hyphens-auto sm:text-[1.5rem]">
         {name}
       </span>
       <span className="sub relative mt-auto flex items-center justify-between pt-6 text-small font-semibold">

@@ -50,7 +50,8 @@ export function Footer() {
       label: "WhatsApp",
       external: true,
     });
-  support.push({ href: "/login", label: "Log in" }, { href: "/register", label: "Create account" });
+  support.unshift({ href: "/support", label: "Support" }, { href: "/faq", label: "FAQ" }, { href: "/about", label: "About" });
+  support.push({ href: "/login", label: "Log in" });
 
   return (
     <footer className="relative mt-16 overflow-hidden bg-ink text-small text-white">
@@ -67,7 +68,8 @@ export function Footer() {
           <Column
             title="Students"
             links={[
-              { href: "/search", label: "Find a tutor" },
+              { href: "/search", label: "Tutors" },
+              { href: "/courses", label: "Courses" },
               { href: "/classes", label: "Group classes" },
               { href: "/for-parents", label: "For parents" },
             ]}

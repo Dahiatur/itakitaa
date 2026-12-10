@@ -22,12 +22,14 @@ function isActive(pathname: string, href: string) {
 /** The sticky top bar: glass on scroll, active link underlined in ink. */
 export function HeaderBar({
   links,
+  moreLinks,
   accountLinks,
   signedIn,
   name,
   role,
 }: {
   links: NavLink[];
+  moreLinks: NavLink[];
   accountLinks: NavLink[];
   signedIn: boolean;
   name: string | null;
@@ -52,6 +54,10 @@ export function HeaderBar({
   }, []);
 
   const all = [...links, ...accountLinks];
+  const desktopLinks = [
+    ...links.map((link) => ({ ...link, wideOnly: false })),
+    ...moreLinks.map((link) => ({ ...link, wideOnly: true })),
+  ];
 
   return (
     <header
@@ -66,7 +72,7 @@ export function HeaderBar({
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {links.map((link) => {
+          {desktopLinks.map((link) => {
             const active = isActive(pathname, link.href);
             return (
               <Link
@@ -74,7 +80,8 @@ export function HeaderBar({
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "group relative inline-flex min-h-11 items-center rounded-full px-3 text-small font-semibold transition-colors",
+                  "group relative min-h-11 items-center rounded-full px-3 text-small font-semibold transition-colors",
+                  link.wideOnly ? "hidden xl:inline-flex" : "inline-flex",
                   active ? "text-ink" : "text-muted hover:text-ink",
                 )}
               >
@@ -159,6 +166,20 @@ export function HeaderBar({
                         </li>
                       );
                     })}
+                  </ul>
+                  <ul className="mt-4 grid grid-cols-3 gap-2 border-t border-rule px-1 pt-4">
+                    {moreLinks.map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          onClick={() => setOpen(false)}
+                          aria-current={isActive(pathname, link.href) ? "page" : undefined}
+                          className="flex min-h-11 items-center justify-center rounded-xl bg-panel px-2 text-small font-semibold text-ink hover:bg-ballpoint-soft"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
                   </ul>
                   <div className="mt-6 border-t border-rule px-3 pt-4">
                     <p className="text-small font-semibold uppercase tracking-wide text-muted">

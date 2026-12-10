@@ -319,6 +319,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - The header shows an account avatar (initials) that opens a menu with the dashboard, profile links and log out. Signed-out phones get a profile icon that links to log in.
 - Course banners and dark class cards get a subtle shimmer and glow (`.shimmer`, `.glow-orb`), off under reduced motion.
 - Tutor stamps say "Verified tutor" (every public tutor passed uni-email and team review). Tutor cards show the full name, university line and a 3-line bio, with the rating above the price. The study line reads "Computer Science and Engineering" then "BUET (Year 4)" (`src/lib/academics.ts`). A margin-red rule sits under the header.
+- Navigation: Tutors, Courses (new `/courses`, every taught course), Group classes, Teach on itakitaa, For parents, plus About, Support and FAQ (new `/about`, `/support`, `/faq`; shown on wide desktops and in the phone menu). FAQ content lives in `src/config/faqs.ts`, shared with the home page.
 - On phones the bottom navigation ends with a Menu button that opens the drawer, which has a Settings section (Language: English, Bangla coming soon). The header hamburger now shows only on tablets.
 
 **Why:** The preview and production share one Supabase database, so sample rows can't be seeded safely; serving them from code keeps production untouched while Farhan sees a populated site.
