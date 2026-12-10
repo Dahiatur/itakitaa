@@ -35,14 +35,23 @@ export function percentOfTaka(amount: number, percent: number): number {
   return Math.floor((amount * percent) / 100);
 }
 
-export function commissionFor(amount: number): number {
-  assertTaka(amount, "Amount");
-  return Math.floor((amount * COMMISSION_PERCENT) / 100);
+/**
+ * Commission on a gross amount. `percent` defaults to the 1-on-1 rate; pass
+ * the booking's snapshotted `commissionPercent` for anything real (D049).
+ */
+export function commissionFor(
+  amount: number,
+  percent: number = COMMISSION_PERCENT,
+): number {
+  return percentOfTaka(amount, percent);
 }
 
-export function tutorPayoutFor(amount: number): number {
+export function tutorPayoutFor(
+  amount: number,
+  percent: number = COMMISSION_PERCENT,
+): number {
   assertTaka(amount, "Amount");
-  return amount - commissionFor(amount);
+  return amount - commissionFor(amount, percent);
 }
 
 export type CompletionSplit = {
@@ -51,8 +60,11 @@ export type CompletionSplit = {
   tutorPayout: number;
 };
 
-export function completionSplit(amount: number): CompletionSplit {
-  const commission = commissionFor(amount);
+export function completionSplit(
+  amount: number,
+  percent: number = COMMISSION_PERCENT,
+): CompletionSplit {
+  const commission = commissionFor(amount, percent);
   return {
     amount,
     commission,

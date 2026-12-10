@@ -74,6 +74,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-10 — D049 group classes (cohorts)
+
+- Tutors publish group classes at `/tutor/classes`; students browse `/classes` and take a seat at `/classes/[code]`, which creates a normal 15-minute hold and the usual bKash payment page. Admin watches fill and cancels under-filled classes at `/admin/cohorts` (new console tile).
+- One migration, `20261210010000_d049_cohorts`: `Cohort` table, `Booking.cohortId`, `Booking.commissionPercent` (default 15 for existing rows), and the index changes in D049. Run `npm run prisma:deploy`.
+- Verification: lint, typecheck, 206 unit tests, 62 integration tests against a local Postgres 16 (including seven students racing for five seats), and a 390px smoke of the tutor, student, public, and admin pages with no horizontal overflow.
+
+
 ### 2026-10-29 — Local two-account money smoke
 
 - Ran the whole money path through the real UI in headless Edge at a true 390×844 viewport (CDP device emulation), with three labelled `@example.test` accounts and an approved ৳300/hour tutor.

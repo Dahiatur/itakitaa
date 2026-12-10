@@ -5,6 +5,7 @@ import { PublicTutorProfileView } from "@/components/tutors/PublicTutorProfileVi
 import { getAppUrl } from "@/lib/env";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
 import { getTutorSlotSummary } from "@/server/services/booking-service";
+import { listOpenCohorts } from "@/server/services/cohort-service";
 import { getPublicTutorBySlug } from "@/server/services/search-service";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,10 @@ export default async function TutorProfilePage({
   const tutor = await getTutor(slug);
   if (!tutor) notFound();
 
-  const summary = await getTutorSlotSummary(tutor.id);
+  const [summary, cohorts] = await Promise.all([
+    getTutorSlotSummary(tutor.id),
+    listOpenCohorts({ tutorId: tutor.id, take: 6 }).catch(() => []),
+  ]);
   const nextSlotLabel = summary.nextSlot
     ? `${dhakaDateLabel(summary.nextSlot.startAt)} at ${dhakaTimeLabel(
         summary.nextSlot.startAt,
@@ -102,6 +106,7 @@ export default async function TutorProfilePage({
         href: summary.nextSlot ? `/book/${tutor.slug}` : null,
         nextSlotLabel,
       }}
+      cohorts={cohorts}
     />
   );
 }

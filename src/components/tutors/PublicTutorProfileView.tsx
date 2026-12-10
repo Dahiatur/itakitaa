@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { SESSION_MINUTES } from "@/config/booking";
+import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
+import type { PublicCohort } from "@/server/services/cohort-service";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 
 const reviewDate = new Intl.DateTimeFormat("en-BD", {
@@ -15,9 +17,11 @@ function stars(rating: number): string {
 export function PublicTutorProfileView({
   tutor,
   booking,
+  cohorts = [],
 }: {
   tutor: PublicTutorProfile;
   booking: { href: string | null; nextSlotLabel: string | null };
+  cohorts?: PublicCohort[];
 }) {
   const studyLine = [tutor.department, tutor.university]
     .filter(Boolean)
@@ -231,6 +235,21 @@ export function PublicTutorProfileView({
               </div>
             )}
           </section>
+
+          {cohorts.length > 0 ? (
+            <section className="space-y-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
+                Upcoming group classes
+              </h2>
+              {cohorts.map((cohort) => (
+                <CohortSummaryCard
+                  key={cohort.id}
+                  cohort={cohort}
+                  showTutor={false}
+                />
+              ))}
+            </section>
+          ) : null}
 
           <section className="card p-5 sm:p-6">
             <h2 className="text-sm font-bold uppercase tracking-wide text-muted">

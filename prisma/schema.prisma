@@ -125,6 +125,11 @@ enum DisputeOutcome {
   REFUND_PARTIAL
 }
 
+enum CohortStatus {
+  OPEN
+  CANCELLED
+}
+
 enum JoinRole {
   STUDENT
   TUTOR
@@ -262,6 +267,7 @@ model TutorProfile {
   bookings     Booking[]
   reviews      Review[]
   payouts      Payout[]
+  cohorts      Cohort[]
 
   @@index([status])
   @@index([hourlyRate])
@@ -277,6 +283,7 @@ model TutorCourse {
 
   tutor    TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
   bookings Booking[]
+  cohorts  Cohort[]
 
   @@unique([tutorId, courseName])
   @@index([courseName])
@@ -322,12 +329,17 @@ model Booking {
   completedAt           DateTime?          @db.Timestamptz(3)
   cancellationReason    CancellationReason?
   cancellationNote      String?
+  // Group class this seat belongs to. Null means a 1-on-1 session (D049).
+  cohortId              String?
+  // Platform commission snapshotted when the booking is created (D049).
+  commissionPercent     Int                @default(15)
   createdAt             DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
 
   student    User          @relation("StudentBookings", fields: [studentId], references: [id], onDelete: Restrict)
   tutor      TutorProfile  @relation(fields: [tutorId], references: [id], onDelete: Restrict)
   course     TutorCourse?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  cohort     Cohort?       @relation(fields: [cohortId], references: [id], onDelete: Restrict)
   payment    Payment?
   payout     Payout?
   refunds    Refund[]
@@ -346,6 +358,41 @@ model Booking {
   @@index([status, holdExpiresAt])
   @@index([status, paymentReviewExpiresAt])
   @@index([status, endAt])
+  @@index([cohortId, status])
+}
+
+/// A scheduled group class with a fixed number of seats (D049). Each seat is a
+/// normal Booking with `cohortId` set, so payment, refunds, chat, completion,
+/// reviews, and disputes stay per student.
+model Cohort {
+  id                String       @id @default(cuid())
+  code              String       @unique
+  tutorId           String
+  courseId          String?
+  courseName        String
+  university        String?
+  title             String
+  description       String?      @db.Text
+  startAt           DateTime     @db.Timestamptz(3)
+  endAt             DateTime     @db.Timestamptz(3)
+  durationMinutes   Int
+  seatPrice         Int
+  capacity          Int
+  minSeats          Int
+  commissionPercent Int
+  status            CohortStatus @default(OPEN)
+  cancelledAt       DateTime?    @db.Timestamptz(3)
+  cancelledById     String?
+  cancellationNote  String?
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+
+  tutor    TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  course   TutorCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  bookings Booking[]
+
+  @@index([status, startAt])
+  @@index([tutorId, startAt])
 }
 
 model Payment {

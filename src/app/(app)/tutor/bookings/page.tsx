@@ -86,6 +86,7 @@ export default async function TutorBookingsPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">
                       {booking.courseName}
+                      {booking.cohort ? ` · Group: ${booking.cohort.title}` : ""}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted">
                       {booking.student.name} ·{" "}

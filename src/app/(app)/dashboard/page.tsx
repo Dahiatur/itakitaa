@@ -148,6 +148,12 @@ export default async function DashboardPage() {
                 Edit weekly availability
               </Link>
               <Link
+                href="/tutor/classes"
+                className="btn-secondary mt-2 w-full"
+              >
+                Run a group class
+              </Link>
+              <Link
                 href="/tutor/bookings"
                 className="btn-secondary mt-2 w-full"
               >
@@ -159,6 +165,9 @@ export default async function DashboardPage() {
             <>
               <Link href="/search" className="btn-primary mt-4 w-full">
                 Find a tutor
+              </Link>
+              <Link href="/classes" className="btn-secondary mt-2 w-full">
+                Browse group classes
               </Link>
               <Link
                 href="/tutor/profile"
@@ -204,6 +213,7 @@ export default async function DashboardPage() {
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">
                         {booking.courseName}
+                        {booking.cohort ? ` · Group: ${booking.cohort.title}` : ""}
                       </span>
                       <span className="block text-xs text-muted">
                         {booking.tutor.user.name} ·{" "}
@@ -249,6 +259,7 @@ export default async function DashboardPage() {
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">
                         {booking.courseName}
+                        {booking.cohort ? ` · Group: ${booking.cohort.title}` : ""}
                       </span>
                       <span className="block text-xs text-muted">
                         {booking.student.name} ·{" "}

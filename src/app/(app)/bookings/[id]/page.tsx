@@ -224,6 +224,22 @@ export default async function BookingDetailPage({
               <dt className="text-muted">Course</dt>
               <dd className="text-right font-medium">{booking.courseName}</dd>
             </div>
+            {booking.cohort ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Group class</dt>
+                <dd className="text-right font-medium">
+                  <Link
+                    href={`/classes/${booking.cohort.code}`}
+                    className="text-brand hover:text-brand-dark"
+                  >
+                    {booking.cohort.title}
+                  </Link>
+                  <span className="block text-xs font-normal text-muted">
+                    One seat · everyone shares the same Meet
+                  </span>
+                </dd>
+              </div>
+            ) : null}
             <div className="flex justify-between gap-4">
               <dt className="text-muted">When</dt>
               <dd className="text-right font-medium">

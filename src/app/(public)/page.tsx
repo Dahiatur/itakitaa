@@ -7,6 +7,10 @@ import {
   STUDENT_CANCELLATION_LADDER,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
+import {
+  COHORT_COMMISSION_PERCENT,
+  COMMISSION_PERCENT,
+} from "@/config/payments";
 import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
 import { landingStatItems } from "@/lib/landing";
@@ -75,7 +79,7 @@ const faqs = [
   {
     question: "How much does itakitaa keep?",
     answer:
-      "The price on the profile is what you pay. itakitaa keeps 15% of the session fee as commission, and the rest is the tutor's payout after the session is settled. The tutor is never paid before the session is completed, cancelled under the policy, or resolved through a dispute.",
+      `The price on the profile is what you pay. itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee and ${COHORT_COMMISSION_PERCENT}% of a group-class seat as commission, and the rest is the tutor's payout after the session is settled. The tutor is never paid before the session is completed, cancelled under the policy, or resolved through a dispute.`,
   },
   {
     question: "How do I report something uncomfortable?",

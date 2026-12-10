@@ -1,0 +1,730 @@
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { DateTime } from "luxon";
+import { ACTIVE_BOOKING_STATUSES, MIN_LEAD_MINUTES, TIMEZONE } from "@/config/booking";
+import { COHORT_RULES } from "@/config/cohorts";
+import { ApiError } from "@/lib/api";
+import { generateBookingCode, holdExpiryFrom } from "@/lib/booking";
+import {
+  cohortFillState,
+  cohortStartWindow,
+  generateCohortCode,
+  rangesOverlap,
+  seatsLeft,
+  seatsPaid,
+  seatsTaken,
+  type FillState,
+} from "@/lib/cohorts";
+import { prisma } from "@/lib/db";
+import { logger } from "@/lib/logger";
+import {
+  isUniqueConstraintError,
+  uniqueTargetIncludes,
+} from "@/lib/prisma-errors";
+import type {
+  CancelCohortInput,
+  CreateCohortInput,
+} from "@/lib/validation/cohort";
+import {
+  activeBookingWhere,
+  assertStudentCanBook,
+  type CreatedBooking,
+} from "@/server/services/booking-service";
+import { cancelConfirmedBooking } from "@/server/services/payment-service";
+import { eligibleTutorWhere } from "@/server/services/search-service";
+import { getMediaUrl } from "@/server/storage";
+
+/**
+ * Group classes (D049). A cohort is one scheduled class with N seats. Each
+ * seat is an ordinary Booking with `cohortId` set, so payment, refunds, chat,
+ * completion, reviews, and disputes all stay per student and reuse the
+ * existing services. Capacity is enforced by locking the cohort row while a
+ * seat is claimed.
+ */
+
+export type DbClient = PrismaClient;
+
+const seatBookingSelect = {
+  status: true,
+  holdExpiresAt: true,
+} satisfies Prisma.BookingSelect;
+
+const activeSeatWhere = {
+  status: { in: [...ACTIVE_BOOKING_STATUSES] },
+} satisfies Prisma.BookingWhereInput;
+
+export type CohortSeats = {
+  taken: number;
+  paid: number;
+  left: number;
+};
+
+function seatSummary(
+  capacity: number,
+  bookings: Array<{ status: string; holdExpiresAt: Date | null }>,
+  now: Date,
+): CohortSeats {
+  const taken = seatsTaken(bookings, now);
+  return { taken, paid: seatsPaid(bookings), left: seatsLeft(capacity, taken) };
+}
+
+/** Parse a Dhaka wall-clock date + time into a UTC instant. */
+export function dhakaStart(date: string, time: string): Date | null {
+  const parsed = DateTime.fromISO(`${date}T${time}`, { zone: TIMEZONE });
+  return parsed.isValid ? parsed.toJSDate() : null;
+}
+
+// ---------------------------------------------------------------------------
+// Tutor: create and list
+// ---------------------------------------------------------------------------
+
+async function getCohortReadyTutor(
+  userId: string,
+  now: Date,
+  client: DbClient,
+) {
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { role: true, tutorProfile: { select: { id: true } } },
+  });
+
+  if (!user) {
+    throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
+  }
+
+  if (user.role !== "TUTOR" || !user.tutorProfile) {
+    throw new ApiError(
+      "FORBIDDEN",
+      "Group classes are run by tutor accounts.",
+      403,
+    );
+  }
+
+  const tutor = await client.tutorProfile.findFirst({
+    where: { ...eligibleTutorWhere(now), userId },
+    select: {
+      id: true,
+      user: { select: { university: true } },
+      courses: { select: { id: true, courseName: true } },
+    },
+  });
+
+  if (!tutor) {
+    throw new ApiError(
+      "COHORTS_LOCKED",
+      "Group classes open once your profile is approved and complete, including your Meet link. Finish your profile and we'll take it from there.",
+      409,
+    );
+  }
+
+  return tutor;
+}
+
+export type CreatedCohort = {
+  id: string;
+  code: string;
+  startAt: Date;
+  endAt: Date;
+};
+
+export async function createCohort(
+  tutorUserId: string,
+  input: CreateCohortInput,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CreatedCohort> {
+  const now = options.now ?? new Date();
+  const tutor = await getCohortReadyTutor(tutorUserId, now, client);
+
+  const course = tutor.courses.find((row) => row.id === input.courseId);
+  if (!course) {
+    throw new ApiError(
+      "COURSE_NOT_OFFERED",
+      "Choose one of the courses on your profile.",
+      422,
+      { courseId: "Choose one of the courses on your profile." },
+    );
+  }
+
+  const startAt = dhakaStart(input.date, input.startTime);
+  if (!startAt) {
+    throw new ApiError("INVALID_START", "That date didn't look right.", 400, {
+      date: "That date didn't look right.",
+    });
+  }
+  const endAt = new Date(startAt.getTime() + input.durationMinutes * 60_000);
+
+  const window = cohortStartWindow(now);
+  if (startAt < window.earliest || startAt > window.latest) {
+    const message = `Schedule the class between ${COHORT_RULES.minLeadHours} hours and ${COHORT_RULES.maxLeadDays} days from now, so students have time to join.`;
+    throw new ApiError("START_OUT_OF_RANGE", message, 422, { date: message });
+  }
+
+  // The tutor can't be in two places: check paid/held 1-on-1 bookings and
+  // their other scheduled classes.
+  const [bookings, cohorts] = await Promise.all([
+    client.booking.findMany({
+      where: { ...activeBookingWhere(tutor.id, now), cohortId: null },
+      select: { startAt: true, endAt: true },
+    }),
+    client.cohort.findMany({
+      where: { tutorId: tutor.id, status: "OPEN", endAt: { gt: now } },
+      select: { startAt: true, endAt: true, title: true },
+    }),
+  ]);
+
+  if (bookings.some((b) => rangesOverlap(startAt, endAt, b.startAt, b.endAt))) {
+    const message =
+      "You already have a 1-on-1 session booked during that time. Please pick another time.";
+    throw new ApiError("TIME_CONFLICT", message, 409, { startTime: message });
+  }
+
+  const clash = cohorts.find((c) =>
+    rangesOverlap(startAt, endAt, c.startAt, c.endAt),
+  );
+  if (clash) {
+    const message = `That overlaps your class “${clash.title}”. Please pick another time.`;
+    throw new ApiError("TIME_CONFLICT", message, 409, { startTime: message });
+  }
+
+  const created = await client.cohort.create({
+    data: {
+      code: generateCohortCode(),
+      tutorId: tutor.id,
+      courseId: course.id,
+      courseName: course.courseName,
+      university: tutor.user.university,
+      title: input.title,
+      description: input.description ?? null,
+      startAt,
+      endAt,
+      durationMinutes: input.durationMinutes,
+      seatPrice: input.seatPrice,
+      capacity: input.capacity,
+      minSeats: Math.min(COHORT_RULES.minSeatsToRun, input.capacity),
+      commissionPercent: COHORT_RULES.commissionPercent,
+    },
+    select: { id: true, code: true, startAt: true, endAt: true },
+  });
+
+  return created;
+}
+
+const cohortCardSelect = {
+  id: true,
+  code: true,
+  title: true,
+  description: true,
+  courseName: true,
+  university: true,
+  startAt: true,
+  endAt: true,
+  durationMinutes: true,
+  seatPrice: true,
+  capacity: true,
+  minSeats: true,
+  commissionPercent: true,
+  status: true,
+  cancellationNote: true,
+  bookings: { where: activeSeatWhere, select: seatBookingSelect },
+} satisfies Prisma.CohortSelect;
+
+type CohortCardRow = Prisma.CohortGetPayload<{ select: typeof cohortCardSelect }>;
+
+export type CohortCard = Omit<CohortCardRow, "bookings"> & {
+  seats: CohortSeats;
+  fill: FillState;
+};
+
+function toCard(row: CohortCardRow, now: Date): CohortCard {
+  const { bookings, ...rest } = row;
+  const seats = seatSummary(row.capacity, bookings, now);
+  return {
+    ...rest,
+    seats,
+    fill: cohortFillState({
+      startAt: row.startAt,
+      minSeats: row.minSeats,
+      paid: seats.paid,
+      now,
+    }),
+  };
+}
+
+export async function listTutorCohorts(
+  tutorUserId: string,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CohortCard[]> {
+  const now = options.now ?? new Date();
+  const rows = await client.cohort.findMany({
+    where: { tutor: { userId: tutorUserId } },
+    select: cohortCardSelect,
+    orderBy: [{ startAt: "desc" }],
+    take: 50,
+  });
+  return rows.map((row) => toCard(row, now));
+}
+
+// ---------------------------------------------------------------------------
+// Public: browse and view
+// ---------------------------------------------------------------------------
+
+export type PublicCohort = CohortCard & {
+  tutor: {
+    slug: string;
+    name: string;
+    photoUrl: string | null;
+    university: string | null;
+  };
+};
+
+const publicCohortSelect = {
+  ...cohortCardSelect,
+  tutor: {
+    select: {
+      slug: true,
+      user: { select: { name: true, avatarKey: true, university: true } },
+    },
+  },
+} satisfies Prisma.CohortSelect;
+
+type PublicCohortRow = Prisma.CohortGetPayload<{
+  select: typeof publicCohortSelect;
+}>;
+
+function toPublic(row: PublicCohortRow, now: Date): PublicCohort {
+  const { tutor, ...rest } = row;
+  return {
+    ...toCard(rest, now),
+    tutor: {
+      slug: tutor.slug,
+      name: tutor.user.name,
+      photoUrl: getMediaUrl(tutor.user.avatarKey),
+      university: tutor.user.university,
+    },
+  };
+}
+
+/** The last moment a seat can be bought: same lead as a 1-on-1 slot. */
+export function seatSalesCloseAt(startAt: Date): Date {
+  return new Date(startAt.getTime() - MIN_LEAD_MINUTES * 60_000);
+}
+
+export async function listOpenCohorts(
+  options: { now?: Date; tutorId?: string; take?: number } = {},
+  client: DbClient = prisma,
+): Promise<PublicCohort[]> {
+  const now = options.now ?? new Date();
+  const rows = await client.cohort.findMany({
+    where: {
+      status: "OPEN",
+      startAt: { gt: new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000) },
+      ...(options.tutorId ? { tutorId: options.tutorId } : {}),
+      tutor: eligibleTutorWhere(now),
+    },
+    select: publicCohortSelect,
+    orderBy: [{ startAt: "asc" }],
+    take: options.take ?? 50,
+  });
+  return rows.map((row) => toPublic(row, now));
+}
+
+export async function getPublicCohort(
+  code: string,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<PublicCohort | null> {
+  const now = options.now ?? new Date();
+  const row = await client.cohort.findFirst({
+    where: { code, tutor: eligibleTutorWhere(now) },
+    select: publicCohortSelect,
+  });
+  return row ? toPublic(row, now) : null;
+}
+
+/** The student's active seat in this class, if any. */
+export async function findStudentSeat(
+  cohortId: string,
+  studentId: string,
+  now: Date = new Date(),
+  client: DbClient = prisma,
+): Promise<{ id: string; status: string } | null> {
+  const rows = await client.booking.findMany({
+    where: { cohortId, studentId, ...activeSeatWhere },
+    select: { id: true, status: true, holdExpiresAt: true },
+  });
+  const live = rows.find((row) => seatsTaken([row], now) === 1);
+  return live ? { id: live.id, status: live.status } : null;
+}
+
+// ---------------------------------------------------------------------------
+// Student: claim a seat
+// ---------------------------------------------------------------------------
+
+/**
+ * Claim one seat. The cohort row is locked with `SELECT … FOR UPDATE` for the
+ * whole transaction, so two students racing for the last seat are serialized
+ * and the second one sees the first one's hold. The partial unique index
+ * `Booking_active_cohort_student_key` stops one student holding two seats.
+ */
+export async function joinCohort(
+  studentId: string,
+  cohortId: string,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CreatedBooking> {
+  const now = options.now ?? new Date();
+
+  await assertStudentCanBook(studentId, now, client);
+
+  try {
+    return await client.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "Cohort" WHERE "id" = ${cohortId} FOR UPDATE
+        `;
+
+        if (locked.length === 0) {
+          throw new ApiError(
+            "COHORT_NOT_FOUND",
+            "We couldn't find that class. It may have been removed.",
+            404,
+          );
+        }
+
+        const cohort = await tx.cohort.findFirst({
+          where: { id: cohortId, tutor: eligibleTutorWhere(now) },
+          select: {
+            id: true,
+            status: true,
+            tutorId: true,
+            courseId: true,
+            courseName: true,
+            university: true,
+            startAt: true,
+            endAt: true,
+            durationMinutes: true,
+            seatPrice: true,
+            capacity: true,
+            commissionPercent: true,
+            tutor: { select: { userId: true, hourlyRate: true } },
+            bookings: {
+              where: activeSeatWhere,
+              select: { ...seatBookingSelect, studentId: true },
+            },
+          },
+        });
+
+        if (!cohort || cohort.status !== "OPEN") {
+          throw new ApiError(
+            "COHORT_CLOSED",
+            "This class isn't taking students any more. Nothing has been charged.",
+            409,
+          );
+        }
+
+        if (cohort.tutor.userId === studentId) {
+          throw new ApiError(
+            "SELF_BOOKING",
+            "That's your own class — you can't take a seat in it.",
+            422,
+          );
+        }
+
+        if (now >= seatSalesCloseAt(cohort.startAt)) {
+          throw new ApiError(
+            "COHORT_CLOSED",
+            "Seats for this class have closed because it starts soon. Nothing has been charged.",
+            409,
+          );
+        }
+
+        const mine = cohort.bookings.filter((b) => b.studentId === studentId);
+        if (seatsTaken(mine, now) > 0) {
+          throw new ApiError(
+            "ALREADY_JOINED",
+            "You already have a seat in this class. Check your dashboard to pay or join.",
+            409,
+          );
+        }
+
+        if (seatsTaken(cohort.bookings, now) >= cohort.capacity) {
+          throw new ApiError(
+            "COHORT_FULL",
+            "This class just filled up. Nothing has been charged.",
+            409,
+          );
+        }
+
+        // Retire this student's own lapsed hold so the unique index is free.
+        await tx.booking.updateMany({
+          where: {
+            cohortId,
+            studentId,
+            status: "PENDING_PAYMENT",
+            holdExpiresAt: { lte: now },
+          },
+          data: {
+            status: "EXPIRED",
+            cancelledAt: now,
+            cancellationReason: "HOLD_EXPIRED",
+          },
+        });
+
+        const booking = await tx.booking.create({
+          data: {
+            code: generateBookingCode(),
+            studentId,
+            tutorId: cohort.tutorId,
+            cohortId: cohort.id,
+            courseId: cohort.courseId,
+            courseName: cohort.courseName,
+            university: cohort.university,
+            startAt: cohort.startAt,
+            endAt: cohort.endAt,
+            durationMinutes: cohort.durationMinutes,
+            hourlyRate: cohort.tutor.hourlyRate,
+            sessionFee: cohort.seatPrice,
+            commissionPercent: cohort.commissionPercent,
+            status: "PENDING_PAYMENT",
+            holdExpiresAt: holdExpiryFrom(now),
+          },
+          select: {
+            id: true,
+            code: true,
+            status: true,
+            startAt: true,
+            endAt: true,
+            holdExpiresAt: true,
+            sessionFee: true,
+          },
+        });
+
+        await tx.payment.create({
+          data: {
+            bookingId: booking.id,
+            provider: "MANUAL",
+            status: "PENDING",
+            amount: cohort.seatPrice,
+            amountDue: cohort.seatPrice,
+            commission: 0,
+            tutorPayout: cohort.seatPrice,
+          },
+        });
+
+        return booking;
+      },
+      { maxWait: 5_000, timeout: 20_000 },
+    );
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      if (uniqueTargetIncludes(error, "code")) {
+        throw new ApiError(
+          "BOOKING_CONFLICT",
+          "We couldn't save your seat cleanly. Please try once more.",
+          409,
+        );
+      }
+      throw new ApiError(
+        "ALREADY_JOINED",
+        "You already have a seat in this class. Check your dashboard to pay or join.",
+        409,
+      );
+    }
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: watch fill and cancel
+// ---------------------------------------------------------------------------
+
+export type AdminCohortRow = PublicCohort & {
+  pendingReview: number;
+};
+
+export async function listCohortsForAdmin(
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<AdminCohortRow[]> {
+  const now = options.now ?? new Date();
+  const rows = await client.cohort.findMany({
+    where: { endAt: { gt: new Date(now.getTime() - 7 * 24 * 3_600_000) } },
+    select: {
+      ...publicCohortSelect,
+      _count: {
+        select: { bookings: { where: { status: "PAYMENT_SUBMITTED" } } },
+      },
+    },
+    orderBy: [{ startAt: "asc" }],
+    take: 200,
+  });
+
+  return rows.map(({ _count, ...row }) => ({
+    ...toPublic(row, now),
+    pendingReview: _count.bookings,
+  }));
+}
+
+export type CancelCohortResult = {
+  cohortId: string;
+  holdsReleased: number;
+  bookingsCancelled: number;
+  failed: string[];
+};
+
+/**
+ * Cancel a class (normally because it didn't reach its minimum) and refund
+ * every paid seat through the normal admin-cancel path: 100% refund, queued
+ * in /admin/refunds. Safe to run again: a second run finishes any seat the
+ * first run couldn't.
+ */
+export async function cancelCohort(
+  adminId: string,
+  cohortId: string,
+  input: CancelCohortInput,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<CancelCohortResult> {
+  const now = options.now ?? new Date();
+
+  const admin = await client.user.findUnique({
+    where: { id: adminId },
+    select: { role: true },
+  });
+  if (!admin || admin.role !== "ADMIN") {
+    throw new ApiError("FORBIDDEN", "That action is only for the itakitaa team.", 403);
+  }
+
+  const cohort = await client.cohort.findUnique({
+    where: { id: cohortId },
+    select: {
+      id: true,
+      code: true,
+      status: true,
+      startAt: true,
+      bookings: {
+        where: activeSeatWhere,
+        select: { id: true, status: true },
+      },
+    },
+  });
+
+  if (!cohort) {
+    throw new ApiError("COHORT_NOT_FOUND", "We couldn't find that class.", 404);
+  }
+
+  if (cohort.status === "OPEN" && cohort.startAt <= now) {
+    throw new ApiError(
+      "COHORT_STARTED",
+      "This class has already started. Handle each seat from its booking page (no-show or dispute) instead.",
+      409,
+    );
+  }
+
+  const submitted = cohort.bookings.filter(
+    (b) => b.status === "PAYMENT_SUBMITTED",
+  );
+  if (submitted.length > 0) {
+    throw new ApiError(
+      "PAYMENTS_AWAITING_REVIEW",
+      `${submitted.length} seat payment${submitted.length === 1 ? " is" : "s are"} still waiting for review. Confirm or reject ${submitted.length === 1 ? "it" : "them"} in the payment queue first, then cancel the class.`,
+      409,
+    );
+  }
+
+  const note = input.note.trim();
+
+  const holdsReleased = await client.$transaction(
+    async (tx) => {
+      if (cohort.status === "OPEN") {
+        const closed = await tx.cohort.updateMany({
+          where: { id: cohortId, status: "OPEN" },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: now,
+            cancelledById: adminId,
+            cancellationNote: note,
+          },
+        });
+        if (closed.count === 0) {
+          throw new ApiError(
+            "STATUS_CHANGED",
+            "This class changed while you were cancelling it. Refresh and check.",
+            409,
+          );
+        }
+      }
+
+      // Unpaid holds: no money moved, so just close them.
+      const holds = await tx.booking.findMany({
+        where: { cohortId, status: "PENDING_PAYMENT" },
+        select: { id: true },
+      });
+      const holdIds = holds.map((h) => h.id);
+      if (holdIds.length > 0) {
+        await tx.booking.updateMany({
+          where: { id: { in: holdIds }, status: "PENDING_PAYMENT" },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: now,
+            cancellationReason: "ADMIN_CANCELLED",
+            cancellationNote: note,
+          },
+        });
+        await tx.payment.updateMany({
+          where: { bookingId: { in: holdIds }, status: "PENDING" },
+          data: { status: "FAILED" },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: adminId,
+          action: "COHORT_CANCELLED",
+          entityType: "Cohort",
+          entityId: cohortId,
+          metadata: {
+            cohortCode: cohort.code,
+            note,
+            holdsReleased: holdIds.length,
+            confirmedSeats: cohort.bookings.filter(
+              (b) => b.status === "CONFIRMED",
+            ).length,
+            rerun: cohort.status === "CANCELLED",
+          },
+        },
+      });
+
+      return holdIds.length;
+    },
+    { maxWait: 5_000, timeout: 20_000 },
+  );
+
+  // Paid seats go through the existing admin-cancel path one by one, so each
+  // gets its own refund row, audit row, and emails.
+  const confirmed = cohort.bookings.filter((b) => b.status === "CONFIRMED");
+  let bookingsCancelled = 0;
+  const failed: string[] = [];
+
+  for (const booking of confirmed) {
+    try {
+      await cancelConfirmedBooking(
+        adminId,
+        booking.id,
+        "ADMIN",
+        { note: `Group class cancelled: ${note}`, now, countAgainstTutor: false },
+        client,
+      );
+      bookingsCancelled += 1;
+    } catch (error) {
+      logger.error("Could not cancel a cohort seat", error, {
+        cohortId,
+        bookingId: booking.id,
+      });
+      failed.push(booking.id);
+    }
+  }
+
+  return { cohortId, holdsReleased, bookingsCancelled, failed };
+}

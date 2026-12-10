@@ -86,9 +86,11 @@ const paymentContextInclude = {
       startAt: true,
       endAt: true,
       sessionFee: true,
+      commissionPercent: true,
       holdExpiresAt: true,
       paymentReviewExpiresAt: true,
       cancellationReason: true,
+      cohort: { select: { id: true, status: true } },
       student: { select: { id: true, name: true, email: true } },
       tutor: {
         select: {
@@ -345,7 +347,19 @@ export async function confirmPayment(
     );
   }
 
-  const split = completionSplit(payment.amount);
+  if (payment.booking.cohort?.status === "CANCELLED") {
+    throw new ApiError(
+      "COHORT_CANCELLED",
+      "This group class was cancelled, so the seat can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
+      409,
+    );
+  }
+
+  // The rate was snapshotted on the booking when the seat or slot was taken.
+  const split = completionSplit(
+    payment.amount,
+    payment.booking.commissionPercent,
+  );
   const meetLink = payment.booking.tutor.meetLink;
 
   await client.$transaction(
@@ -401,6 +415,7 @@ export async function confirmPayment(
             amountDue: payment.amountDue,
             claimedAmount: payment.claimedAmount,
             commission: split.commission,
+            commissionPercent: payment.booking.commissionPercent,
             tutorPayout: split.tutorPayout,
             trxId: payment.trxId,
             provider: payment.provider,
@@ -610,7 +625,15 @@ export async function cancelConfirmedBooking(
   actorId: string,
   bookingId: string,
   cancelledBy: "STUDENT" | "TUTOR" | "ADMIN",
-  options: { note?: string; now?: Date } = {},
+  options: {
+    note?: string;
+    now?: Date;
+    /**
+     * False when the cancellation is not the tutor's doing, such as a group
+     * class that didn't reach its minimum (D049). Keeps search ranking fair.
+     */
+    countAgainstTutor?: boolean;
+  } = {},
   client: DbClient = prisma,
 ): Promise<CancellationResult> {
   const now = options.now ?? new Date();
@@ -710,10 +733,12 @@ export async function cancelConfirmedBooking(
         );
       }
 
-      await tx.tutorProfile.update({
-        where: { id: booking.tutorId },
-        data: { sessionsCancelled: { increment: 1 } },
-      });
+      if (options.countAgainstTutor !== false) {
+        await tx.tutorProfile.update({
+          where: { id: booking.tutorId },
+          data: { sessionsCancelled: { increment: 1 } },
+        });
+      }
 
       if (amounts.refundAmount > 0 && booking.payment) {
         const refund = await tx.refund.create({

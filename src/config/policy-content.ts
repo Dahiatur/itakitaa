@@ -1,8 +1,11 @@
 import {
+  COHORT_COMMISSION_PERCENT,
+  COMMISSION_PERCENT,
   PAYMENT_REVIEW_HOURS,
   STUDENT_CANCELLATION_LADDER,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
+import { COHORT_RULES } from "@/config/cohorts";
 import type { PolicySlug } from "@/config/policies";
 
 /**
@@ -192,7 +195,7 @@ const terms: PolicySection[] = [
       },
       {
         kind: "paragraph",
-        text: "itakitaa keeps 15% of the session fee as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.",
+        text: `itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee, or ${COHORT_COMMISSION_PERCENT}% of a group-class seat, as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.`,
       },
     ],
   },
@@ -375,6 +378,19 @@ const refund: PolicySection[] = [
       {
         kind: "paragraph",
         text: "A no-show is decided by a human using the booking, chat, and join evidence. Opening the Meet link is evidence, not proof of attendance.",
+      },
+    ],
+  },
+  {
+    heading: "Group classes",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          "A group-class seat is a booking of its own, so everything above applies to your seat: the cancellation table, no-shows, disputes, and reviews.",
+          `A class runs only if at least ${COHORT_RULES.minSeatsToRun} students have paid ${COHORT_RULES.fillDeadlineHours} hours before it starts. If it falls short, we cancel it and every paid seat gets 100% back.`,
+          "If the tutor cancels a group class, every paid seat gets 100% back.",
+        ],
       },
     ],
   },

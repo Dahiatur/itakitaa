@@ -43,8 +43,8 @@ export default async function AdminPaymentDetailPage({
   if (!payment) notFound();
 
   const isSubmitted = payment.status === "SUBMITTED";
-  const preview = completionSplit(payment.amount);
   const booking = payment.booking;
+  const preview = completionSplit(payment.amount, booking.commissionPercent);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -113,8 +113,9 @@ export default async function AdminPaymentDetailPage({
             {isSubmitted ? (
               <div className="mt-4 rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
                 Confirming will set commission to{" "}
-                <strong className="text-ink">৳{preview.commission}</strong> (15%
-                floored) and the tutor payout to{" "}
+                <strong className="text-ink">৳{preview.commission}</strong> (
+                {booking.commissionPercent}% floored
+                {booking.cohort ? ", group class rate" : ""}) and the tutor payout to{" "}
                 <strong className="text-ink">৳{preview.tutorPayout}</strong>.
               </div>
             ) : null}
@@ -177,6 +178,24 @@ export default async function AdminPaymentDetailPage({
                 <dt className="text-muted">Course</dt>
                 <dd className="text-right font-medium">{booking.courseName}</dd>
               </div>
+              {booking.cohort ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Group class</dt>
+                  <dd className="text-right font-medium">
+                    <Link
+                      href={`/admin/cohorts#${booking.cohort.code}`}
+                      className="text-brand-dark underline"
+                    >
+                      {booking.cohort.title}
+                    </Link>
+                    {booking.cohort.status === "CANCELLED" ? (
+                      <span className="block text-xs font-normal text-danger">
+                        Cancelled. Reject this payment with money received.
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">Start (Dhaka)</dt>
                 <dd className="text-right font-medium">

@@ -10,8 +10,19 @@ import type { CancellationReason } from "@prisma/client";
  * `Booking.sessionFee`.
  */
 
-/** Platform commission on a completed session (D010). */
+/**
+ * Platform commission on a completed 1-on-1 session (D010). Each booking
+ * snapshots its rate in `Booking.commissionPercent` when it is created, so
+ * changing this number only affects new bookings (D049).
+ */
 export const COMMISSION_PERCENT = 15;
+
+/**
+ * Platform commission on a group-class (cohort) seat (D049). Proposed default,
+ * pending owner confirmation; change it here. Each cohort snapshots the rate
+ * when it is created, and each seat booking copies it from the cohort.
+ */
+export const COHORT_COMMISSION_PERCENT = 25;
 
 /** Admin has 12 hours to review a submitted payment (D008). */
 export const PAYMENT_REVIEW_HOURS = 12;

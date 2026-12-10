@@ -19,6 +19,7 @@ Last updated: 2026-10-28
 - D030 (Next.js 16 / React 19 upgrade): **done — verified locally and pushed**
 - D044 (Zod 4): **done — verified locally and pushed**
 - D045 (launch hardening): **done — verified locally and pushed**
+- D049 (group classes / cohorts): **built — verified locally on Postgres 16, defaults awaiting owner confirmation**
 - App code: **started**
 
 ## Milestones
