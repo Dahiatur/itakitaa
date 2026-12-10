@@ -117,6 +117,8 @@ describeWithDatabase("group classes (cohorts)", () => {
     });
     tutorProfileId = profile.id;
     tutorSlug = profile.slug;
+    // Start from the default maximum whatever the database holds.
+    await setCohortMaxSeats(admin.id, 10, prisma);
     courseId = profile.courses[0].id;
 
     // Open every day 08:00–22:00 Dhaka so 1-on-1 slots exist around classes.
