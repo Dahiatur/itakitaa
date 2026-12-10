@@ -87,6 +87,12 @@ export const registerSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/)
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
 });
 
 export const resendVerificationSchema = z.object({

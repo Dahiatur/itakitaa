@@ -10,11 +10,13 @@ declare module "next-auth" {
       iat?: number;
     } & DefaultSession["user"];
     iat?: number;
+    phoneCodeVerified?: boolean;
   }
 
   interface User {
     id: string;
     role: AppRole;
+    phoneCodeVerified?: boolean;
   }
 }
 
@@ -23,5 +25,6 @@ declare module "next-auth/jwt" {
     uid?: string;
     role?: AppRole;
     iat?: number;
+    phoneCodeVerified?: boolean;
   }
 }

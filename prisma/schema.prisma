@@ -178,90 +178,108 @@ enum CancellationReason {
 }
 
 model User {
-  id                  String    @id @default(cuid())
-  email               String    @unique
-  passwordHash        String
-  name                String
-  phone               String?
-  gender              Gender?
-  university          String?
-  department          String?
-  year                Int?
-  role                Role      @default(STUDENT)
-  avatarKey           String?
-  emailVerifiedAt     DateTime? @db.Timestamptz(3)
-  verificationSentAt  DateTime? @db.Timestamptz(3)
-  failedLoginCount    Int       @default(0)
-  lockedUntil         DateTime? @db.Timestamptz(3)
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  name                 String
+  phone                String?
+  gender               Gender?
+  university           String?
+  department           String?
+  year                 Int?
+  role                 Role      @default(STUDENT)
+  avatarKey            String?
+  emailVerifiedAt      DateTime? @db.Timestamptz(3)
+  phoneVerifiedAt      DateTime? @db.Timestamptz(3)
+  verificationSentAt   DateTime? @db.Timestamptz(3)
+  failedLoginCount     Int       @default(0)
+  lockedUntil          DateTime? @db.Timestamptz(3)
   sessionInvalidBefore DateTime? @db.Timestamptz(3)
-  isBanned            Boolean   @default(false)
-  bannedReason        String?
-  suspendedUntil      DateTime? @db.Timestamptz(3)
-  suspensionReason    String?
-  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+  isBanned             Boolean   @default(false)
+  bannedReason         String?
+  suspendedUntil       DateTime? @db.Timestamptz(3)
+  suspensionReason     String?
+  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
 
-  tutorProfile     TutorProfile?
-  emailTokens      EmailVerificationToken[]
-  passwordTokens   PasswordResetToken[]
-  bookingsAsStudent Booking[]          @relation("StudentBookings")
-  messages         Message[]
-  reportsMade      ChatReport[]        @relation("ReportReporter")
-  reportsAgainst   ChatReport[]        @relation("ReportReported")
-  strikes          Strike[]
-  reviewsGiven     Review[]            @relation("ReviewStudent")
-  joinLogs         SessionJoinLog[]
-  auditLogs        AuditLog[]          @relation("AuditActor")
-  flags            FraudFlag[]         @relation("FlagSender")
-  disputesOpened   Dispute[]           @relation("DisputeOpener")
-  emailLogs        EmailLog[]
+  tutorProfile      TutorProfile?
+  emailTokens       EmailVerificationToken[]
+  passwordTokens    PasswordResetToken[]
+  phoneCodes        PhoneVerificationCode[]
+  bookingsAsStudent Booking[]                @relation("StudentBookings")
+  messages          Message[]
+  reportsMade       ChatReport[]             @relation("ReportReporter")
+  reportsAgainst    ChatReport[]             @relation("ReportReported")
+  strikes           Strike[]
+  reviewsGiven      Review[]                 @relation("ReviewStudent")
+  joinLogs          SessionJoinLog[]
+  auditLogs         AuditLog[]               @relation("AuditActor")
+  flags             FraudFlag[]              @relation("FlagSender")
+  disputesOpened    Dispute[]                @relation("DisputeOpener")
+  emailLogs         EmailLog[]
 
   @@index([role])
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
-  expiresAt DateTime @db.Timestamptz(3)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
   usedAt    DateTime? @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
-  expiresAt DateTime @db.Timestamptz(3)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
   usedAt    DateTime? @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
-model TutorProfile {
-  id               String      @id @default(cuid())
-  userId           String      @unique
-  slug             String      @unique
-  bio              String      @db.Text
-  hourlyRate       Int         @default(150)
-  demoVideoKey     String?
-  meetLink         String?
-  status           TutorStatus @default(DRAFT)
-  rejectionReason  String?
-  ratingAvg        Float       @default(0)
-  ratingCount      Int         @default(0)
-  sessionsCompleted Int        @default(0)
-  sessionsCancelled Int        @default(0)
-  noShowCount      Int         @default(0)
-  approvedAt       DateTime?   @db.Timestamptz(3)
-  approvedById     String?
-  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
+model PhoneVerificationCode {
+  id        String    @id @default(cuid())
+  userId    String
+  phone     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model TutorProfile {
+  id                String      @id @default(cuid())
+  userId            String      @unique
+  slug              String      @unique
+  bio               String      @db.Text
+  hourlyRate        Int         @default(150)
+  demoVideoKey      String?
+  meetLink          String?
+  status            TutorStatus @default(DRAFT)
+  rejectionReason   String?
+  ratingAvg         Float       @default(0)
+  ratingCount       Int         @default(0)
+  sessionsCompleted Int         @default(0)
+  sessionsCancelled Int         @default(0)
+  noShowCount       Int         @default(0)
+  approvedAt        DateTime?   @db.Timestamptz(3)
+  approvedById      String?
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   courses      TutorCourse[]
   availability AvailabilityWindow[]
   bookings     Booking[]
@@ -292,8 +310,8 @@ model TutorCourse {
 model AvailabilityWindow {
   id          String   @id @default(cuid())
   tutorId     String
-  dayOfWeek   Int      // 0 = Sunday ... 6 = Saturday, Asia/Dhaka
-  startMinute Int      // minutes from midnight
+  dayOfWeek   Int // 0 = Sunday ... 6 = Saturday, Asia/Dhaka
+  startMinute Int // minutes from midnight
   endMinute   Int
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
@@ -304,53 +322,53 @@ model AvailabilityWindow {
 }
 
 model Booking {
-  id                    String             @id @default(cuid())
-  code                  String             @unique
-  studentId             String
-  tutorId               String
-  courseId              String?
-  courseName            String
-  university            String?
-  startAt               DateTime           @db.Timestamptz(3)
-  endAt                 DateTime           @db.Timestamptz(3)
-  durationMinutes       Int                @default(60)
-  hourlyRate            Int
-  sessionFee            Int
-  status                BookingStatus      @default(PENDING_PAYMENT)
-  meetLink              String?
-  holdExpiresAt         DateTime?          @db.Timestamptz(3)
-  paymentReviewExpiresAt DateTime?         @db.Timestamptz(3)
-  studentConfirmedAt    DateTime?          @db.Timestamptz(3)
-  tutorConfirmedAt      DateTime?          @db.Timestamptz(3)
-  studentJoinedAt       DateTime?          @db.Timestamptz(3)
-  tutorJoinedAt         DateTime?          @db.Timestamptz(3)
-  disputedAt            DateTime?          @db.Timestamptz(3)
-  cancelledAt           DateTime?          @db.Timestamptz(3)
-  completedAt           DateTime?          @db.Timestamptz(3)
-  cancellationReason    CancellationReason?
-  cancellationNote      String?
+  id                     String              @id @default(cuid())
+  code                   String              @unique
+  studentId              String
+  tutorId                String
+  courseId               String?
+  courseName             String
+  university             String?
+  startAt                DateTime            @db.Timestamptz(3)
+  endAt                  DateTime            @db.Timestamptz(3)
+  durationMinutes        Int                 @default(60)
+  hourlyRate             Int
+  sessionFee             Int
+  status                 BookingStatus       @default(PENDING_PAYMENT)
+  meetLink               String?
+  holdExpiresAt          DateTime?           @db.Timestamptz(3)
+  paymentReviewExpiresAt DateTime?           @db.Timestamptz(3)
+  studentConfirmedAt     DateTime?           @db.Timestamptz(3)
+  tutorConfirmedAt       DateTime?           @db.Timestamptz(3)
+  studentJoinedAt        DateTime?           @db.Timestamptz(3)
+  tutorJoinedAt          DateTime?           @db.Timestamptz(3)
+  disputedAt             DateTime?           @db.Timestamptz(3)
+  cancelledAt            DateTime?           @db.Timestamptz(3)
+  completedAt            DateTime?           @db.Timestamptz(3)
+  cancellationReason     CancellationReason?
+  cancellationNote       String?
   // Group class this seat belongs to. Null means a 1-on-1 session (D049).
-  cohortId              String?
+  cohortId               String?
   // Platform commission snapshotted when the booking is created (D049).
-  commissionPercent     Int                @default(15)
-  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+  commissionPercent      Int                 @default(15)
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
 
-  student    User          @relation("StudentBookings", fields: [studentId], references: [id], onDelete: Restrict)
-  tutor      TutorProfile  @relation(fields: [tutorId], references: [id], onDelete: Restrict)
-  course     TutorCourse?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  cohort     Cohort?       @relation(fields: [cohortId], references: [id], onDelete: Restrict)
-  payment    Payment?
-  payout     Payout?
-  refunds    Refund[]
-  messages   Message[]
-  review     Review?
-  dispute    Dispute?
-  joinLogs   SessionJoinLog[]
-  emailLogs  EmailLog[]
-  flags      FraudFlag[]
-  reports    ChatReport[]
-  strikes    Strike[]
+  student   User             @relation("StudentBookings", fields: [studentId], references: [id], onDelete: Restrict)
+  tutor     TutorProfile     @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  course    TutorCourse?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  cohort    Cohort?          @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  payment   Payment?
+  payout    Payout?
+  refunds   Refund[]
+  messages  Message[]
+  review    Review?
+  dispute   Dispute?
+  joinLogs  SessionJoinLog[]
+  emailLogs EmailLog[]
+  flags     FraudFlag[]
+  reports   ChatReport[]
+  strikes   Strike[]
 
   @@index([studentId, startAt])
   @@index([tutorId, startAt])
@@ -424,18 +442,18 @@ model Payment {
 }
 
 model Payout {
-  id              String             @id @default(cuid())
-  bookingId       String             @unique
-  tutorId         String
-  amount          Int
-  status          PayoutStatus       @default(PENDING)
-  method          DisbursementMethod @default(BKASH_MANUAL)
-  trxId           String?
-  markedPaidById  String?
-  paidAt          DateTime?          @db.Timestamptz(3)
-  notes           String?
-  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime           @updatedAt @db.Timestamptz(3)
+  id             String             @id @default(cuid())
+  bookingId      String             @unique
+  tutorId        String
+  amount         Int
+  status         PayoutStatus       @default(PENDING)
+  method         DisbursementMethod @default(BKASH_MANUAL)
+  trxId          String?
+  markedPaidById String?
+  paidAt         DateTime?          @db.Timestamptz(3)
+  notes          String?
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @db.Timestamptz(3)
 
   booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
@@ -467,19 +485,19 @@ model Refund {
 }
 
 model Dispute {
-  id             String         @id @default(cuid())
-  bookingId      String         @unique
+  id             String          @id @default(cuid())
+  bookingId      String          @unique
   openedById     String
   reason         String
-  details        String         @db.Text
-  status         DisputeStatus  @default(OPEN)
+  details        String          @db.Text
+  status         DisputeStatus   @default(OPEN)
   outcome        DisputeOutcome?
   refundAmount   Int?
   payoutAmount   Int?
   resolutionNote String?
   resolvedById   String?
-  resolvedAt     DateTime?      @db.Timestamptz(3)
-  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  resolvedAt     DateTime?       @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
 
   booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   openedBy User    @relation("DisputeOpener", fields: [openedById], references: [id], onDelete: Restrict)
@@ -524,17 +542,17 @@ model FraudFlag {
 }
 
 model ChatReport {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   bookingId      String
   reporterId     String
   reportedUserId String
   category       ReportCategory
-  details        String        @db.Text
-  status         ReportStatus  @default(OPEN)
+  details        String         @db.Text
+  status         ReportStatus   @default(OPEN)
   resolvedById   String?
-  resolvedAt     DateTime?     @db.Timestamptz(3)
+  resolvedAt     DateTime?      @db.Timestamptz(3)
   resolutionNote String?
-  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
 
   booking      Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   reporter     User    @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
@@ -544,15 +562,15 @@ model ChatReport {
 }
 
 model Review {
-  id          String   @id @default(cuid())
-  bookingId   String   @unique
-  studentId   String
-  tutorId     String
-  rating      Int
-  comment     String?  @db.Text
-  isHidden    Boolean  @default(false)
+  id           String   @id @default(cuid())
+  bookingId    String   @unique
+  studentId    String
+  tutorId      String
+  rating       Int
+  comment      String?  @db.Text
+  isHidden     Boolean  @default(false)
   hiddenReason String?
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   student User         @relation("ReviewStudent", fields: [studentId], references: [id], onDelete: Restrict)

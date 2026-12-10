@@ -5,6 +5,21 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
+import { postJson } from "@/lib/client-api";
+
+type LoginCodeResponse = {
+  codeRequired: boolean;
+  maskedPhone?: string;
+  firstTime?: boolean;
+  message?: string;
+};
+
+const codeErrors: Record<string, string> = {
+  PHONE_CODE_REQUIRED: "Enter the 6-digit code from the SMS.",
+  CODE_INCORRECT: "That code doesn't match. Check the SMS and try again.",
+  CODE_EXPIRED: "That code has expired. Tap “Send a new code”.",
+  TOO_MANY_ATTEMPTS: "Too many wrong tries. Tap “Send a new code”.",
+};
 
 export function LoginForm({
   registered,
@@ -16,6 +31,9 @@ export function LoginForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [codeStep, setCodeStep] = useState<LoginCodeResponse | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,22 +42,33 @@ export function LoginForm({
       ? callbackUrl
       : "/dashboard";
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    setError(null);
+  async function requestCode(): Promise<LoginCodeResponse | null> {
+    const result = await postJson<LoginCodeResponse>("/api/auth/login-code", {
+      email,
+      password,
+    });
+    if (!result.ok) {
+      setError(result.error.message);
+      return null;
+    }
+    return result.data;
+  }
 
+  async function finishSignIn(withCode?: string) {
     const result = await signIn("credentials", {
       email,
       password,
+      code: withCode ?? "",
       redirect: false,
     });
 
     if (!result || result.error) {
+      const message = result?.error ? codeErrors[result.error] : undefined;
       setError(
-        result?.error === "CredentialsSignin"
-          ? "That email or password didn't match. Try again, or reset your password."
-          : "We couldn't reach the database just now. Please try again in a moment.",
+        message ??
+          (result?.error === "CredentialsSignin"
+            ? "That email or password didn't match. Try again, or reset your password."
+            : "We couldn't reach the database just now. Please try again in a moment."),
       );
       setSubmitting(false);
       return;
@@ -47,6 +76,42 @@ export function LoginForm({
 
     router.push(safeCallback);
     router.refresh();
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+
+    if (codeStep) {
+      await finishSignIn(code);
+      return;
+    }
+
+    const step = await requestCode();
+    if (!step) {
+      setSubmitting(false);
+      return;
+    }
+
+    if (!step.codeRequired) {
+      await finishSignIn();
+      return;
+    }
+
+    setCodeStep(step);
+    setNotice(step.message ?? null);
+    setSubmitting(false);
+  }
+
+  async function resendCode() {
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    const step = await requestCode();
+    if (step?.codeRequired) setNotice(step.message ?? null);
+    setSubmitting(false);
   }
 
   return (
@@ -71,45 +136,90 @@ export function LoginForm({
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error ? <div className="error-box">{error}</div> : null}
 
-        <div>
-          <label htmlFor="login-email" className="label">
-            Email
-          </label>
-          <input
-            id="login-email"
-            type="email"
-            className="field"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-          />
-        </div>
+        {codeStep ? (
+          <div className="space-y-3">
+            {notice ? <div className="success-box">{notice}</div> : null}
+            <p className="text-sm leading-6 text-muted">
+              {codeStep.firstTime
+                ? "This confirms your phone number. After this, you'll get a fresh code each time you log in."
+                : "For your safety, students confirm each login with a code sent to their phone."}
+            </p>
+            <div>
+              <label htmlFor="login-code" className="label">
+                Code from the SMS
+              </label>
+              <input
+                id="login-code"
+                className="field tracking-[0.3em]"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(event) =>
+                  setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                required
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div>
+              <label htmlFor="login-email" className="label">
+                Email
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                className="field"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
 
-        <div>
-          <label htmlFor="login-password" className="label">
-            Password
-          </label>
-          <input
-            id="login-password"
-            type="password"
-            className="field"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            placeholder="Your password"
-            required
-          />
-        </div>
+            <div>
+              <label htmlFor="login-password" className="label">
+                Password
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                className="field"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                placeholder="Your password"
+                required
+              />
+            </div>
+          </>
+        )}
 
         <button
           type="submit"
           className="btn-primary w-full"
-          disabled={submitting}
+          disabled={submitting || (codeStep !== null && code.length !== 6)}
         >
-          {submitting ? "Logging in…" : "Log in"}
+          {submitting
+            ? "Logging in…"
+            : codeStep
+              ? "Confirm and log in"
+              : "Log in"}
         </button>
+
+        {codeStep ? (
+          <button
+            type="button"
+            className="btn-secondary w-full"
+            onClick={resendCode}
+            disabled={submitting}
+          >
+            Send a new code
+          </button>
+        ) : null}
 
         <p className="text-center text-sm">
           <Link href="/forgot-password" className="text-muted hover:text-ink">

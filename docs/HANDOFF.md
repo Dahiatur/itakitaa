@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-10-28
+Last updated: 2026-12-10
 
 ## Current status
 
@@ -80,8 +80,21 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - One migration, `20261210010000_d049_cohorts`: `Cohort` table, `Booking.cohortId`, `Booking.commissionPercent` (default 15 for existing rows), and the index changes in D049. Run `npm run prisma:deploy`.
 - Verification: lint, typecheck, 206 unit tests, 62 integration tests against a local Postgres 16 (including seven students racing for five seats), and a 390px smoke of the tutor, student, public, and admin pages with no horizontal overflow.
 
+## Previous: 2026-12-10 — D048 SMS login codes for students
 
-### 2026-10-29 — Local two-account money smoke
+- `PHONE_VERIFICATION=signup_and_login` makes students enter a 6-digit SMS code at every login. The first one after signup also confirms the phone. Tutors and admins are unaffected. Default `off`.
+- New: `User.phoneVerifiedAt` and the `PhoneVerificationCode` table (migration `20261210000000_phone_verification`; run `npm run prisma:deploy`), `src/lib/phone-verification.ts`, `src/lib/sms/provider.ts`, `phone-verification-service.ts`, `/api/auth/login-code`, a code step in `LoginForm`, a `code` credential in NextAuth, and a `phoneCodeVerified` JWT claim checked in `getCurrentUser`.
+- Dev: codes print in the terminal and are saved to `.sms/`.
+- Open: choose a Bangladeshi SMS provider and add it to `sendSms`. Keep the mode `off` in production until then; `check:launch` enforces this.
+- Remaining port from `ItaKitaa_MVP`: the bKash gateway for M11.
+
+## Previous: 2026-12-10 — D047 repeat chat-flag senders
+
+- `/admin/flags` shows a "Repeat" badge and a summary line for senders with 3+ flagged messages in the last 30 days, and links each sender to their admin account page.
+- Logic: `REPEAT_FLAG_THRESHOLD`, `REPEAT_FLAG_WINDOW_DAYS`, `isRepeatFlagSender` in `src/lib/flags.ts`; `countRecentFlagsBySender` in `src/server/services/chat-queries.ts`.
+- Advisory only: nothing is created or punished automatically. No schema change.
+
+## Previous: 2026-10-29 — Local two-account money smoke
 
 - Ran the whole money path through the real UI in headless Edge at a true 390×844 viewport (CDP device emulation), with three labelled `@example.test` accounts and an approved ৳300/hour tutor.
 - 39 page measurements across 6 phases and 0 horizontal overflow. Booking A went hold → payment → admin confirm → student confirm → tutor confirm → review → payout. Booking B went hold → payment → admin confirm → cancel 14 days out → refund paid.
