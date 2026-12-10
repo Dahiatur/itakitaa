@@ -216,7 +216,7 @@ export default async function HomePage() {
           aria-labelledby="classes-heading"
         >
           <div className="container-page relative py-12 sm:py-16">
-            <div className="reveal flex flex-wrap items-end justify-between gap-4">
+            <div className="reveal shimmer relative flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-card border border-white/15 bg-[rgb(8_24_80/0.45)] p-5 backdrop-blur-md [--glow:rgb(0_10_40/0.55)] [--shimmer-duration:8s] sm:p-7">
               <div className="max-w-xl">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-highlighter px-3 py-1 text-small font-bold text-ink">
                   <Lightning aria-hidden weight="fill" className="size-4" />
