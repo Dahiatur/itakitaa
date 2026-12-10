@@ -12,16 +12,12 @@ export function AuthCard({
   footer?: ReactNode;
 }) {
   return (
-    <div className="card p-6 sm:p-8">
-      <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
-      {subtitle ? (
-        <p className="mt-2 text-sm leading-6 text-muted">{subtitle}</p>
-      ) : null}
+    <div className="rounded-card border border-rule bg-paper p-5 shadow-lift sm:p-8">
+      <h1 className="text-[1.75rem] font-bold">{title}</h1>
+      {subtitle ? <p className="mt-2 text-muted">{subtitle}</p> : null}
       <div className="mt-6">{children}</div>
       {footer ? (
-        <div className="mt-6 border-t border-line pt-5 text-sm text-muted">
-          {footer}
-        </div>
+        <div className="mt-6 border-t border-rule pt-5 text-small text-muted">{footer}</div>
       ) : null}
     </div>
   );

@@ -333,6 +333,31 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 4b. The person who pays: a Bangla block they can be sent to. */}
+      <section
+        className="container-page pb-12"
+        aria-labelledby="parents-heading"
+      >
+        <div
+          lang="bn"
+          className="rounded-card border border-rule bg-panel p-5 sm:p-6"
+        >
+          <h2
+            id="parents-heading"
+            className="text-title font-bold leading-[1.35]"
+          >
+            অভিভাবক? টিউটর যাচাই আর টাকা ফেরতের নিয়ম বাংলায় পড়ুন।
+          </h2>
+          <p className="mt-1 text-muted">
+            প্রত্যেক টিউটরকে একজন মানুষ যাচাই করেন। ক্লাস না হওয়া পর্যন্ত টাকা
+            আমাদের কাছে জমা থাকে।
+          </p>
+          <ButtonLink href="/for-parents" variant="secondary" className="mt-4">
+            অভিভাবকদের জন্য
+          </ButtonLink>
+        </div>
+      </section>
+
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {!user || user.role === "TUTOR" ? (
         <section
@@ -358,6 +383,14 @@ export default async function HomePage() {
               >
                 {user ? "Open your tutor dashboard" : "Apply in 5 minutes"}
               </ButtonLink>
+              {!user ? (
+                <a
+                  href="/for-tutors"
+                  className="mt-6 ml-2 inline-flex min-h-12 items-center rounded-card px-4 font-semibold text-white hover:bg-white/10"
+                >
+                  How tutoring works
+                </a>
+              ) : null}
             </div>
             <div className="text-ink">
               <EarningsCalculator
