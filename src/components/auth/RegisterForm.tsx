@@ -5,6 +5,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { postJson } from "@/lib/client-api";
 
 type Role = "STUDENT" | "TUTOR";
@@ -15,7 +16,13 @@ type RegisterResponse = {
   verificationSent: boolean;
 };
 
-export function RegisterForm({ initialRole }: { initialRole: Role }) {
+export function RegisterForm({
+  initialRole,
+  googleEnabled = false,
+}: {
+  initialRole: Role;
+  googleEnabled?: boolean;
+}) {
   const router = useRouter();
   const [role, setRole] = useState<Role>(initialRole);
   const [name, setName] = useState("");
@@ -105,6 +112,13 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           I want to tutor
         </button>
       </div>
+
+      {googleEnabled ? (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError ? <div className="error-box">{formError}</div> : null}

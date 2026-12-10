@@ -5,6 +5,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { postJson } from "@/lib/client-api";
 
 type LoginCodeResponse = {
@@ -21,12 +22,26 @@ const codeErrors: Record<string, string> = {
   TOO_MANY_ATTEMPTS: "Too many incorrect attempts. Select “Send a new code”.",
 };
 
+const googleErrors: Record<string, string> = {
+  GoogleEmailUnverified:
+    "Google hasn't confirmed that email address yet, so we can't use it to log you in.",
+  GoogleBlocked:
+    "This account can't log in right now. Please contact support if you think that's a mistake.",
+  GoogleMismatch:
+    "This email is already linked to a different Google account. Log in with that one, or use your password.",
+  GoogleUnavailable: "We couldn't finish the Google login just now. Please try again in a moment.",
+};
+
 export function LoginForm({
   registered,
   callbackUrl,
+  googleEnabled = false,
+  initialError,
 }: {
   registered?: boolean;
   callbackUrl?: string;
+  googleEnabled?: boolean;
+  initialError?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -35,7 +50,12 @@ export function LoginForm({
   const [codeStep, setCodeStep] = useState<LoginCodeResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    initialError
+      ? (googleErrors[initialError] ??
+          "That login didn't work. Please try again, or use your email and password.")
+      : null,
+  );
 
   const safeCallback =
     callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
@@ -131,6 +151,13 @@ export function LoginForm({
         <div className="success-box mb-4">
           Your account has been created. Please check your email for a verification link.
         </div>
+      ) : null}
+
+      {googleEnabled && !codeStep ? (
+        <>
+          <GoogleButton next={safeCallback} />
+          <OrDivider />
+        </>
       ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>

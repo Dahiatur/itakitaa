@@ -90,6 +90,11 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - Group class list and detail restyled (sticky seat card). Student dashboard split into Coming up / Earlier (`src/lib/dashboard.ts`, tested). Booking page gets a Held → Paid → Confirmed → Done progress bar and an ink Meet-link panel; no booking logic changed.
 - Copy pass (Farhan, 2026-12-10: "doesn't feel casual or human"): every student, parent and tutor-facing page rewritten in a friendly-senior voice. No more "Dhaka time" labels, "a person/a human checks", or defensive lines. Voice rules are in `DESIGN.md` under Copy and data. Emails and policy pages were not touched.
 - Not merged yet: Farhan asked to see a preview first. The EN/বাংলা switch is the next piece.
+### 2026-12-10 — D053 Continue with Google
+
+- Google sign-in on `/login` and `/register`, shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Links existing accounts by verified email (`User.googleId`), new people finish at `/register/google`, students still do the SMS step at `/login/phone` when codes are on. Details and safety rules in D053.
+- Migration `20261210020000_google_sign_in` adds `User.googleId` (nullable, unique).
+- Google Cloud redirect URI: `<NEXTAUTH_URL>/api/auth/callback/google`.
 
 ### 2026-12-10 — D049 group classes (cohorts)
 
