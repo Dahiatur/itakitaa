@@ -39,7 +39,7 @@ export async function MobileNav() {
       { href: "/", label: "Home", icon: "home" },
       { href: "/search", label: "Tutors", icon: "search" },
       { href: "/classes", label: "Classes", icon: "group" },
-      { href: "/dashboard", label: "Sessions", icon: "calendar" },
+      { href: "/dashboard", label: "Dashboard", icon: "grid" },
     ];
   }
 

@@ -25,7 +25,7 @@ export async function Header() {
 
   let accountLinks: NavLink[] = [];
   if (user?.role === "STUDENT") {
-    accountLinks = [{ href: "/dashboard", label: "My sessions" }];
+    accountLinks = [{ href: "/dashboard", label: "Dashboard" }];
   } else if (user?.role === "ADMIN") {
     accountLinks = [
       { href: "/admin", label: "Admin console" },
@@ -41,12 +41,14 @@ export async function Header() {
     ];
   }
 
-  const links =
+  const roleLinks =
     user?.role === "TUTOR"
       ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors" && l.href !== "/for-parents")
       : user?.role === "STUDENT"
         ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors")
         : PUBLIC_LINKS;
+  // Signed-in people get Dashboard first in the bar; everyone gets it in the phone menu.
+  const links = user ? [{ href: "/dashboard", label: "Dashboard" }, ...roleLinks] : roleLinks;
 
   return (
     <HeaderBar

@@ -53,7 +53,13 @@ export function HeaderBar({
     return () => window.removeEventListener(OPEN_MENU_EVENT, openMenu);
   }, []);
 
-  const all = [...links, ...accountLinks];
+  // Dashboard leads the phone menu for everyone; signed-out visitors are
+  // asked to log in first by the dashboard page itself.
+  const all = [
+    { href: "/dashboard", label: "Dashboard" },
+    ...links,
+    ...accountLinks,
+  ].filter((link, i, list) => list.findIndex((l) => l.href === link.href) === i);
   const desktopLinks = [
     ...links.map((link) => ({ ...link, wideOnly: false })),
     ...moreLinks.map((link) => ({ ...link, wideOnly: true })),
