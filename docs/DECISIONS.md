@@ -344,4 +344,4 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 ## D055 — Wordmark logo
 
-**Decision (2026-12-11, Farhan):** Use Farhan's "itakitaa" wordmark (rounded lowercase, the last two a's joined like an infinity loop) as the logo. It was traced to a single vector path (`public/logo.svg`, `Wordmark` in `src/components/ui/Logo.tsx`) that fills with `currentColor`: ballpoint blue in the header, white in the ink footer. The favicon stays the blue square with the white "i" for now.
+**Decision (2026-12-11, Farhan):** Use Farhan's "itakitaa" wordmark (rounded lowercase, the last two a's joined like an infinity loop) as the logo. It was traced to a single vector path (`public/logo.svg`, `Wordmark` in `src/components/ui/Logo.tsx`) that fills with `currentColor`: ballpoint blue in the header, white in the ink footer. An oversized ballpoint wordmark, cropped at the bottom edge, closes the footer (decorative, aria-hidden). The favicon stays the blue square with the white "i" for now.

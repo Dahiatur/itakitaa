@@ -93,6 +93,12 @@ export function Footer() {
           <p>Made in Bangladesh.</p>
         </div>
       </div>
+      {/* Oversized wordmark, cropped by the page edge (D055). Decorative only. */}
+      <div aria-hidden className="container-page pointer-events-none relative select-none">
+        <div className="aspect-[1461/255] overflow-hidden">
+          <Wordmark className="w-full text-ballpoint/45" />
+        </div>
+      </div>
     </footer>
   );
 }
