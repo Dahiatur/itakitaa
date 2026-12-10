@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { isLoginCodeRequired } from "@/server/services/phone-verification-service";
 
 export const currentUserSelect = {
   id: true,
@@ -17,6 +18,7 @@ export const currentUserSelect = {
   role: true,
   avatarKey: true,
   emailVerifiedAt: true,
+  phoneVerifiedAt: true,
   isBanned: true,
   suspendedUntil: true,
   sessionInvalidBefore: true,
@@ -39,6 +41,12 @@ export const getCurrentUser = cache(
     if (!user) return null;
 
     if (user.isBanned) return null;
+
+    // With login codes on, a student session must have passed the SMS step.
+    // Sessions issued before the switch end here, so the student logs in again.
+    if (isLoginCodeRequired(user.role) && !session.phoneCodeVerified) {
+      return null;
+    }
 
     if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
       return null;

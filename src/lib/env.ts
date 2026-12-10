@@ -111,6 +111,28 @@ export function getPusherClientConfig(): { key: string; cluster: string } | null
   return key && cluster ? { key, cluster } : null;
 }
 
+export type PhoneVerificationMode = "off" | "signup_and_login";
+
+/**
+ * Whether students must enter an SMS code sent to their phone when they log
+ * in. The first login after signup also confirms the phone. Off by default so
+ * nothing changes until an SMS provider is chosen (D048).
+ */
+export function getPhoneVerificationMode(): PhoneVerificationMode {
+  const value = (process.env.PHONE_VERIFICATION || "off").toLowerCase();
+  if (value === "off") return "off";
+  if (value === "signup_and_login") return "signup_and_login";
+  throw new Error(`Unknown PHONE_VERIFICATION: ${value}`);
+}
+
+export type SmsProviderName = "console";
+
+export function getSmsProviderName(): SmsProviderName {
+  const value = (process.env.SMS_PROVIDER || "console").toLowerCase();
+  if (value === "console") return "console";
+  throw new Error(`Unknown SMS_PROVIDER: ${value}`);
+}
+
 export type PaymentProviderName = "manual" | "bkash";
 
 export function getPaymentProviderName(): PaymentProviderName {
