@@ -244,7 +244,7 @@ export default async function HomePage() {
             <Carousel
               label="Open group classes"
               tone="dark"
-              className="reveal mt-6"
+              className="reveal mt-6 sm:[&>ul]:mx-0 sm:[&>ul]:scroll-px-0 sm:[&>ul]:px-0"
               itemClassName="w-[86%] sm:w-[48%] lg:w-[31%]"
             >
               {cohorts.map((cohort) => (
