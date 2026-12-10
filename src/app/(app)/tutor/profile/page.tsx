@@ -40,8 +40,8 @@ export default async function TutorProfilePage(props: {
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
             Tutor accounts are separate from student accounts. They use a
-            university email (ending in .edu.bd or .ac.bd), and every profile is
-            read by a human before it goes live.
+            university email (ending in .edu.bd or .ac.bd), and we read every
+            profile before it goes live.
           </p>
           <p className="mt-3 text-sm leading-6 text-muted">
             You&apos;re signed in as a student right now. To apply, create a
@@ -140,8 +140,8 @@ export default async function TutorProfilePage(props: {
 
       {submittedNow ? (
         <div className="success-box mt-5">
-          Sent for review. A human from our team will read your profile and
-          email you as soon as it&apos;s done.
+          Sent! We&apos;ll read your profile and email you as soon as
+          we&apos;re done.
         </div>
       ) : null}
 
@@ -151,9 +151,9 @@ export default async function TutorProfilePage(props: {
             With our team right now
           </h2>
           <p className="mt-1 text-sm leading-6 text-brand-dark/90">
-            We received your profile on {dateTime.format(profile.updatedAt)}{" "}
-            (Dhaka time). Editing is paused while we review it, so there are no
-            surprises for the reviewer.
+            We got your profile on {dateTime.format(profile.updatedAt)}. You
+            can&apos;t edit it while we&apos;re reviewing, but it won&apos;t
+            take long.
           </p>
           <Link
             href="/tutor/preview"
@@ -171,7 +171,7 @@ export default async function TutorProfilePage(props: {
           </h2>
           <p className="mt-1 text-sm leading-6 text-brand-dark/90">
             {profile.approvedAt
-              ? `Approved on ${dateTime.format(profile.approvedAt)} (Dhaka time). `
+              ? `Approved on ${dateTime.format(profile.approvedAt)}. `
               : ""}
             Keep your Meet link current. Search and booking open in the next
             milestone.

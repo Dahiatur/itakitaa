@@ -15,12 +15,12 @@ export type DashboardBookingStatus =
 export type StatusTone = "neutral" | "brand" | "highlight" | "warning";
 
 export const BOOKING_STATUS_LABEL: Record<DashboardBookingStatus, string> = {
-  PENDING_PAYMENT: "Pay to keep this slot",
+  PENDING_PAYMENT: "Waiting for payment",
   PAYMENT_SUBMITTED: "Payment in review",
   CONFIRMED: "Confirmed",
-  COMPLETION_PENDING: "Finished, confirm it",
+  COMPLETION_PENDING: "Done? Confirm it",
   COMPLETED: "Completed",
-  DISPUTED: "In review",
+  DISPUTED: "We're looking into it",
   CANCELLED: "Cancelled",
   EXPIRED: "Hold ended",
 };

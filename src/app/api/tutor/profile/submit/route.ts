@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return jsonOk({
       profile: { id: profile.id, status: profile.status },
       message:
-        "Sent for review. A human from our team will read your profile — we'll email you as soon as it's done.",
+        "Sent! We'll read your profile and email you as soon as we're done.",
     });
   } catch (error) {
     return handleApiError(error);

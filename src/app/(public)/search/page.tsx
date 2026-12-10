@@ -24,7 +24,7 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   title: "Find a tutor",
   description:
-    "Search verified university tutors by course, course code, university, price, or female tutors only. Every profile is reviewed by a human before it appears.",
+    "Find a senior who already passed your course. Search by course code, university or price, or show female tutors only. We check every profile ourselves.",
   alternates: { canonical: `${appUrl}/search` },
   openGraph: {
     type: "website",
@@ -61,7 +61,7 @@ export default async function SearchPage(props: {
             Tutors for <span className="text-ballpoint">{filters.q}</span>
           </>
         ) : (
-          "Find someone who already passed it"
+          "Who passed the course you're stuck on?"
         )}
       </h1>
 
@@ -168,9 +168,8 @@ export default async function SearchPage(props: {
                   />
 
                   <p className="mt-6 text-small text-muted">
-                    Ratings and session counts come only from completed sessions
-                    on itakitaa. Stars appear after 3 reviews; new tutors are
-                    labelled honestly.
+                    Ratings and session counts only come from real sessions on
+                    itakitaa. Stars show up once a tutor has 3 reviews.
                   </p>
                 </>
               ) : (
@@ -178,8 +177,8 @@ export default async function SearchPage(props: {
                   className="mt-3"
                   title={
                     hasFilters
-                      ? "No tutors match that just yet"
-                      : "We're onboarding our first tutors right now"
+                      ? "Nobody matches that yet"
+                      : "Tutors are still joining"
                   }
                   action={
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -196,8 +195,8 @@ export default async function SearchPage(props: {
                   }
                 >
                   {hasFilters
-                    ? "The list is still small, so one filter can clear it. Try removing the price range, choosing all universities, or a shorter course code like EEE 101."
-                    : "There are no approved profiles to show yet. Check back soon, or apply if you can explain a tricky course calmly."}
+                    ? "We're still growing, so try fewer filters. Drop the price range, pick all universities, or search just the course code, like EEE 101."
+                    : "No one's live yet. Check back soon, or apply yourself if you're good at explaining a tough course."}
                 </EmptyState>
               )}
             </section>

@@ -45,9 +45,9 @@ export function PublicTutorProfileView({
   const showRating = shouldShowRating(tutor.ratingCount);
   const bookingNote = booking.href
     ? booking.nextSlotLabel
-      ? `Next open: ${booking.nextSlotLabel} (Dhaka time) · ${SESSION_MINUTES} min`
-      : `Pick a ${SESSION_MINUTES}-minute time on the next page.`
-    : `${firstName} hasn't published open times yet. We never show made-up slots.`;
+      ? `Next free: ${booking.nextSlotLabel} · ${SESSION_MINUTES} min`
+      : `You'll pick a ${SESSION_MINUTES}-minute time next.`
+    : `${firstName} hasn't added any free times yet. Check back soon.`;
 
   return (
     <div className="container-page pb-32 pt-4 sm:pt-6 md:pb-12">
@@ -167,7 +167,7 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                Course details aren&apos;t available right now.
+                Couldn&apos;t load their courses. Try refreshing.
               </p>
             )}
           </section>
@@ -182,7 +182,7 @@ export function PublicTutorProfileView({
               </div>
             ) : (
               <p className="mt-2 text-muted">
-                The demo video isn&apos;t available right now.
+                The video didn&apos;t load. Try refreshing.
               </p>
             )}
           </section>
@@ -193,8 +193,7 @@ export function PublicTutorProfileView({
                 Upcoming group classes
               </h2>
               <p className="mt-1 text-muted">
-                Small classes with {firstName}. Each seat is booked and paid on
-                its own.
+                Join a small group with {firstName} and pay less than 1-on-1.
               </p>
               <div className="mt-3 grid gap-3">
                 {cohorts.map((cohort) => (
@@ -249,9 +248,9 @@ export function PublicTutorProfileView({
               </ul>
             ) : (
               <p className="mt-2 text-muted">
-                Reviews open after a paid session. We only show reviews from
-                real bookings, and the overall rating appears once {firstName}{" "}
-                has {MIN_REVIEWS_FOR_RATING}.
+                No reviews yet. Only students who&apos;ve had a session can leave
+                one, and the star rating shows up once {firstName} has{" "}
+                {MIN_REVIEWS_FOR_RATING}.
               </p>
             )}
           </section>
@@ -268,8 +267,8 @@ export function PublicTutorProfileView({
             <p className="mt-2 text-small text-muted">{bookingNote}</p>
             <BookAction href={booking.href} className="mt-4" block />
             <p className="mt-3 text-small text-muted">
-              Your money is held until the session happens. Tutor no-show: full
-              refund.
+              We hold your money until the session happens. If your tutor
+              doesn&apos;t show up, you get it all back.
             </p>
           </div>
         </aside>

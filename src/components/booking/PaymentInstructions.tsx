@@ -77,13 +77,12 @@ export function PaymentInstructions(props: {
     <div className="space-y-5">
       {!configured ? (
         <div className="error-box">
-          Payment instructions aren&apos;t configured on this server yet, so
-          please don&apos;t send any money. Nothing has been charged. Contact
-          support and we&apos;ll open the payment for you.
+          Payments aren&apos;t switched on yet, so please don&apos;t send
+          any money. Message support and we&apos;ll sort it out for you.
         </div>
       ) : (
         <div className="rounded-card border border-rule p-4">
-          <h3 className="text-title font-bold">Send money by bKash</h3>
+          <h3 className="text-title font-bold">Send this by bKash</h3>
           <dl className="mt-3 grid gap-3">
             <PayRow label="Amount">
               <Highlight className="font-display text-title font-bold">
@@ -91,7 +90,7 @@ export function PaymentInstructions(props: {
               </Highlight>
               <CopyButton value={String(props.amount)} label="Copy" />
             </PayRow>
-            <PayRow label="To this bKash number">
+            <PayRow label="To this number">
               <span className="select-all font-display text-title font-bold tracking-wide">
                 {props.platformBkashNumber}
               </span>
@@ -100,7 +99,7 @@ export function PaymentInstructions(props: {
                 label="Copy"
               />
             </PayRow>
-            <PayRow label="Reference, if bKash asks">
+            <PayRow label="Reference (if bKash asks)">
               <span className="select-all font-mono font-semibold">
                 {props.bookingCode}
               </span>
@@ -120,13 +119,13 @@ export function PaymentInstructions(props: {
 
       {expired ? (
         <div className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-          This hold has ended, so the time was released. Nothing has been
-          charged. Please book another slot when you&apos;re ready.
+          Your 15 minutes ran out, so the slot was released. You weren&apos;t
+          charged. Pick another time whenever you&apos;re ready.
         </div>
       ) : null}
 
       <form onSubmit={submit} className="grid gap-4" noValidate>
-        <h3 className="text-title font-bold">Then tell us you sent it</h3>
+        <h3 className="text-title font-bold">Sent it? Tell us here</h3>
         <Field
           id="trxId"
           name="trxId"
@@ -139,7 +138,7 @@ export function PaymentInstructions(props: {
           onChange={(event) => setTrxId(event.target.value)}
           disabled={disabled}
           required
-          hint="It's in the bKash confirmation SMS."
+          hint="You'll find it in the SMS bKash sends you."
           error={fields.trxId}
         />
         <Field
@@ -148,7 +147,7 @@ export function PaymentInstructions(props: {
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
-          label="bKash number you sent from"
+          label="The bKash number you sent from"
           placeholder="01XXXXXXXXX"
           value={senderPhone}
           onChange={(event) => setSenderPhone(event.target.value)}
@@ -182,7 +181,7 @@ export function PaymentInstructions(props: {
             name="studentNote"
             className="min-h-20 w-full resize-y rounded-card border-[1.5px] border-rule bg-paper px-3.5 py-3 text-body placeholder:text-muted/70 focus:border-ballpoint focus:outline-3 focus:outline-ballpoint/20 disabled:bg-panel"
             maxLength={500}
-            placeholder="For example: sent from my father's number."
+            placeholder="e.g. I sent it from my dad's number"
             value={studentNote}
             onChange={(event) => setStudentNote(event.target.value)}
             disabled={disabled}
@@ -202,30 +201,31 @@ export function PaymentInstructions(props: {
 
         <Button type="submit" block size="lg" disabled={disabled}>
           {busy
-            ? "Sending your details…"
+            ? "Sending…"
             : expired
-              ? "This hold has ended"
+              ? "Your hold ran out"
               : configured
-                ? "Submit payment"
-                : "Payment isn't open yet"}
+                ? "I've paid"
+                : "Payments aren't on yet"}
         </Button>
         <p className="rounded-card bg-panel p-3 text-small text-muted">
-          A person checks every payment, usually within a few hours. Your slot
-          stays reserved for {props.reviewHours} hours after you submit, even if
-          the 15-minute hold ends. Your money is held until the session happens.
+          We check every payment by hand, usually within a few hours. Once
+          you&apos;ve submitted, the slot stays yours for up to{" "}
+          {props.reviewHours} hours while we check. We only pay your tutor after
+          the session.
         </p>
       </form>
 
       {props.supportWhatsapp ? (
         <p className="text-small text-muted">
-          Trouble with bKash?{" "}
+          bKash giving you trouble?{" "}
           <a
             href={`https://wa.me/${props.supportWhatsapp.replace(/\D/g, "")}`}
             className="font-semibold text-ballpoint"
             target="_blank"
             rel="noreferrer"
           >
-            Message support on WhatsApp
+            Message us on WhatsApp
           </a>
           .
         </p>

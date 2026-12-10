@@ -66,6 +66,10 @@ Every text pair used meets WCAG AA (4.5:1). Ink on highlighter is 14:1.
 ## Copy and data
 
 - Warm, plain, human. Students get "you"; the Bangla student voice is "তুমি", parents get "আপনি".
+- Write like a helpful senior texting a junior: short, casual, contractions ("you'll", "we're"). Say "we" for itakitaa, not "a person", "a human" or "our team will".
+- Only say what's useful. Don't state the obvious ("Real times, in Dhaka time"), don't defend the product ("No invented counts"), and don't explain internals ("The server recalculates it").
+- Every user is in Bangladesh, so never label times "Dhaka time" or "(Dhaka)".
+- Good: "Tutor doesn't show up? You get it all back, plus ৳20 from us." Bad: "Tutor no-show: full refund plus ৳20 goodwill."
 - English is the default; a header switch moves to Bangla (Phase 4, `next-intl` with a cookie, no `/bn` routes). Course codes and names never translate.
 - Money is integer taka, formatted only at the UI edge (`৳350`).
 - No fake numbers, ever. No star rating until a tutor has 3+ reviews.

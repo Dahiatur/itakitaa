@@ -68,7 +68,7 @@ export function LoginForm({
         message ??
           (result?.error === "CredentialsSignin"
             ? "That email or password didn't match. Try again, or reset your password."
-            : "We couldn't reach the database just now. Please try again in a moment."),
+            : "Something went wrong on our side. Give it a moment and try again."),
       );
       setSubmitting(false);
       return;
@@ -117,7 +117,7 @@ export function LoginForm({
   return (
     <AuthCard
       title="Welcome back"
-      subtitle="Log in to see your sessions, messages, and payments."
+      subtitle="Your sessions, chats and payments are right where you left them."
       footer={
         <p>
           New here?{" "}
@@ -129,7 +129,7 @@ export function LoginForm({
     >
       {registered ? (
         <div className="success-box mb-4">
-          Account created. Check your email for the verification link.
+          Account created! Check your email for the link to confirm it.
         </div>
       ) : null}
 
@@ -142,7 +142,7 @@ export function LoginForm({
             <p className="text-sm leading-6 text-muted">
               {codeStep.firstTime
                 ? "This confirms your phone number. After this, you'll get a fresh code each time you log in."
-                : "For your safety, students confirm each login with a code sent to their phone."}
+                : "For your safety, we text you a code every time you log in."}
             </p>
             <div>
               <label htmlFor="login-code" className="label">

@@ -79,6 +79,7 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - New sticky header (`HeaderBar` client part: active link underline, glass on scroll, right-side menu on phones via Vaul), bottom nav gains Classes, new ink footer with columns.
 - Home: hero collage from real records, course ticker, "exam is coming" group-class banner and carousel, course showcase cards, tall tutor cards (8), real review row (shown from 3 reviews). Data: `getCourseShowcase`, `getReviewHighlights` in `landing-service.ts`.
 - Group class list and detail restyled (sticky seat card). Student dashboard split into Coming up / Earlier (`src/lib/dashboard.ts`, tested). Booking page gets a Held → Paid → Confirmed → Done progress bar and an ink Meet-link panel; no booking logic changed.
+- Copy pass (Farhan, 2026-12-10: "doesn't feel casual or human"): every student, parent and tutor-facing page rewritten in a friendly-senior voice. No more "Dhaka time" labels, "a person/a human checks", or defensive lines. Voice rules are in `DESIGN.md` under Copy and data. Emails and policy pages were not touched.
 - Not merged yet: Farhan asked to see a preview first. The EN/বাংলা switch is the next piece.
 
 ### 2026-12-10 — D049 group classes (cohorts)

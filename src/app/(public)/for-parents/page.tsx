@@ -157,14 +157,14 @@ export default function ForParentsPage() {
               the course they teach. Sessions are 1-on-1 on Google Meet.
             </p>
             <p>
-              Every tutor signs up with a university email, and a person checks
-              their photo, bio and demo video before the profile is public. All
-              chat happens in the app with a one-tap report, and students can
-              search for female tutors only.
+              Every tutor signs up with a university email, and we check their
+              photo, bio and demo video ourselves before anyone can book them.
+              All chat stays inside the app with a Report button, and students
+              can choose to see female tutors only.
             </p>
             <p>
               Payment goes by bKash to itakitaa, never straight to the tutor,
-              and is held until the session happens. If the tutor doesn&apos;t
+              and we hold it until the session happens. If the tutor doesn&apos;t
               join, the student gets a full refund plus{" "}
               {formatTaka(TUTOR_NO_SHOW_GOODWILL_BDT)}. Cancellation refunds
               follow the written ladder above.

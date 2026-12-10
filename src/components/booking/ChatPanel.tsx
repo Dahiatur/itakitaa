@@ -305,7 +305,7 @@ export function ChatPanel(props: {
         <div>
           <h2 className="text-base font-bold">Chat with {otherName}</h2>
           <p className="mt-1 text-xs text-muted">
-            Keep it about this session. Messages are saved for safety.
+            Keep it about the session. We save chats in case anything goes wrong.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -336,7 +336,7 @@ export function ChatPanel(props: {
       >
         {messages.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line bg-paper px-4 py-8 text-center text-sm leading-6 text-muted">
-            No messages yet. Say salam and share what you&apos;d like to cover.
+            No messages yet. Say salam and tell them what you want to cover.
           </div>
         ) : (
           messages.map((message) => {
@@ -374,7 +374,7 @@ export function ChatPanel(props: {
 
         {!writable ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            This chat is read-only because the booking has ended.
+            This booking has ended, so the chat is closed.
             {props.closedAtIso
               ? ` You can read it until ${closedDate.format(
                   new Date(props.closedAtIso),
@@ -444,8 +444,8 @@ export function ChatPanel(props: {
                   Report this chat
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-muted">
-                  A human on our team will read the conversation. We won&apos;t
-                  tell the other person who reported.
+                  Someone on our team will read the chat. The other person
+                  won&apos;t find out it was you.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-muted">
                   Reports are handled under the{" "}

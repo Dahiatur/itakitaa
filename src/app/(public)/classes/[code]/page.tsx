@@ -39,7 +39,7 @@ export async function generateMetadata({
   if (!cohort) return { title: "Class not found", robots: { index: false } };
   return {
     title: `${cohort.title} — group class`,
-    description: `${cohort.courseName} with ${cohort.tutor.name}. ${cohortWhenLabel(cohort.startAt, cohort.durationMinutes)} (Dhaka). Seats from ৳${cohort.seatPrice}.`,
+    description: `${cohort.courseName} with ${cohort.tutor.name}. ${cohortWhenLabel(cohort.startAt, cohort.durationMinutes)}. Seats from ৳${cohort.seatPrice}.`,
   };
 }
 
@@ -73,20 +73,20 @@ export default async function CohortPage({
   } else if (cancelled) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        This class was cancelled. Anyone who paid is refunded in full.
+        This class was cancelled. Everyone who paid gets a full refund.
       </p>
     );
   } else if (salesClosed) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        Seats have closed because this class starts soon.
+        Too late to join, this class starts soon.
       </p>
     );
   } else if (full) {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        This class is full. A seat can open up if someone&apos;s hold runs out,
-        so check back in a few minutes.
+        It&apos;s full right now. Someone&apos;s hold might run out though, so
+        check back in a few minutes.
       </p>
     );
   } else if (!user) {
@@ -96,13 +96,13 @@ export default async function CohortPage({
         block
         size="lg"
       >
-        Log in to take a seat
+        Log in to grab a seat
       </ButtonLink>
     );
   } else if (user.role !== "STUDENT") {
     action = (
       <p className="rounded-card border border-rule bg-panel px-4 py-3 text-small text-muted">
-        Only student accounts can take a seat.
+        You&apos;ll need a student account to join a class.
       </p>
     );
   } else {
@@ -137,7 +137,7 @@ export default async function CohortPage({
             </li>
             <li className="flex items-center gap-1.5">
               <Clock aria-hidden className="size-5 text-ballpoint" />
-              {dhakaTimeLabel(cohort.startAt)} · {cohort.durationMinutes} min (Dhaka)
+              {dhakaTimeLabel(cohort.startAt)} · {cohort.durationMinutes} min
             </li>
             <li className="flex items-center gap-1.5">
               <VideoCamera aria-hidden className="size-5 text-ballpoint" />
@@ -154,7 +154,7 @@ export default async function CohortPage({
             <div className="flex items-baseline justify-between gap-3">
               <Price amount={priceShown} per="seat" className="text-[2rem]" />
               <span className="text-small text-muted">
-                {seat || full || cancelled ? "base seat price" : "your price, fixed when you join"}
+                {seat || full || cancelled ? "starting seat price" : "your price if you join now"}
               </span>
             </div>
             <SeatMeter className="mt-4" capacity={cohort.capacity} taken={taken} showLabel={false} />
@@ -164,7 +164,7 @@ export default async function CohortPage({
             <div className="mt-4">{action}</div>
             <p className="mt-3 flex items-start gap-2 text-small text-muted">
               <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-ballpoint" />
-              Runs only if {cohort.minSeats} students have paid a day before. Otherwise everyone is refunded in full.
+              Needs {cohort.minSeats} paid seats a day before. If not, everyone gets a full refund.
             </p>
           </div>
         </aside>
@@ -204,7 +204,7 @@ export default async function CohortPage({
                 href={`/tutors/${cohort.tutor.slug}`}
                 className="inline-flex min-h-11 items-center text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
               >
-                View profile and reviews →
+                See their profile and reviews →
               </Link>
             </div>
           </section>
@@ -215,14 +215,14 @@ export default async function CohortPage({
             </h2>
             <ol className="mt-3 space-y-3">
               {[
-                "Everyone joins the same Google Meet. The link appears on your booking once your payment is confirmed.",
+                "Everyone joins the same Google Meet. You'll get the link once your payment is confirmed.",
                 `The first ${cohort.minSeats} seats cost ৳${cohort.seatPrice}${
                   cohort.seatPriceStep > 0
-                    ? `, and each seat after that costs ৳${cohort.seatPriceStep} more. Your price is fixed when you take the seat`
+                    ? `. After that, each seat costs ৳${cohort.seatPriceStep} more, so joining early is cheaper. Your price is locked in when you join`
                     : ""
                 }.`,
-                "If you can't join, there's no refund once the class has run. If the tutor doesn't show, you get a full refund or a new time.",
-                `The class runs only if at least ${cohort.minSeats} students have paid a day before. If not, we cancel it and refund you in full.`,
+                "Can't make it on the day? Sorry, no refund once the class has happened. If the tutor doesn't show, you get a full refund or a new time.",
+                `If fewer than ${cohort.minSeats} people have paid a day before, we cancel the class and refund everyone in full.`,
               ].map((text, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-paper font-display text-small font-bold text-ballpoint">
@@ -233,11 +233,11 @@ export default async function CohortPage({
               ))}
             </ol>
             <p className="mt-4 text-small text-muted">
-              Your seat follows the normal{" "}
+              Cancelling your own seat follows the usual{" "}
               <Link href="/policies/refund" className="font-semibold text-ballpoint hover:text-ballpoint-dark">
                 refund policy
-              </Link>{" "}
-              if you cancel yourself.
+              </Link>
+              .
             </p>
           </section>
         </div>

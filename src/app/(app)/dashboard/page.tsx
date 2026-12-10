@@ -11,7 +11,6 @@ import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { Badge, ButtonLink, EmptyState, Price } from "@/components/kit";
-import { HOLD_MINUTES } from "@/config/booking";
 import {
   BOOKING_STATUS_LABEL,
   BOOKING_STATUS_TONE,
@@ -102,14 +101,13 @@ export default async function DashboardPage() {
     return (
       <div className="mx-auto max-w-xl">
         <div className="rounded-[1.25rem] border border-rule p-6 shadow-lift sm:p-8">
-          <Badge tone="highlight">One last step</Badge>
+          <Badge tone="highlight">Almost there</Badge>
           <h1 className="mt-3 text-[2rem] font-bold">
-            Verify your email, {user.name.split(" ")[0]}
+            Check your email, {user.name.split(" ")[0]}
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            We sent a verification link to <strong>{user.email}</strong>. Open
-            it and you&apos;re in. This keeps the marketplace safe and makes
-            sure tutors are reachable.
+            We sent a link to <strong>{user.email}</strong>. Tap it and
+            you&apos;re in. Can&apos;t find it? Check your spam folder.
           </p>
 
           <div className="mt-5">
@@ -145,7 +143,7 @@ export default async function DashboardPage() {
       {/* Greeting */}
       <section className="border-b border-rule pb-8">
         <p className="text-small font-semibold text-muted">
-          {dhakaDateLabel(now)} · Dhaka
+          {dhakaDateLabel(now)}
         </p>
         <h1 className="mt-1 text-[2.25rem] font-bold motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both]">
           Hi {firstName}
@@ -164,9 +162,9 @@ export default async function DashboardPage() {
         {user.role === "STUDENT" ? (
           <div className="mt-5 grid gap-2 sm:grid-cols-3">
             {[
-              { href: "/search", label: "Find a tutor", note: "1-on-1, your course", icon: MagnifyingGlass },
-              { href: "/classes", label: "Group classes", note: "Cheaper, before exams", icon: UsersThree },
-              { href: "/for-tutors", label: "Teach a course", note: "Earn from what you passed", icon: ChalkboardTeacher },
+              { href: "/search", label: "Find a tutor", note: "1-on-1 help with your course", icon: MagnifyingGlass },
+              { href: "/classes", label: "Group classes", note: "Cheaper, right before exams", icon: UsersThree },
+              { href: "/for-tutors", label: "Teach a course", note: "Get paid for what you aced", icon: ChalkboardTeacher },
             ].map((tile) => (
               <Link
                 key={tile.href}
@@ -209,7 +207,7 @@ export default async function DashboardPage() {
                   title="Nothing booked yet"
                   action={<ButtonLink href="/search">Find a tutor</ButtonLink>}
                 >
-                  Pick a course, hold an open time for {HOLD_MINUTES} minutes, and pay by bKash. It shows up here with its countdown.
+                  Once you book a session or grab a class seat, it&apos;ll show up here.
                 </EmptyState>
               ) : (
                 <ul className="mt-3 space-y-2">
@@ -258,7 +256,7 @@ export default async function DashboardPage() {
             </div>
             {tutorBookings.length === 0 ? (
               <EmptyState className="mt-3" title="No bookings yet">
-                When a student holds a time with you, it appears here with their name and your chat.
+                When a student books you, it&apos;ll show up here.
               </EmptyState>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -283,8 +281,8 @@ export default async function DashboardPage() {
       {user.role === "ADMIN" ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <p className="text-muted">
-            Tutor verification, payments, refunds, payouts, chats, reports,
-            reviews, warnings, and account limits are live in the admin console.
+            Everything you need is in the admin console: tutor checks, payments,
+            refunds, payouts, reports and more.
           </p>
           <AccountCard user={user} />
         </div>

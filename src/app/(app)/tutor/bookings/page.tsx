@@ -90,7 +90,7 @@ export default async function TutorBookingsPage() {
                     </span>
                     <span className="mt-0.5 block text-xs text-muted">
                       {booking.student.name} ·{" "}
-                      {bookingDate.format(booking.startAt)} (Dhaka)
+                      {bookingDate.format(booking.startAt)}
                     </span>
                     <span className="mt-1 block font-mono text-[11px] text-muted">
                       {booking.code}

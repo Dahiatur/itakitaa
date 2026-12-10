@@ -9,11 +9,11 @@ export default function NotFound() {
           Page not found
         </p>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight">
-          This page took a wrong turn.
+          Hmm, this page doesn&apos;t exist.
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted">
-          The link may be old, or the page may not exist yet. Nothing has
-          changed on your account or bookings.
+          The link might be old or mistyped. Don&apos;t worry, your account and
+          bookings are fine.
         </p>
 
         <form
@@ -23,7 +23,7 @@ export default function NotFound() {
           role="search"
         >
           <label htmlFor="not-found-q" className="label">
-            Looking for a tutor or a course?
+            Looking for a course?
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -51,8 +51,8 @@ export default function NotFound() {
         </div>
 
         <p className="mt-5 text-xs leading-5 text-muted">
-          If you followed a booking link and it no longer works, contact support
-          with your booking code. See the{" "}
+          Came here from a booking link? Message support with your booking code
+          and we&apos;ll help. See the{" "}
           <Link
             href={policyHref("refund")}
             className="font-semibold text-brand hover:text-brand-dark"

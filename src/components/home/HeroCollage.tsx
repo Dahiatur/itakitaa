@@ -35,9 +35,9 @@ export function HeroCollage({
           <ol className="mt-3 space-y-2 font-display text-[1.0625rem] font-semibold text-ink">
             <li>1. Find your course</li>
             <li>
-              2. Pay by <span className="hl">bKash</span>
+              2. Pay with <span className="hl">bKash</span>
             </li>
-            <li>3. Meet on Google Meet</li>
+            <li>3. Get it, finally</li>
           </ol>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function HeroCollage({
                 <p className="truncate font-semibold">{tutor.name}</p>
                 <p className="truncate text-[0.8125rem] text-muted">
                   {[tutor.department, tutor.university].filter(Boolean).join(", ") ||
-                    "University student"}
+                    "University senior"}
                 </p>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function HeroCollage({
           <div className="tilt rounded-[1.25rem] bg-highlighter p-4 text-ink shadow-lift [--tilt:3deg]">
             <CalendarCheck aria-hidden weight="bold" className="size-7" />
             <p className="mt-2 font-display text-[1.25rem] font-bold leading-tight">
-              Real times, in Dhaka time. Held for 15 minutes while you pay.
+              Pick a time. We hold it for 15 minutes while you pay.
             </p>
           </div>
         </div>

@@ -25,9 +25,9 @@ export const metadata: Metadata = {
 
 const requirements = [
   "A university email from a Bangladeshi university we support",
-  "A real photo of you (no logos or group photos)",
+  "A clear photo of you (no logos or group photos)",
   "A short bio and at least one course you can teach",
-  "A demo video of you explaining one idea, a minute or two is enough",
+  "A short video of you explaining one idea (a minute or two is plenty)",
   "A Google Meet link you'll use for sessions",
   `An hourly rate between ৳${MIN_HOURLY_RATE} and ৳${MAX_HOURLY_RATE}`,
 ];
@@ -45,8 +45,8 @@ export default function ForTutorsPage() {
             <Highlight swipe>already passed.</Highlight>
           </h1>
           <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
-            Juniors are stuck on the same chapters you were. Teach them 1-on-1
-            on Google Meet, on your own schedule, and keep{" "}
+            Your juniors are stuck on the same chapters you were. Help them out
+            on Google Meet, whenever you&apos;re free, and keep{" "}
             {100 - COMMISSION_PERCENT}% of every session.
           </p>
           <ButtonLink href="/register?role=tutor" size="lg" className="mt-6">
@@ -59,10 +59,10 @@ export default function ForTutorsPage() {
         <div>
           <h2 className="text-[1.75rem] font-bold">What could you earn?</h2>
           <p className="mt-2 text-muted">
-            Move the sliders. This uses the real {COMMISSION_PERCENT}% fee,
-            rounded the same way your payouts are. It isn&apos;t a promise of
-            bookings: that depends on your courses, your profile and exam
-            season.
+            Play with the numbers. The math uses our real {COMMISSION_PERCENT}%
+            fee, so it matches what you&apos;d actually get. How many bookings
+            you get depends on your courses, your profile and how close exams
+            are.
           </p>
         </div>
         <EarningsCalculator
@@ -77,27 +77,26 @@ export default function ForTutorsPage() {
             <h2 className="text-[1.75rem] font-bold">How you get paid</h2>
             <ul className="mt-5 space-y-4">
               <Point icon={<CalendarCheck aria-hidden className="size-5" />}>
-                Students book a time from your weekly hours and pay itakitaa by
-                bKash. A person confirms every payment before the session is
-                locked in.
+                Students pick a time from your weekly hours and pay us by bKash.
+                We check every payment before the session is locked in.
               </Point>
               <Point icon={<CheckCircle aria-hidden className="size-5" />}>
-                After the session, you and the student both confirm it. If
-                nobody raises a problem, it settles automatically{" "}
+                After the session, you both confirm it happened. If nobody
+                reports a problem, it settles on its own{" "}
                 {AUTO_RELEASE_HOURS} hours after it ends.
               </Point>
               <Point icon={<Wallet aria-hidden className="size-5" />}>
-                Your payout (the session fee minus {COMMISSION_PERCENT}%) joins
-                the payout queue and is sent to your bKash. If a student cancels
-                late or doesn&apos;t show, the refund policy decides your share,
-                and it&apos;s written down before anyone books.
+                Then we send your share (the fee minus {COMMISSION_PERCENT}%) to
+                your bKash. If a student cancels late or doesn&apos;t show up,
+                you still get paid part or all of it, as the refund policy
+                says.
               </Point>
             </ul>
           </div>
           <div>
             <h2 className="text-[1.75rem] font-bold">What we check</h2>
             <p className="mt-2 text-muted">
-              A person reviews every profile before it goes live. You need:
+              We look at every profile before it goes live. You&apos;ll need:
             </p>
             <ul className="mt-4 space-y-2.5">
               {requirements.map((item) => (
@@ -124,8 +123,8 @@ export default function ForTutorsPage() {
             icon={<ShieldCheck aria-hidden className="size-6" />}
             title="Teach, don't do the work"
           >
-            Explain, practise and review the student&apos;s own attempt. Never
-            sit an exam or write work they submit.{" "}
+            Explain, practise and check their attempts. Never sit an exam or
+            write anything they&apos;ll hand in.{" "}
             <a
               href={policyHref("academic-integrity")}
               className="font-semibold text-ballpoint"
@@ -137,16 +136,16 @@ export default function ForTutorsPage() {
             icon={<Wallet aria-hidden className="size-6" />}
             title="All payments through itakitaa"
           >
-            Asking a student to pay you directly gets flagged in chat and can
-            end your account. It also removes the refund protection that makes
-            students trust you.
+            Asking a student to pay you directly gets flagged in the chat and can
+            get your account closed. It also takes away the refund promise that
+            makes students trust you in the first place.
           </Rule>
           <Rule
             icon={<ChatCircleText aria-hidden className="size-6" />}
             title="Show up, or cancel early"
           >
-            If you can&apos;t make it, cancel from the booking page. A no-show
-            means a full refund for the student and no payout for that session.
+            Can&apos;t make it? Let us know early. If you just don&apos;t show
+            up, the student gets a full refund and you don&apos;t get paid.
           </Rule>
         </div>
       </section>
@@ -156,8 +155,8 @@ export default function ForTutorsPage() {
           <div>
             <h2 className="text-[1.75rem] font-bold">Ready when you are</h2>
             <p className="mt-1 text-white/75">
-              Apply with your university email. Your profile goes live after a
-              person checks it.
+              Sign up with your uni email. We&apos;ll check your profile and put
+              it live.
             </p>
           </div>
           <ButtonLink href="/register?role=tutor" size="lg" variant="marker">

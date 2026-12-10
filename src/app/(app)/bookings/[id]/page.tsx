@@ -53,54 +53,53 @@ const timeOnly = new Intl.DateTimeFormat("en-BD", {
 });
 
 const headings: Record<string, string> = {
-  PENDING_PAYMENT: "Your time is held",
-  PAYMENT_SUBMITTED: "We're checking your payment",
-  CONFIRMED: "Your session is confirmed",
-  COMPLETION_PENDING: "This session has finished",
-  COMPLETED: "Session complete",
-  DISPUTED: "A question is open",
+  PENDING_PAYMENT: "Your slot is on hold",
+  PAYMENT_SUBMITTED: "Got it, we're checking",
+  CONFIRMED: "You're booked!",
+  COMPLETION_PENDING: "How did it go?",
+  COMPLETED: "All done",
+  DISPUTED: "We're looking into it",
   CANCELLED: "Booking cancelled",
-  EXPIRED: "This booking ended",
+  EXPIRED: "This hold ran out",
 };
 
 const descriptions: Record<string, string> = {
   PENDING_PAYMENT:
-    "Send the exact amount by bKash, then submit the transaction ID. Nothing has been charged yet.",
+    "Send the amount by bKash and paste the transaction ID below. You haven't paid anything yet.",
   PAYMENT_SUBMITTED:
-    "We received your payment details. A human will check them and update this page.",
-  CONFIRMED:
-    "Payment is confirmed and held safely by itakitaa. Your Meet link is below.",
+    "We're checking your payment now. This page updates as soon as it's confirmed.",
+  CONFIRMED: "Payment confirmed. Your Google Meet link is below.",
   COMPLETION_PENDING:
-    "Both sides can confirm the session so the tutor can be paid.",
-  COMPLETED: "Thanks for learning with itakitaa.",
+    "Once you both confirm the session happened, the tutor gets paid.",
+  COMPLETED: "Thanks for learning with itakitaa. Hope it helped!",
   DISPUTED:
-    "Our team is looking at this booking. Payouts are paused until it's resolved.",
+    "Someone on our team is checking this booking. The payment stays on hold until it's sorted.",
   CANCELLED: "This booking was cancelled.",
   EXPIRED:
-    "This booking ended before it could be confirmed. Any money received is refunded.",
+    "It ended before it was confirmed. If any money reached us, you'll get it back.",
 };
 
 function cancellationCopy(reason: string | null): string | null {
   switch (reason) {
     case "PAYMENT_REVIEW_EXPIRED":
-      return "Our 12-hour review window ended before we could verify the payment. A full refund is being arranged — you don't need to do anything.";
+      return "We couldn't check your payment within 12 hours, so we're refunding you in full. You don't need to do anything.";
     case "PAYMENT_REJECTED":
-      return "We couldn't confirm the payment that was submitted. If money reached us, a full refund is being arranged.";
+      return "We couldn't match that payment. If any money reached us, we're sending it back.";
     case "HOLD_EXPIRED":
-      return "The 15-minute hold ran out before payment details were submitted. Nothing was charged.";
+      return "The 15 minutes ran out before you sent the payment details, so you weren't charged.";
     case "TUTOR_NO_SHOW":
-      return "The tutor didn't join this session. You get a full refund plus ৳20 goodwill from itakitaa.";
+      return "Your tutor didn't show up. You get a full refund, plus ৳20 from us for the trouble.";
     case "STUDENT_NO_SHOW":
-      return "This session was marked as a student no-show. Under the cancellation policy, no refund is due and the tutor is paid as for a completed session.";
+      return "This session was marked as a no-show on the student's side. Under our refund policy there's no refund, and the tutor is paid for the hour.";
     case "TUTOR_CANCELLED":
-      return "The tutor cancelled this confirmed session. You get a full refund and the tutor isn't paid.";
+      return "Your tutor cancelled, so you get a full refund.";
     case "STUDENT_EARLY":
     case "STUDENT_4_24H":
     case "STUDENT_1_4H":
     case "STUDENT_LATE":
-      return "You cancelled this confirmed session. The refund shown below follows the cancellation policy.";
+      return "You cancelled this session. Your refund below follows the refund policy.";
     case "ADMIN_CANCELLED":
-      return "The itakitaa team cancelled this session. You get a full refund.";
+      return "We cancelled this session on our side, so you get a full refund.";
     default:
       return null;
   }
@@ -287,7 +286,7 @@ export default async function BookingDetailPage({
                 <dd className="text-right font-medium">
                   {fullDateTime.format(booking.startAt)}
                   <span className="block text-xs font-normal text-muted">
-                    Dhaka time · ends {timeOnly.format(booking.endAt)}
+                    ends at {timeOnly.format(booking.endAt)}
                   </span>
                 </dd>
               </div>
@@ -335,9 +334,8 @@ export default async function BookingDetailPage({
               Your Google Meet link
             </h2>
             <p className="mt-1 text-small leading-6 text-white/70">
-              This is the link your tutor saved for this session. Join a minute
-              early. We record that the link was opened so support can help if
-              something goes wrong.
+              Join a minute or two early. We note when the link is opened, which
+              helps us sort things out if anything goes wrong.
             </p>
             <a
               href={`/api/bookings/${booking.id}/join`}
@@ -355,8 +353,8 @@ export default async function BookingDetailPage({
 
         {booking.status === "CONFIRMED" && !booking.meetLink ? (
           <div className="rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm leading-6">
-            Your tutor&apos;s meeting link isn&apos;t on file. Please contact
-            support and we&apos;ll connect you before the session.
+            Your tutor&apos;s Meet link is missing. Message support and
+            we&apos;ll get you connected before the session.
           </div>
         ) : null}
 
@@ -393,8 +391,8 @@ export default async function BookingDetailPage({
               ) : (
                 <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
                   <p>
-                    This hold has ended, so the time was released. Nothing has
-                    been charged. Book another slot when you&apos;re ready.
+                    Your 15 minutes ran out, so the slot was released. You
+                    weren&apos;t charged.
                   </p>
                   <Link
                     href={`/tutors/${booking.tutor.slug}`}
@@ -407,33 +405,32 @@ export default async function BookingDetailPage({
             ) : (
               <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
                 <p>
-                  {studentFirstName} is holding this time. Payment instructions
-                  and the bKash details are visible only to the student.
+                  {studentFirstName} is holding this time and paying now. Only
+                  they can see the bKash details.
                 </p>
                 <p>
-                  If payment isn&apos;t submitted in time, the time releases
-                  automatically and you can be booked again.
+                  If they don&apos;t pay in time, the slot opens up again on its
+                  own.
                 </p>
               </div>
             )
           ) : booking.status === "PAYMENT_SUBMITTED" ? (
             <div className="mt-2 space-y-2 text-sm leading-6 text-muted">
               <p>
-                Your payment details are with our team.{" "}
+                We&apos;ve got your payment details.{" "}
                 {booking.paymentReviewExpiresAt
-                  ? `Your slot is reserved until ${fullDateTime.format(
+                  ? `The slot stays yours until ${fullDateTime.format(
                       booking.paymentReviewExpiresAt,
-                    )} (Dhaka time).`
-                  : `Your slot is reserved for ${PAYMENT_REVIEW_HOURS} hours.`}
+                    )} while we check.`
+                  : `The slot stays yours for ${PAYMENT_REVIEW_HOURS} hours while we check.`}
               </p>
               <p>
-                We&apos;ll confirm the exact amount and update this page. If we
-                can&apos;t verify it in time, a refund is arranged automatically
-                and you&apos;ll be emailed.
+                Once it checks out, this page updates and we&apos;ll email you.
+                If we can&apos;t match it in time, you get a full refund.
               </p>
               {isStudent && booking.payment?.trxId ? (
                 <p className="text-xs">
-                  You submitted transaction{" "}
+                  You sent transaction{" "}
                   <strong className="font-mono">{booking.payment.trxId}</strong>
                   {booking.payment.claimedAmount
                     ? ` for ৳${booking.payment.claimedAmount}`
@@ -452,24 +449,24 @@ export default async function BookingDetailPage({
               {booking.status === "CONFIRMED" ? (
                 <>
                   <p>
-                    Your payment is confirmed and held by itakitaa until the
-                    session is done. The tutor is paid after completion.
+                    Paid and confirmed. We hold the money until the session is
+                    done, then pay your tutor.
                   </p>
                   <p>
-                    The Meet link above is the only place we&apos;ll share join
-                    details.
+                    We&apos;ll only ever share the join link here, so ignore
+                    anyone sending you a different one.
                   </p>
                 </>
               ) : null}
               {booking.status === "COMPLETION_PENDING" ? (
                 <p>
-                  Payment is confirmed and held safely. The tutor is paid after
-                  completion.
+                  Your payment is safe with us. The tutor gets paid once the
+                  session is confirmed.
                 </p>
               ) : null}
               {booking.status === "COMPLETED" ? (
                 <p>
-                  This session is complete.{" "}
+                  Session done.{" "}
                   {booking.payout
                     ? `The ৳${booking.payout.amount} tutor payout is ${booking.payout.status
                         .replaceAll("_", " ")
@@ -479,8 +476,8 @@ export default async function BookingDetailPage({
               ) : null}
               {booking.status === "DISPUTED" ? (
                 <p>
-                  Your payment is still held safely by itakitaa. Payouts are
-                  paused while a person reviews this booking.
+                  Your money is still safe with us. Nobody gets paid until
+                  we&apos;ve sorted this out.
                 </p>
               ) : null}
             </div>
@@ -489,11 +486,11 @@ export default async function BookingDetailPage({
               {cancelCopy ? <p>{cancelCopy}</p> : null}
               {refunds.sessionPending > 0 || refunds.goodwillPending > 0 ? (
                 <p>
-                  Refund being arranged:{" "}
+                  Refund on the way:{" "}
                   <strong className="text-ink">
                     ৳{refunds.sessionPending + refunds.goodwillPending}
                   </strong>
-                  . Our team sends refunds by bKash and records the transaction.
+                  . We send refunds by bKash.
                 </p>
               ) : null}
               {refunds.sessionPaid > 0 || refunds.goodwillPaid > 0 ? (
@@ -502,7 +499,7 @@ export default async function BookingDetailPage({
                   <strong className="text-ink">
                     ৳{refunds.sessionPaid + refunds.goodwillPaid}
                   </strong>
-                  . Check your bKash messages for the transaction.
+                  . Check your bKash messages.
                 </p>
               ) : null}
               {!cancelCopy &&
@@ -510,7 +507,7 @@ export default async function BookingDetailPage({
               refunds.goodwillPending === 0 &&
               refunds.sessionPaid === 0 &&
               refunds.goodwillPaid === 0 ? (
-                <p>Nothing was charged for this booking.</p>
+                <p>You weren&apos;t charged for this one.</p>
               ) : null}
             </div>
           )}
@@ -577,9 +574,9 @@ export default async function BookingDetailPage({
               .
             </p>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Payouts are paused while a person reads the chat and payment
-              details. You can keep messaging in the chat below, and we&apos;ll
-              email you when there&apos;s an update.
+              Nobody gets paid while we go through the chat and payment. You
+              can keep chatting below, and we&apos;ll email you when there&apos;s
+              news.
             </p>
           </section>
         ) : null}
@@ -603,7 +600,8 @@ export default async function BookingDetailPage({
           <section className="card p-5 sm:p-6">
             <h2 className="text-base font-bold">Changed your mind?</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
-              Cancelling releases the time right away. Nothing has been charged.
+              Cancel the hold and the slot goes back up right away. You
+              haven&apos;t paid anything.
             </p>
             <div className="mt-3">
               <CancelBookingButton bookingId={booking.id} />
@@ -615,8 +613,8 @@ export default async function BookingDetailPage({
           <section className="card p-5 sm:p-6">
             <h2 className="text-base font-bold">Cancel this session</h2>
             <p className="mt-1 text-sm leading-6 text-muted">
-              This is the exact split if you cancel now. The server recalculates
-              it when you confirm. The full rules are in the{" "}
+              Here&apos;s what you&apos;d get back if you cancel right now. It
+              changes the closer you get to the session. Full rules in the{" "}
               <Link
                 href="/policies/refund"
                 className="font-semibold text-brand hover:text-brand-dark"
@@ -640,15 +638,15 @@ export default async function BookingDetailPage({
 
         {holdActive && !isStudent ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            {studentFirstName} is holding this time. If payment isn&apos;t sent
-            in time, it releases automatically and you can be booked again.
+            {studentFirstName} is holding this time. If they don&apos;t pay in
+            time, the slot opens up again on its own.
           </div>
         ) : null}
 
         {booking.status === "CONFIRMED" && !isStudent && booking.endAt > now ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-            Need to cancel? Contact support as soon as you can. The student gets
-            a full refund and no payout is created for a tutor cancellation.
+            Need to cancel? Message support as soon as you can. The student gets
+            a full refund, and you won&apos;t be paid for this one.
           </div>
         ) : null}
 
@@ -667,7 +665,7 @@ export default async function BookingDetailPage({
         ) : null}
 
         <p className="text-center text-xs leading-5 text-muted">
-          Keep your booking code handy when you contact support.
+          Contacting support? Mention your booking code.
         </p>
       </div>
     </div>

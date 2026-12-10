@@ -98,8 +98,7 @@ export default async function TutorPreviewPage() {
       </div>
 
       <p className="mt-4 text-center text-xs leading-5 text-muted">
-        Ratings, reviews, and availability will appear here once sessions begin.
-        We never show made-up numbers.
+        Your ratings and reviews show up here once you start teaching.
       </p>
     </div>
   );

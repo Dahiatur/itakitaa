@@ -523,8 +523,8 @@ export function TutorProfileForm(props: {
 
       <div className="card p-5">
         <p className="text-sm leading-6 text-muted">
-          Save a draft anytime. When you submit, a human from our team reads your
-          profile before it goes live. We&apos;ll email you either way.
+          Save a draft anytime. When you submit, we&apos;ll read your profile
+          and email you once it&apos;s live (or if anything needs fixing).
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
           <button

@@ -67,8 +67,8 @@ export default async function TutorAvailabilityPage() {
             Build your tutor profile
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            Add your bio, courses, rate, and demo video. Once a human approves
-            your profile, you can publish the hours students can book.
+            Add your bio, courses, rate and demo video. Once we approve your
+            profile, you can set the hours students can book.
           </p>
           <Link href="/tutor/profile" className="btn-primary mt-5">
             Open your tutor profile

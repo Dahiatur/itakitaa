@@ -42,7 +42,7 @@ export async function POST(
       {
         reportId: report.id,
         message:
-          "Report sent. A human on our team will read this chat and follow up. We won't tell the other person who reported it.",
+          "Report sent. We'll read the chat and follow up. The other person won't find out it was you.",
       },
       201,
     );

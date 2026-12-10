@@ -45,7 +45,7 @@ export function CourseShowcaseCard({
         {name}
       </span>
       <span className="sub relative mt-auto flex items-center justify-between pt-6 text-small font-semibold">
-        {course.tutorCount === 1 ? "1 tutor teaches this" : `${course.tutorCount} tutors teach this`}
+        {course.tutorCount === 1 ? "1 tutor" : `${course.tutorCount} tutors`}
         <ArrowUpRight
           aria-hidden
           weight="bold"

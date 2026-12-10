@@ -54,7 +54,7 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   title: { absolute: "itakitaa — find a student who gets it" },
   description:
-    "1-on-1 peer tutoring from verified university students in Bangladesh. Search by course, book a real slot, pay by bKash, and meet on Google Meet.",
+    "1-on-1 peer tutoring from verified university students in Bangladesh. Search your course, book a time, pay with bKash and meet on Google Meet.",
   alternates: { canonical: appUrl },
   openGraph: {
     type: "website",
@@ -67,48 +67,48 @@ export const metadata: Metadata = {
     card: "summary",
     title: "itakitaa — find a student who gets it",
     description:
-      "Peer tutoring from verified university students in Bangladesh. Book a real slot, pay by bKash, meet on Google Meet.",
+      "Learn from seniors who already passed your course. Book a time, pay with bKash, meet on Google Meet.",
   },
 };
 
 const faqs = [
   {
-    question: "Is this cheating?",
+    question: "Isn't this just cheating?",
     answer:
-      "No. A tutor explains the chapter, works through past-paper questions, and reviews your own attempt. Nobody sits an exam or writes submitted work for you. Our Academic Integrity Policy spells out the line, and the chat has a one-tap report if someone crosses it.",
+      "Nope. Your tutor explains the topic, works through past questions with you, and checks your attempts. Nobody writes your assignment or sits your exam for you. That's against our rules, and there's a Report button in the chat if anyone tries.",
   },
   {
     question: "How do I pay?",
     answer:
-      "You send the exact amount by bKash and submit the transaction ID on the booking page. A human checks it, usually within a few hours. The 15-minute hold keeps your slot while you pay, and the slot stays reserved for up to 12 hours while we review.",
+      "With bKash Send Money. Send the amount, then paste the transaction ID on the booking page. We hold the slot for 15 minutes while you pay, and it stays yours for up to 12 hours while we check. Most payments are confirmed within a few hours.",
   },
   {
-    question: "What happens if I need to cancel?",
+    question: "What if I need to cancel?",
     answer:
-      "The refund depends on how much notice you give: 100% back with 24 hours or more, 90% between 4 and 24 hours, 70% between 1 and 4 hours, and 50% under an hour. The booking page shows the exact split before you confirm.",
+      "The earlier you cancel, the more you get back. 24 hours or more before: 100%. 4 to 24 hours: 90%. 1 to 4 hours: 70%. Less than an hour: 50%. You'll see the exact amount before you confirm.",
   },
   {
-    question: "What if the tutor doesn't join?",
-    answer: `You choose a full refund plus ৳${TUTOR_NO_SHOW_GOODWILL_BDT} goodwill from itakitaa, or a new time that suits you both. The tutor is not paid for the missed session, and a no-show is recorded. Raise it from the booking page so a person can review the chat and join evidence.`,
+    question: "What if my tutor doesn't show up?",
+    answer: `Your choice: a full refund plus ৳${TUTOR_NO_SHOW_GOODWILL_BDT} from us, or a new time that works for both of you. The tutor doesn't get paid, and we keep a note of it. Just report it from the booking page.`,
   },
   {
-    question: "Can I choose a female tutor?",
+    question: "Can I pick a female tutor?",
     answer:
-      "Yes. Search has a female-tutors-only filter. A tutor's gender is never shown on a public profile beyond that filter, and it is not used for ranking.",
+      "Yes. Turn on \"Female tutors only\" in search. We don't show anyone's gender on their profile, and it never affects who shows up first.",
   },
   {
-    question: "How much does itakitaa keep?",
-    answer: `The price on the profile is what you pay. itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee and ${COHORT_COMMISSION_PERCENT}% of a group-class seat as commission, and the rest is the tutor's payout after the session is settled. The tutor is never paid before the session is completed, cancelled under the policy, or resolved through a dispute.`,
+    question: "How much does itakitaa take?",
+    answer: `The price you see is the price you pay. We keep ${COMMISSION_PERCENT}% of a 1-on-1 session and ${COHORT_COMMISSION_PERCENT}% of a group class seat. The tutor gets the rest once the session is done.`,
   },
   {
-    question: "How do I report something uncomfortable?",
+    question: "Someone made me uncomfortable. What do I do?",
     answer:
-      "Open the booking chat and tap Report. Choose a category, add a sentence if you want, and send it. A human reads the conversation, the other person is not told who reported, and we can pause a payout while we look.",
+      "Open the booking chat and tap Report. Pick what happened and add a line if you want. Someone on our team reads the chat, the other person never finds out it was you, and we can hold their payment while we look into it.",
   },
   {
     question: "Where are the full rules?",
     answer:
-      "The Terms, Refund, Academic Integrity, and Privacy policies are linked in the footer and on every page where money or safety matters. They are short and written in plain language.",
+      "Terms, refunds, academic integrity and privacy are all linked at the bottom of every page. They're short, we promise.",
   },
 ];
 
@@ -181,16 +181,16 @@ export default async function HomePage() {
           <div>
             <p className="motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both] inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-small font-semibold text-muted">
               <span className="size-2 rounded-full bg-highlighter ring-2 ring-highlighter-ink/30" />
-              Peer tutoring by university students in Bangladesh
+              By students, for students
             </p>
             <h1 className="mt-4 max-w-[16ch] text-display font-bold text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
               Stuck on a course? Learn it from a senior who{" "}
               <Highlight swipe>already passed it.</Highlight>
             </h1>
             <p className="mt-4 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
-              Verified university students, 1-on-1 or in small group classes on
-              Google Meet. Pay with bKash. Full refund if your tutor doesn&apos;t
-              show.
+              Book a senior who&apos;s already been through it, 1-on-1 or in a
+              small group on Google Meet. Pay with bKash. If your tutor
+              doesn&apos;t show up, you get every taka back.
             </p>
             <div className="motion-safe:animate-[reveal-up_700ms_var(--ease-out)_240ms_both]">
               <CourseSearch courses={courses} className="mt-6 max-w-xl" />
@@ -208,9 +208,9 @@ export default async function HomePage() {
               </dl>
             ) : (
               <p className="mt-6 max-w-xl text-small text-muted">
-                We&apos;re onboarding our first tutors now. No invented counts or
-                placeholder reviews here: real profiles appear only after a person
-                checks them.
+                We&apos;re just getting started, so tutors are still joining.
+                Everyone you&apos;ll see here is a real student we&apos;ve
+                checked ourselves.
               </p>
             )}
             {signedInCta ? (
@@ -262,24 +262,25 @@ export default async function HomePage() {
               <div className="max-w-xl">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-highlighter px-3 py-1 text-small font-bold text-ink">
                   <Lightning aria-hidden weight="fill" className="size-4" />
-                  Group classes open now
+                  Group classes
                 </p>
                 <h2
                   id="classes-heading"
                   className="mt-3 text-[2rem] font-bold leading-[1.1] sm:text-[2.5rem]"
                 >
-                  Exam coming? Learn it together and pay less per seat.
+                  Exam coming up? Learn it in a group and pay less.
                 </h2>
                 <p className="mt-2 text-white/70">
-                  A senior runs one session for a small group. Early seats cost
-                  the least, and the class runs once enough students join.
+                  One senior, a few students, one Google Meet. The earlier you
+                  grab a seat, the cheaper it is. Not enough people? The class
+                  is off and you get a full refund.
                 </p>
               </div>
               <Link
                 href="/classes"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-card px-3 font-semibold text-highlighter hover:bg-white/10"
               >
-                All classes <ArrowRight aria-hidden className="size-4" />
+                See all classes <ArrowRight aria-hidden className="size-4" />
               </Link>
             </div>
             <Carousel
@@ -308,10 +309,10 @@ export default async function HomePage() {
         >
           <div className="reveal">
             <h2 id="courses-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
-              Courses seniors are teaching
+              Pick your course
             </h2>
             <p className="mt-1 text-muted">
-              Tap one to see who teaches it and when they&apos;re free.
+              See who teaches it and when they&apos;re free.
             </p>
           </div>
           <Carousel
@@ -334,16 +335,16 @@ export default async function HomePage() {
         <div className="reveal flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="featured-heading" className="text-[1.75rem] font-bold sm:text-[2.25rem]">
-              Seniors you can book now
+              Seniors you can book
             </h2>
             <p className="mt-1 text-muted">
-              Every profile is checked by a person: university email, real
-              photo, demo video.
+              We check every one of them: uni email, real photo, and a short
+              demo video.
             </p>
           </div>
           {featured.length > 0 ? (
             <ButtonLink href="/search" variant="ghost" className="-mr-2">
-              See everyone <ArrowRight aria-hidden className="size-4" />
+              See all tutors <ArrowRight aria-hidden className="size-4" />
             </ButtonLink>
           ) : null}
         </div>
@@ -356,7 +357,7 @@ export default async function HomePage() {
         ) : (
           <EmptyState
             className="mt-5"
-            title="No tutors to show just yet"
+            title="Tutors are on their way"
             action={
               <ButtonLink href="/register?role=tutor" variant="secondary">
                 Apply as a tutor
@@ -364,8 +365,8 @@ export default async function HomePage() {
             }
           >
             {hasTutors
-              ? "Profiles are being reviewed. Check search again in a little while."
-              : "We are reviewing our first tutor applications. If you can explain a tricky course calmly, apply and a person will read it."}
+              ? "We're checking the first profiles now. Check back in a little while."
+              : "We're going through the first tutor applications. Good at explaining a tough course? Apply and we'll take a look."}
           </EmptyState>
         )}
       </section>
@@ -377,7 +378,7 @@ export default async function HomePage() {
           aria-labelledby="reviews-heading"
         >
           <h2 id="reviews-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
-            What students said after their session
+            What students are saying
           </h2>
           <Carousel label="Student reviews" className="reveal mt-6">
             {reviews.map((review) => (
@@ -402,24 +403,24 @@ export default async function HomePage() {
               n={1}
               title="Find your course"
             >
-              Search a course code or topic and pick a senior. Times are real,
-              in Dhaka time.
+              Search your course code, like EEE 201, and pick someone whose
+              free times work for you.
             </Step>
             <Step
               icon={<Wallet aria-hidden className="size-6" />}
               n={2}
-              title="Hold and pay by bKash"
+              title="Pay with bKash"
             >
-              Your slot is held for 15 minutes. Send Money, paste the TrxID, and
-              a person confirms it.
+              We hold the slot for 15 minutes while you Send Money and paste the
+              TrxID. We usually confirm it within a few hours.
             </Step>
             <Step
               icon={<VideoCamera aria-hidden className="size-6" />}
               n={3}
-              title="Meet on Google Meet"
+              title="Join on Google Meet"
             >
-              The link appears once payment is confirmed. The tutor is paid only
-              after the session.
+              Your Meet link shows up once payment is confirmed. Your tutor only
+              gets paid after the session.
             </Step>
           </ol>
         </div>
@@ -433,12 +434,12 @@ export default async function HomePage() {
         <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
           <div>
             <h2 id="refund-heading" className="text-[1.75rem] font-bold">
-              Your money is held until the session happens
+              Your money waits with us until the session happens
             </h2>
             <p className="mt-3 text-muted">
-              No &ldquo;contact us to find out&rdquo;. If plans change, the
-              split is already written, and the booking page shows the exact
-              amount before you cancel.
+              Plans change, we get it. Here&apos;s exactly what you get back if
+              you cancel, and the booking page shows the amount before you
+              confirm.
             </p>
             <ul className="mt-5 space-y-3">
               <li className="flex gap-3">
@@ -447,9 +448,9 @@ export default async function HomePage() {
                   className="mt-0.5 size-5 shrink-0 text-ballpoint"
                 />
                 <span>
-                  Tutor doesn&apos;t join: full refund plus ৳
-                  {TUTOR_NO_SHOW_GOODWILL_BDT} goodwill. Tutor cancels: full
-                  refund.
+                  Tutor doesn&apos;t show up? You get it all back, plus ৳
+                  {TUTOR_NO_SHOW_GOODWILL_BDT} from us for the trouble. Tutor
+                  cancels? Full refund.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -458,8 +459,9 @@ export default async function HomePage() {
                   className="mt-0.5 size-5 shrink-0 text-ballpoint"
                 />
                 <span>
-                  Something feels off in chat? One tap to report. A person reads
-                  it, and the other side isn&apos;t told who reported.
+                  Something feels off in the chat? Tap Report. Someone on our
+                  team reads it, and the other person never finds out it was
+                  you.
                 </span>
               </li>
             </ul>
@@ -470,15 +472,15 @@ export default async function HomePage() {
               <RefundLadder />
             </div>
             <p className="mt-3 text-small text-muted">
-              If you don&apos;t join, there&apos;s no refund and the tutor is
-              paid for their time.
+              If you just don&apos;t show up, there&apos;s no refund. Your tutor
+              kept that hour free for you.
             </p>
             <ButtonLink
               href={policyHref("refund")}
               variant="ghost"
               className="-ml-2 mt-2"
             >
-              Read the Refund Policy
+              Read the full refund policy
             </ButtonLink>
           </div>
         </div>
@@ -521,10 +523,11 @@ export default async function HomePage() {
                 Passed a hard course? Get paid to explain it.
               </h2>
               <p className="mt-3 text-white/75">
-                Set your own hours and rate between ৳{MIN_HOURLY_RATE} and ৳
-                {MAX_HOURLY_RATE}. Keep {100 - COMMISSION_PERCENT}% of every
-                session. You need a university email, a real photo, a short demo
-                video and a Google Meet link.
+                Teach the courses you&apos;ve already aced, whenever you&apos;re
+                free. You set your rate (৳{MIN_HOURLY_RATE} to ৳
+                {MAX_HOURLY_RATE} an hour) and keep {100 - COMMISSION_PERCENT}%
+                of it. All you need is your uni email, a clear photo, a short
+                demo video and a Google Meet link.
               </p>
               <ButtonLink
                 href={user ? "/tutor" : "/register?role=tutor"}
@@ -539,7 +542,7 @@ export default async function HomePage() {
                   href="/for-tutors"
                   className="mt-6 ml-2 inline-flex min-h-12 items-center rounded-card px-4 font-semibold text-white hover:bg-white/10"
                 >
-                  How tutoring works
+                  How it works for tutors
                 </a>
               ) : null}
             </div>
@@ -556,7 +559,7 @@ export default async function HomePage() {
       {/* 6. Questions. */}
       <section className="container-page py-14" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
-          Questions people actually ask
+          Things people ask us
         </h2>
         <div className="reveal mt-5 divide-y divide-rule border-y border-rule">
           {faqs.map((faq) => (
@@ -579,7 +582,7 @@ export default async function HomePage() {
       {/* 7. Last call: the search again, not a slogan. */}
       <section className="ruled border-t border-rule">
         <div className="reveal container-page py-14">
-          <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course is it?</h2>
+          <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">So, which course is giving you trouble?</h2>
           <CourseSearch
             courses={courses}
             inputId="course-search-bottom"
