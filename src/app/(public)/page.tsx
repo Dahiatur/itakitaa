@@ -396,7 +396,11 @@ export default async function HomePage() {
       <section className="ruled border-t border-rule">
         <div className="container-page py-12">
           <h2 className="text-[1.75rem] font-bold">Which course is it?</h2>
-          <CourseSearch courses={courses} className="mt-4 max-w-xl" />
+          <CourseSearch
+            courses={courses}
+            inputId="course-search-bottom"
+            className="mt-4 max-w-xl"
+          />
         </div>
       </section>
     </div>

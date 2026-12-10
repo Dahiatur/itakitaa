@@ -74,7 +74,14 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-10 — D050 UI redesign, Phase 2a (home page)
+### 2026-12-10 — D050 UI redesign, Phase 2b (search and tutor profile)
+
+- `/search`: sticky course search that keeps other filters as hidden fields, removable active-filter chips (`src/lib/search-chips.ts`, tested), filters in a Vaul bottom sheet on phones and a sidebar on desktop (`TutorFilters` takes an `idPrefix` because it renders twice), results as `TutorSummaryCard`. The old `TutorCard` is removed.
+- `/tutors/[slug]`: stamps for what approval checks, rating only from 3 reviews, bio with the red margin line, course chips, tap-to-load demo video (`DemoVideo`), Web Share / copy-link `ShareButton`, a sticky price-and-book bar above the mobile nav and a booking card on desktop.
+- `CourseSearch` gained `hiddenFields` and `inputId`; buttons no longer wrap.
+- Still to do in Phase 2: next free slot on search cards (needs a batched slot query), cohort and course pages (after PR #5), funnel events and share cards.
+
+## Previous: 2026-12-10 — D050 UI redesign, Phase 2a (home page)
 
 - `/` rebuilt with the kit in the plan's order: hero with course search and real course chips (`getPopularCourses` in `landing-service.ts`), real-only stats, featured tutors as `TutorSummaryCard`, three-step how-it-works, money-safe block with the refund ladder drawn from `STUDENT_CANCELLATION_LADDER`, tutor recruitment with an earnings calculator (real 15% commission math), FAQ, and the search again at the bottom.
 - Pure helpers in `src/lib/home.ts` (`rankPopularCourses`, `estimateTutorEarnings`, `toTutorSummary`), tested in `tests/unit/home.test.ts`.
