@@ -68,6 +68,29 @@ Every text pair used meets WCAG AA (4.5:1). Ink on highlighter is 14:1.
 - Money is integer taka, formatted only at the UI edge (`৳350`).
 - No fake numbers, ever. No star rating until a tutor has 3+ reviews.
 
+## Component kit
+
+Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 in production). Display formatting lives in `src/lib/format.ts` (`formatTaka`, `shouldShowRating`, `seatsLeftLabel`).
+
+| Component | Use |
+| --- | --- |
+| `Button`, `ButtonLink` | primary, secondary, ghost, danger; `md` 44px, `lg` 48px; `block` for full width |
+| `Field` | label, input, hint and error wired for screen readers |
+| `Chip`, `ChipLink` | course tags and one-tap shortcuts |
+| `Badge` | neutral, brand, highlight, warning status labels |
+| `Stamp` | verification that names what was checked; `animate` for the landing stamp |
+| `Highlight` | the one highlighter mark; `swipe` for the hero only |
+| `Price` | whole taka in the display face, `/hr`, `/seat`, Bangla digits with `locale="bn"` |
+| `SeatMeter` | one block per real seat, announces "2 of 6 seats left" |
+| `TutorSummaryCard` | proof, price, next slot; stars only from 3 reviews |
+| `CourseSearch` | GET form to `/search` plus course chips; works without JavaScript |
+| `SlotPicker` (client) | day strip and time chips on native radios, 48px targets |
+| `PayPanel` | bKash Send Money steps, amount highlighted, copy buttons, refund note |
+| `CopyButton` (client) | copies a value and confirms in place |
+| `Sheet` (client) | Vaul bottom sheet for filters and confirmations |
+| `Toaster`, `toast` (client) | Sonner toasts, mounted per layout that needs them |
+| `EmptyState`, `Skeleton`, `TutorCardSkeleton` | friendly dead ends and same-size placeholders |
+
 ## Every UI pull request
 
 1. `npm run lint`, `npm run typecheck`, `npm run test`.
@@ -78,7 +101,7 @@ Every text pair used meets WCAG AA (4.5:1). Ink on highlighter is 14:1.
 ## Build phases
 
 0. Tailwind v4, fonts, tokens, this file. **(done)**
-1. Component kit and a dev-only gallery page.
+1. Component kit and a dev-only gallery page. **(done)**
 2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards.
 3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat.
 4. Bangla switch, For tutors and For parents pages, dark mode, motion pass.
