@@ -18,7 +18,7 @@ import { prisma } from "@/lib/db";
 import { isProductionDeployment } from "@/lib/env";
 
 /**
- * Admin-editable platform settings (D049, D057). The code owns each key's
+ * Admin-editable platform settings (D049, D059). The code owns each key's
  * default and allowed range; a stored value outside the range is ignored.
  *
  * Writes and money paths (booking, publishing a class, login) read the

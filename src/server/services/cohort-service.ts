@@ -226,7 +226,7 @@ export async function createCohort(
       seatPriceStep: seatPriceStepFor(input.seatPrice),
       capacity: input.capacity,
       minSeats: COHORT_RULES.baseSeats,
-      // Snapshot the live rate (D057); later changes don't touch this class.
+      // Snapshot the live rate (D059); later changes don't touch this class.
       commissionPercent: settings.commissionCohortPercent,
     },
     select: { id: true, code: true, startAt: true, endAt: true },

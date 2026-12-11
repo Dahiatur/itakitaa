@@ -31,7 +31,7 @@ export const SAMPLE_ID_PREFIX = "sample_";
 
 /**
  * The environment default for sample content: on when SAMPLE_CONTENT=on.
- * Since D057 the admin settings centre can override it without a redeploy
+ * Since D059 the admin settings centre can override it without a redeploy
  * (`features.sampleContent`); pages read the live value through
  * `isSampleContentOn` in `@/server/settings-cache`. Farhan turned it on for
  * production (2026-12-11) to demo the project; turn it off at launch, because

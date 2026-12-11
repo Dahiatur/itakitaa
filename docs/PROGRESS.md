@@ -22,7 +22,7 @@ Last updated: 2026-12-11
 - D047 (repeat chat-flag senders): **done — lint, typecheck, unit and chat integration tests pass**
 - D048 (SMS login codes for students): **done in code, off by default; SMS provider not chosen**
 - D053 (Continue with Google): **built — lint, typecheck, unit and integration tests pass on Postgres 16; local 390px smoke of new-student signup and SMS step; needs Google OAuth keys**
-- D057 admin panel step 1 (shell, search, settings centre, roles foundation): **built — lint, typecheck and 292 unit tests pass; local smoke on Postgres 16 at 390px and 1440px (save, confirm, revert, sample switch)**
+- D059 admin panel step 1 (shell, search, settings centre, roles foundation): **built — lint, typecheck and 292 unit tests pass; local smoke on Postgres 16 at 390px and 1440px (save, confirm, revert, sample switch)**
 - D049 (group classes / cohorts): **built — verified locally on Postgres 16, defaults awaiting owner confirmation**
 - D050 UI redesign Phase 0 (Tailwind v4, fonts, tokens, DESIGN.md): **done — lint, typecheck, unit tests and build pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 1 (component kit, `/dev/ui` gallery): **done — lint, typecheck, unit tests and build pass; screenshots at 360/1280**
@@ -30,6 +30,8 @@ Last updated: 2026-12-11
 - D050 UI redesign Phase 2b (search results, tutor profile): **done — lint, typecheck, unit tests pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 3a (booking, bKash pay, auth screens, shared form/button styles): **done — lint, typecheck, unit tests pass; booking smoke at 360px**
 - D050 UI redesign Phase 2c (group class pages) and 3b (student dashboard, booking detail), plus D051 (sticky navbar, footer, scroll motion, home carousels): **built on one branch, plus D052 (professional copy, English-default For parents, preview-only sample content, account avatar menu, shimmer): waiting for Farhan's preview approval before merge — lint, typecheck, 248 unit tests pass; screenshots at 360/390/768/1280**; Phase 4a (For tutors and For parents pages): **done**; Phase 4b (Bangla switch, dark mode) and Phase 5: **not started**
+- D057 (Claude Code skills in `.claude/skills`): **done — lint, typecheck, 266 unit tests pass**
+- D058 (full skill set in `.claude/skills`, 168 skills): **done — lint, typecheck, unit tests pass**
 - App code: **started**
 
 ## Milestones
@@ -120,7 +122,7 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 
 ### 2026-12-11
 
-- D057: admin panel step 1. Sidebar and phone sections sheet, `/admin/search`, a settings centre for commission, group class seats, sample content and SMS login codes (with reasons, confirmation, history and revert), health alerts on `/admin`, and the four-role permission map (everyone is Owner for now). No schema change.
+- D059: admin panel step 1. Sidebar and phone sections sheet, `/admin/search`, a settings centre for commission, group class seats, sample content and SMS login codes (with reasons, confirmation, history and revert), health alerts on `/admin`, and the four-role permission map (everyone is Owner for now). No schema change.
 
 ### 2026-12-10
 

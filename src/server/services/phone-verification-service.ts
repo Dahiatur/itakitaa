@@ -31,7 +31,7 @@ export function isLoginCodeRequired(
 
 /**
  * The live check. The admin settings centre can switch SMS login codes on or
- * off (D057); the environment value is only the default.
+ * off (D059); the environment value is only the default.
  */
 export async function loginCodeRequired(role: string): Promise<boolean> {
   if (role !== "STUDENT") return false;

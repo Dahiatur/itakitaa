@@ -15,7 +15,7 @@ export function EarningsCalculator({
 }: {
   minRate: number;
   maxRate: number;
-  /** The live 1-on-1 rate from the settings centre (D057). */
+  /** The live 1-on-1 rate from the settings centre (D059). */
   commissionPercent: number;
 }) {
   const id = useId();

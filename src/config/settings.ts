@@ -2,7 +2,7 @@ import { COHORT_RULES, SETTING_COHORT_MAX_SEATS } from "@/config/cohorts";
 import { COHORT_COMMISSION_PERCENT, COMMISSION_PERCENT } from "@/config/payments";
 
 /**
- * Admin settings centre (D057). Every setting the team can change without a
+ * Admin settings centre (D059). Every setting the team can change without a
  * code release is listed here. The code owns each key's default and allowed
  * range; a stored value that falls outside the range is ignored and the
  * default is used instead.

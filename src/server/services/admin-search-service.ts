@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 /**
- * Admin global search (D057): one box finds a person by name, email or
+ * Admin global search (D059): one box finds a person by name, email or
  * phone, a booking or class by its code, and a bKash payment by TrxID or
  * sender number.
  */

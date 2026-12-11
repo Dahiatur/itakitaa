@@ -10,7 +10,7 @@ export type Faq = { question: string; answer: string };
 
 /**
  * Shown on the home page and on /faq. Keep answers in line with the policies.
- * Pass the live commission rates from the settings centre (D057).
+ * Pass the live commission rates from the settings centre (D059).
  */
 export function studentFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): Faq[] {
   return [

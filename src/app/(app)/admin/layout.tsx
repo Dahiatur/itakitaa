@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { getAdminQueueCounts } from "@/server/services/admin-overview-service";
 
 /**
- * The admin panel shell (D057): a sidebar on wide screens, a sections sheet
+ * The admin panel shell (D059): a sidebar on wide screens, a sections sheet
  * on phones, and search everywhere. Each page still checks access itself.
  */
 export default async function AdminLayout({

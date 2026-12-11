@@ -5,7 +5,7 @@ import {
 } from "@/config/settings";
 
 /**
- * One settings change (D057). The value is checked against the setting's own
+ * One settings change (D059). The value is checked against the setting's own
  * range in the service, because each key has different rules.
  */
 export const updateSettingSchema = z.object({

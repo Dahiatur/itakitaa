@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-11
 
+## Claude Code skills (D057, D058)
+
+168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
+
 ## Current status
 
 Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, D045 is a launch-hardening pass over headers, rate limits, and recovery docs, and D046 raised the Node baseline to 22.12 with Vitest 5. The workspace contains a working app with:
@@ -74,14 +78,14 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-11 — D057 admin panel, step 1
+### 2026-12-11 — D059 admin panel, step 1
 
 - New admin shell: sidebar with badges (desktop), search box and Sections sheet (phones). Config in `src/config/admin-nav.ts`.
 - `/admin/search` across people, bookings, classes and bKash payments.
 - `/admin/settings` is the settings centre: commission (1-on-1, group), max seats, sample content, SMS login codes. Reason required, second confirmation for sensitive settings, history with revert. `SAMPLE_CONTENT` and `PHONE_VERIFICATION` are now only defaults; a saved setting wins.
 - Pages read settings through `src/server/settings-cache.ts` (tag `platform-settings`, cleared on save). Bookings and classes snapshot the live commission; public copy quotes it.
 - Role map in `src/lib/admin-roles.ts`; every admin is Owner until step 6 stores roles per person.
-- Steps 2 to 6 of the plan are listed at the end of D057.
+- Steps 2 to 6 of the plan are listed at the end of D059.
 
 ### 2026-12-10 — D052 professional copy, English default, preview sample content
 

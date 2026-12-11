@@ -599,7 +599,7 @@ const privacy: PolicySection[] = [
   },
 ];
 
-/** Policy text with the live commission rates from the settings centre (D057). */
+/** Policy text with the live commission rates from the settings centre (D059). */
 export function policyContent(
   rates: CommissionRates = DEFAULT_COMMISSION_RATES,
 ): Record<PolicySlug, PolicySection[]> {

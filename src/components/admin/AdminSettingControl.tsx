@@ -43,7 +43,7 @@ function show(definition: SettingControlDefinition, value: number | boolean | nu
 }
 
 /**
- * One setting in the settings centre (D057): the live value, a control, a
+ * One setting in the settings centre (D059): the live value, a control, a
  * required reason, a second confirmation for sensitive settings, and the
  * change history with one-click revert.
  */

@@ -18,7 +18,7 @@ export function CreateCohortForm({
   courses: Course[];
   /** Admin-set maximum seats per class. */
   maxSeats: number;
-  /** The live group-class rate from the settings centre (D057). */
+  /** The live group-class rate from the settings centre (D059). */
   commissionPercent: number;
   /** YYYY-MM-DD in Dhaka time. */
   minDate: string;

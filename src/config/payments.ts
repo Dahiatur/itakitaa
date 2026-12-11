@@ -25,7 +25,7 @@ export const COMMISSION_PERCENT = 15;
 export const COHORT_COMMISSION_PERCENT = 25;
 
 /**
- * Commission rates as the settings centre resolves them (D057). The two
+ * Commission rates as the settings centre resolves them (D059). The two
  * constants above are the defaults; the live rates come from
  * `getPlatformSettings()`.
  */

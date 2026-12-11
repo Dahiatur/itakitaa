@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import type { PlatformSettings } from "@/server/services/settings-service";
 
 /**
- * Numbers for the admin panel's sidebar badges and overview (D057). One SQL
+ * Numbers for the admin panel's sidebar badges and overview (D059). One SQL
  * round trip: Supabase's pooler is far away, and every extra query adds
  * noticeable latency to every admin page.
  */

@@ -2,7 +2,7 @@ import type { AdminPermission } from "@/lib/admin-roles";
 import type { AdminQueueCounts } from "@/server/services/admin-overview-service";
 
 /**
- * The admin panel's sections (D057). Badges show work waiting, from the same
+ * The admin panel's sections (D059). Badges show work waiting, from the same
  * counts as the overview. Items a role can't use are hidden; the pages and
  * route handlers still check permissions themselves.
  */

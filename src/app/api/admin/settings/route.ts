@@ -11,7 +11,7 @@ import { clearPlatformSettingsCache } from "@/server/settings-cache";
 
 export const dynamic = "force-dynamic";
 
-/** Change one platform setting from the settings centre (D057). */
+/** Change one platform setting from the settings centre (D059). */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);

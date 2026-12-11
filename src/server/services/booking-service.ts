@@ -437,7 +437,7 @@ export async function createBooking(
 
   const durationMinutes = SESSION_MINUTES;
   const hourlyRate = tutor.hourlyRate;
-  // The live 1-on-1 rate from the settings centre (D057), snapshotted on the
+  // The live 1-on-1 rate from the settings centre (D059), snapshotted on the
   // booking so a later change never alters it.
   const { commissionOneOnOnePercent } = await readPlatformSettings(client);
   const sessionFee = sessionFeeFor(hourlyRate, durationMinutes);

@@ -8,7 +8,7 @@ import {
 } from "@/server/services/settings-service";
 
 /**
- * Cached platform settings for pages (D057). Every public page needs the
+ * Cached platform settings for pages (D059). Every public page needs the
  * sample-content switch and the commission rates, and the database is far
  * away, so pages read a cached copy. Saving a setting clears it at once.
  */
