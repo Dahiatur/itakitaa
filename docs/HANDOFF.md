@@ -6,6 +6,10 @@ Last updated: 2026-12-11
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
 
+## Demo redesign (branch claude/project-thread-kumesz, not merged)
+
+A full visual proposal, the "handbill wall", lives under `/demo` only (`src/app/demo`, `src/components/demo`, rules in `src/app/demo/DESIGN.md`). It reads labelled sample content and touches no live page; the only shared change is `SiteChrome`, which hides the site header and footer on `/demo`. Product facts for the design skills are in `PRODUCT.md`.
+
 ## Current status
 
 Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, D045 is a launch-hardening pass over headers, rate limits, and recovery docs, and D046 raised the Node baseline to 22.12 with Vitest 5. The workspace contains a working app with:

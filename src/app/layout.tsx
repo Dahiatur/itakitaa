@@ -4,6 +4,7 @@ import { fontVariables } from "./fonts";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { getAppUrl } from "@/lib/env";
 import { isSampleContentEnabled } from "@/server/demo/sample-content";
 
@@ -36,6 +37,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
+        <SiteChrome>
         {isSampleContentEnabled() ? (
           <p className="bg-ink px-4 py-2 text-center text-small text-white">
             <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
@@ -43,11 +45,14 @@ export default function RootLayout({
           </p>
         ) : null}
         <Header />
+        </SiteChrome>
         <main id="main" className="flex-1">
           {children}
         </main>
-        <Footer />
-        <MobileNav />
+        <SiteChrome>
+          <Footer />
+          <MobileNav />
+        </SiteChrome>
       </body>
     </html>
   );
