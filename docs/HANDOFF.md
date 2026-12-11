@@ -2,9 +2,9 @@
 
 Last updated: 2026-12-11
 
-## Claude Code skills (D057)
+## Claude Code skills (D057, D058)
 
-Vetted skills live in `.claude/skills` (see its README). Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
+168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
 
 ## Current status
 
