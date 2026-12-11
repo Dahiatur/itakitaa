@@ -10,7 +10,7 @@ import { checkPasswordLogin } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation/auth";
 import {
-  isLoginCodeRequired,
+  loginCodeRequired,
   sendPhoneCode,
 } from "@/server/services/phone-verification-service";
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!isLoginCodeRequired(user.role)) {
+    if (!(await loginCodeRequired(user.role))) {
       return jsonOk({ codeRequired: false });
     }
 

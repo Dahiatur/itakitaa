@@ -79,14 +79,6 @@ export const cancelCohortSchema = z.object({
 
 export type CancelCohortInput = z.infer<typeof cancelCohortSchema>;
 
-export const cohortMaxSeatsSchema = z.object({
-  maxSeats: z.coerce
-    .number({ error: "Enter a number of seats." })
-    .int("Use a whole number of seats.")
-    .min(COHORT_RULES.maxSeatsFloor, `Use at least ${COHORT_RULES.maxSeatsFloor}.`)
-    .max(COHORT_RULES.maxSeatsCeiling, `Use at most ${COHORT_RULES.maxSeatsCeiling}.`),
-});
-
 const dateField = z
   .string()
   .trim()

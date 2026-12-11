@@ -24,6 +24,18 @@ export const COMMISSION_PERCENT = 15;
  */
 export const COHORT_COMMISSION_PERCENT = 25;
 
+/**
+ * Commission rates as the settings centre resolves them (D057). The two
+ * constants above are the defaults; the live rates come from
+ * `getPlatformSettings()`.
+ */
+export type CommissionRates = { oneOnOnePercent: number; cohortPercent: number };
+
+export const DEFAULT_COMMISSION_RATES: CommissionRates = {
+  oneOnOnePercent: COMMISSION_PERCENT,
+  cohortPercent: COHORT_COMMISSION_PERCENT,
+};
+
 /** Admin has 12 hours to review a submitted payment (D008). */
 export const PAYMENT_REVIEW_HOURS = 12;
 

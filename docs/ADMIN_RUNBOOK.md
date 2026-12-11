@@ -16,7 +16,7 @@ what happened afterwards.
 
 ## Daily routine (10–15 minutes)
 
-1. Open `/admin` and read the queue counts.
+1. Open `/admin`. Read the red alerts first, then the queue counts.
 2. Clear tutor verifications first: a tutor cannot be booked until approved.
 3. Confirm submitted payments next. Students are waiting on a held slot.
 4. Send pending refunds and payouts, recording the real bKash transaction ID.
@@ -137,6 +137,23 @@ what happened afterwards.
 - Suspend for 1–365 days or ban with a reason. Restore only after the reason is
   resolved. Every action writes an audit row and invalidates older sessions.
 - Never moderate yourself or another admin.
+
+## Settings
+
+- `/admin/settings` holds the rules you can change without a code release:
+  commission rates, the group class seat limit, sample content and SMS login
+  codes. Every change needs a reason and is written to the audit log.
+- Commission changes apply to bookings and classes created after the change.
+  Existing ones keep the rate they were made with.
+- Turn **Sample tutors and classes** off before launch: while it is on, real
+  tutors, classes and reviews are hidden from the public.
+- **SMS login codes** can only be turned on in production once a real SMS
+  provider (BulkSMSBD) is configured. Turning it on signs every student out
+  once, so they log in again with a code.
+- To undo a change, open History under the setting and use Revert.
+- The cancellation ladder, no-show rules, goodwill and payment review time are
+  in the published policies, so they change with the policy text in a code
+  update, not here.
 
 ## Audit
 

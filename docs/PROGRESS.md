@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 ## Status
 
@@ -22,6 +22,7 @@ Last updated: 2026-12-10
 - D047 (repeat chat-flag senders): **done — lint, typecheck, unit and chat integration tests pass**
 - D048 (SMS login codes for students): **done in code, off by default; SMS provider not chosen**
 - D053 (Continue with Google): **built — lint, typecheck, unit and integration tests pass on Postgres 16; local 390px smoke of new-student signup and SMS step; needs Google OAuth keys**
+- D057 admin panel step 1 (shell, search, settings centre, roles foundation): **built — lint, typecheck and 292 unit tests pass; local smoke on Postgres 16 at 390px and 1440px (save, confirm, revert, sample switch)**
 - D049 (group classes / cohorts): **built — verified locally on Postgres 16, defaults awaiting owner confirmation**
 - D050 UI redesign Phase 0 (Tailwind v4, fonts, tokens, DESIGN.md): **done — lint, typecheck, unit tests and build pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 1 (component kit, `/dev/ui` gallery): **done — lint, typecheck, unit tests and build pass; screenshots at 360/1280**
@@ -116,6 +117,10 @@ The local money-path rehearsal passed on 2026-10-29: 39 pages measured at 390px 
 The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only Vitest/Vite advisories are all resolved. `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest 5, Vite 8).
 
 ## Dated log
+
+### 2026-12-11
+
+- D057: admin panel step 1. Sidebar and phone sections sheet, `/admin/search`, a settings centre for commission, group class seats, sample content and SMS login codes (with reasons, confirmation, history and revert), health alerts on `/admin`, and the four-role permission map (everyone is Owner for now). No schema change.
 
 ### 2026-12-10
 

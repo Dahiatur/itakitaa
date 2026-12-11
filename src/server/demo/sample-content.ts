@@ -30,9 +30,12 @@ import type {
 export const SAMPLE_ID_PREFIX = "sample_";
 
 /**
- * Sample content shows only when SAMPLE_CONTENT=on. Farhan turned it on for
- * production too (2026-12-11) to demo the project; turn it off at launch,
- * because it replaces real tutors, classes and reviews on public pages.
+ * The environment default for sample content: on when SAMPLE_CONTENT=on.
+ * Since D057 the admin settings centre can override it without a redeploy
+ * (`features.sampleContent`); pages read the live value through
+ * `isSampleContentOn` in `@/server/settings-cache`. Farhan turned it on for
+ * production (2026-12-11) to demo the project; turn it off at launch, because
+ * it replaces real tutors, classes and reviews on public pages.
  */
 export function isSampleContentEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.SAMPLE_CONTENT === "on";

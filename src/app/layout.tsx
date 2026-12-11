@@ -5,7 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { getAppUrl } from "@/lib/env";
-import { isSampleContentEnabled } from "@/server/demo/sample-content";
+import { isSampleContentOn } from "@/server/settings-cache";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
@@ -24,7 +24,7 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -36,7 +36,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        {isSampleContentEnabled() ? (
+        {(await isSampleContentOn()) ? (
           <p className="bg-ink px-4 py-2 text-center text-small text-white">
             <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
             and reviews shown here are sample content for demonstration and can&apos;t be booked.

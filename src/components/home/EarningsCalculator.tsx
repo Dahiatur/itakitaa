@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import { COMMISSION_PERCENT } from "@/config/payments";
 import { formatTaka } from "@/lib/format";
 import { MAX_WEEKLY_HOURS_ESTIMATE, estimateTutorEarnings } from "@/lib/home";
 
@@ -12,16 +11,19 @@ import { MAX_WEEKLY_HOURS_ESTIMATE, estimateTutorEarnings } from "@/lib/home";
 export function EarningsCalculator({
   minRate,
   maxRate,
+  commissionPercent,
 }: {
   minRate: number;
   maxRate: number;
+  /** The live 1-on-1 rate from the settings centre (D057). */
+  commissionPercent: number;
 }) {
   const id = useId();
   const [rate, setRate] = useState(
     Math.round((minRate + maxRate) / 2 / 10) * 10,
   );
   const [hours, setHours] = useState(4);
-  const e = estimateTutorEarnings(rate, hours);
+  const e = estimateTutorEarnings(rate, hours, commissionPercent);
 
   return (
     <div className="rounded-card border border-rule bg-paper p-4 sm:p-5">
@@ -55,7 +57,7 @@ export function EarningsCalculator({
           </span>
         </p>
         <p className="mt-2 text-small text-muted">
-          {formatTaka(e.perSession)} per session after the {COMMISSION_PERCENT}%
+          {formatTaka(e.perSession)} per session after the {commissionPercent}%
           fee, paid by bKash once each session is settled. An estimate, not a
           promise of bookings.
         </p>

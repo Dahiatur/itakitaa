@@ -1,9 +1,9 @@
 import {
-  COHORT_COMMISSION_PERCENT,
-  COMMISSION_PERCENT,
+  DEFAULT_COMMISSION_RATES,
   PAYMENT_REVIEW_HOURS,
   STUDENT_CANCELLATION_LADDER,
   TUTOR_NO_SHOW_GOODWILL_BDT,
+  type CommissionRates,
 } from "@/config/payments";
 import { COHORT_RULES } from "@/config/cohorts";
 import type { PolicySlug } from "@/config/policies";
@@ -143,177 +143,179 @@ const academicIntegrity: PolicySection[] = [
   },
 ];
 
-const terms: PolicySection[] = [
-  {
-    heading: "Agreeing to these terms",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "By creating an account, booking a session, or tutoring on itakitaa, you agree to these Terms of Service, the Academic Integrity Policy, the Refund and Cancellation Policy, and the Privacy Policy.",
-      },
-      {
-        kind: "paragraph",
-        text: "If you do not agree, please do not use the service. You must be able to enter a binding agreement under the laws of Bangladesh to create an account.",
-      },
-    ],
-  },
-  {
-    heading: "Your account",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          "Give accurate information and keep it current.",
-          "One role per account: student, tutor, or admin. A tutor who also wants tutoring needs a separate student account with a different email.",
-          "Keep your password private. You are responsible for activity on your account.",
-          "Verify your email address. Tutors must use an allowlisted university email domain.",
-          "Do not create accounts to evade a suspension or ban.",
-        ],
-      },
-      {
-        kind: "paragraph",
-        text: "We may ask you to reset your password, verify your email, or confirm account details before you can book or tutor.",
-      },
-    ],
-  },
-  {
-    heading: "Tutors",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "Every tutor profile is reviewed by a person before it appears in search. A tutor must provide a real photo, a short bio, at least one course, a demo video, a Google Meet link, and an hourly rate between ৳150 and ৳350.",
-      },
-      {
-        kind: "list",
-        items: [
-          "Keep your availability realistic and join sessions on time.",
-          "Use the Google Meet link saved on your profile for the session.",
-          "Never ask a student to pay you outside the platform.",
-          "Do not move a confirmed session off itakitaa or arrange a private paid session to avoid commission.",
-          "Keep the student's information private. Do not share their name, chat, or work.",
-        ],
-      },
-      {
-        kind: "paragraph",
-        text: `itakitaa keeps ${COMMISSION_PERCENT}% of a 1-on-1 session fee, or ${COHORT_COMMISSION_PERCENT}% of a group-class seat, as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.`,
-      },
-    ],
-  },
-  {
-    heading: "Students",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          "Book only sessions you intend to attend.",
-          "Pay the exact amount shown for the booking through the platform's bKash instructions.",
-          "Do not ask a tutor to do your submitted work or sit an assessment for you.",
-          "Treat the tutor with respect. Harassment, threats, discrimination, and spam are not allowed.",
-          "Do not ask a tutor to continue privately to avoid the platform fee.",
-        ],
-      },
-    ],
-  },
-  {
-    heading: "Bookings and payment",
-    blocks: [
-      {
-        kind: "steps",
-        items: [
-          "You choose a real open slot and the price is fixed at that moment.",
-          "The slot is held for 15 minutes while you send the bKash payment and submit the transaction details.",
-          `A human reviews the payment for up to ${PAYMENT_REVIEW_HOURS} hours. The slot stays reserved during that review.`,
-          "Once the payment is confirmed, the booking is confirmed and the Google Meet link becomes visible to both people.",
-          "The money is held by itakitaa until the session is completed, cancelled, or resolved.",
-        ],
-      },
-      {
-        kind: "paragraph",
-        text: "Payment is manual at launch: you send money by bKash and submit the transaction ID. itakitaa does not store card details and does not move money automatically.",
-      },
-    ],
-  },
-  {
-    heading: "Cancellations, no-shows, and refunds",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "The Refund and Cancellation Policy is part of these terms. It sets out the exact percentage you get back depending on when you cancel, what happens if a tutor cancels or does not join, and how refunds are sent.",
-      },
-      {
-        kind: "callout",
-        text: "Read the Refund Policy before you pay. The split shown on your booking page before you cancel is the split we apply.",
-      },
-    ],
-  },
-  {
-    heading: "Reviews",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "Only a student can review a session, only after it is completed, and only once. Reviews must describe your own experience. We may hide a review that contains personal information, abuse, or content unrelated to the session, and we will record why.",
-      },
-    ],
-  },
-  {
-    heading: "Behaviour and safety",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          "Do not harass, threaten, or discriminate against anyone.",
-          "Do not send sexual content, spam, or unsolicited contact requests.",
-          "Do not ask for or share passwords, one-time codes, or bank details.",
-          "Do not attempt to access another person's account or our admin tools.",
-          "Do not use the platform to break your university's academic rules.",
-        ],
-      },
-      {
-        kind: "paragraph",
-        text: "Keyword flags in chat are advisory: a human reads the context before acting. A safety report can lead to a warning, strike, suspension, or ban, and every decision is logged.",
-      },
-    ],
-  },
-  {
-    heading: "Suspension and ending an account",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "We may suspend or ban an account for breaking these terms, for academic dishonesty, for unsafe behaviour, or where we must protect another person. Where it is safe and fair to do so, we tell you why and how to ask for a review.",
-      },
-      {
-        kind: "paragraph",
-        text: "You can stop using itakitaa at any time. Financial and safety records are kept as described in the Privacy Policy, even after an account is closed.",
-      },
-    ],
-  },
-  {
-    heading: "Our role and limits",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "itakitaa connects students with verified university tutors and holds payment until a session is settled. Tutors are independent people, not employees of itakitaa. We do not guarantee a particular grade, admission, or result.",
-      },
-      {
-        kind: "paragraph",
-        text: "We work to keep the service available and correct, but it may occasionally be interrupted or contain mistakes. To the extent the law allows, our responsibility for a booking is limited to the amount you paid for that booking. Nothing here removes rights you have under Bangladeshi law.",
-      },
-    ],
-  },
-  {
-    heading: "Changes and contact",
-    blocks: [
-      {
-        kind: "paragraph",
-        text: "We may update these terms as the service changes. The date at the top of this page shows the current version. If a change materially affects money or safety, we will tell account holders by email before it applies.",
-      },
-      {
-        kind: "paragraph",
-        text: "Questions about these terms can go to the support contact in the footer.",
-      },
-    ],
-  },
-];
+function termsFor(rates: CommissionRates): PolicySection[] {
+  return [
+    {
+      heading: "Agreeing to these terms",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "By creating an account, booking a session, or tutoring on itakitaa, you agree to these Terms of Service, the Academic Integrity Policy, the Refund and Cancellation Policy, and the Privacy Policy.",
+        },
+        {
+          kind: "paragraph",
+          text: "If you do not agree, please do not use the service. You must be able to enter a binding agreement under the laws of Bangladesh to create an account.",
+        },
+      ],
+    },
+    {
+      heading: "Your account",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Give accurate information and keep it current.",
+            "One role per account: student, tutor, or admin. A tutor who also wants tutoring needs a separate student account with a different email.",
+            "Keep your password private. You are responsible for activity on your account.",
+            "Verify your email address. Tutors must use an allowlisted university email domain.",
+            "Do not create accounts to evade a suspension or ban.",
+          ],
+        },
+        {
+          kind: "paragraph",
+          text: "We may ask you to reset your password, verify your email, or confirm account details before you can book or tutor.",
+        },
+      ],
+    },
+    {
+      heading: "Tutors",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "Every tutor profile is reviewed by a person before it appears in search. A tutor must provide a real photo, a short bio, at least one course, a demo video, a Google Meet link, and an hourly rate between ৳150 and ৳350.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Keep your availability realistic and join sessions on time.",
+            "Use the Google Meet link saved on your profile for the session.",
+            "Never ask a student to pay you outside the platform.",
+            "Do not move a confirmed session off itakitaa or arrange a private paid session to avoid commission.",
+            "Keep the student's information private. Do not share their name, chat, or work.",
+          ],
+        },
+        {
+          kind: "paragraph",
+          text: `itakitaa keeps ${rates.oneOnOnePercent}% of a 1-on-1 session fee, or ${rates.cohortPercent}% of a group-class seat, as a platform commission. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.`,
+        },
+      ],
+    },
+    {
+      heading: "Students",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Book only sessions you intend to attend.",
+            "Pay the exact amount shown for the booking through the platform's bKash instructions.",
+            "Do not ask a tutor to do your submitted work or sit an assessment for you.",
+            "Treat the tutor with respect. Harassment, threats, discrimination, and spam are not allowed.",
+            "Do not ask a tutor to continue privately to avoid the platform fee.",
+          ],
+        },
+      ],
+    },
+    {
+      heading: "Bookings and payment",
+      blocks: [
+        {
+          kind: "steps",
+          items: [
+            "You choose a real open slot and the price is fixed at that moment.",
+            "The slot is held for 15 minutes while you send the bKash payment and submit the transaction details.",
+            `A human reviews the payment for up to ${PAYMENT_REVIEW_HOURS} hours. The slot stays reserved during that review.`,
+            "Once the payment is confirmed, the booking is confirmed and the Google Meet link becomes visible to both people.",
+            "The money is held by itakitaa until the session is completed, cancelled, or resolved.",
+          ],
+        },
+        {
+          kind: "paragraph",
+          text: "Payment is manual at launch: you send money by bKash and submit the transaction ID. itakitaa does not store card details and does not move money automatically.",
+        },
+      ],
+    },
+    {
+      heading: "Cancellations, no-shows, and refunds",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "The Refund and Cancellation Policy is part of these terms. It sets out the exact percentage you get back depending on when you cancel, what happens if a tutor cancels or does not join, and how refunds are sent.",
+        },
+        {
+          kind: "callout",
+          text: "Read the Refund Policy before you pay. The split shown on your booking page before you cancel is the split we apply.",
+        },
+      ],
+    },
+    {
+      heading: "Reviews",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "Only a student can review a session, only after it is completed, and only once. Reviews must describe your own experience. We may hide a review that contains personal information, abuse, or content unrelated to the session, and we will record why.",
+        },
+      ],
+    },
+    {
+      heading: "Behaviour and safety",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Do not harass, threaten, or discriminate against anyone.",
+            "Do not send sexual content, spam, or unsolicited contact requests.",
+            "Do not ask for or share passwords, one-time codes, or bank details.",
+            "Do not attempt to access another person's account or our admin tools.",
+            "Do not use the platform to break your university's academic rules.",
+          ],
+        },
+        {
+          kind: "paragraph",
+          text: "Keyword flags in chat are advisory: a human reads the context before acting. A safety report can lead to a warning, strike, suspension, or ban, and every decision is logged.",
+        },
+      ],
+    },
+    {
+      heading: "Suspension and ending an account",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "We may suspend or ban an account for breaking these terms, for academic dishonesty, for unsafe behaviour, or where we must protect another person. Where it is safe and fair to do so, we tell you why and how to ask for a review.",
+        },
+        {
+          kind: "paragraph",
+          text: "You can stop using itakitaa at any time. Financial and safety records are kept as described in the Privacy Policy, even after an account is closed.",
+        },
+      ],
+    },
+    {
+      heading: "Our role and limits",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "itakitaa connects students with verified university tutors and holds payment until a session is settled. Tutors are independent people, not employees of itakitaa. We do not guarantee a particular grade, admission, or result.",
+        },
+        {
+          kind: "paragraph",
+          text: "We work to keep the service available and correct, but it may occasionally be interrupted or contain mistakes. To the extent the law allows, our responsibility for a booking is limited to the amount you paid for that booking. Nothing here removes rights you have under Bangladeshi law.",
+        },
+      ],
+    },
+    {
+      heading: "Changes and contact",
+      blocks: [
+        {
+          kind: "paragraph",
+          text: "We may update these terms as the service changes. The date at the top of this page shows the current version. If a change materially affects money or safety, we will tell account holders by email before it applies.",
+        },
+        {
+          kind: "paragraph",
+          text: "Questions about these terms can go to the support contact in the footer.",
+        },
+      ],
+    },
+  ];
+}
 
 const refund: PolicySection[] = [
   {
@@ -597,12 +599,20 @@ const privacy: PolicySection[] = [
   },
 ];
 
-export const POLICY_CONTENT: Record<PolicySlug, PolicySection[]> = {
-  "academic-integrity": academicIntegrity,
-  terms,
-  refund,
-  privacy,
-};
+/** Policy text with the live commission rates from the settings centre (D057). */
+export function policyContent(
+  rates: CommissionRates = DEFAULT_COMMISSION_RATES,
+): Record<PolicySlug, PolicySection[]> {
+  return {
+    "academic-integrity": academicIntegrity,
+    terms: termsFor(rates),
+    refund,
+    privacy,
+  };
+}
+
+/** The policies at the default rates; tests and static checks use this. */
+export const POLICY_CONTENT: Record<PolicySlug, PolicySection[]> = policyContent();
 
 /** Used by the refund page and the landing callout so the table cannot drift. */
 export function cancellationSummaryRows(): string[][] {

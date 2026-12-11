@@ -11,10 +11,11 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { FaqList } from "@/components/home/FaqList";
-import { STUDENT_FAQS } from "@/config/faqs";
+import { studentFaqs } from "@/config/faqs";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
 import { EarningsCalculator } from "@/components/home/EarningsCalculator";
+import { getCommissionRates } from "@/server/settings-cache";
 import { HeroCollage } from "@/components/home/HeroCollage";
 import { RefundLadder } from "@/components/home/RefundLadder";
 import { ReviewCard } from "@/components/home/ReviewCard";
@@ -30,7 +31,6 @@ import {
 } from "@/components/kit";
 import { authOptions } from "@/lib/auth";
 import {
-  COMMISSION_PERCENT,
   TUTOR_NO_SHOW_GOODWILL_BDT,
 } from "@/config/payments";
 import { policyHref } from "@/config/policies";
@@ -91,6 +91,7 @@ export default async function HomePage() {
     listOpenCohorts({ take: 8 }),
     getReviewHighlights(8),
   ]);
+  const rates = await getCommissionRates();
 
   for (const [label, result] of [
     ["Landing stats unavailable", statsResult],
@@ -480,7 +481,7 @@ export default async function HomePage() {
               <p className="mt-3 text-white/75">
                 Teach the courses you excelled in, on your own schedule. Set
                 your rate between ৳{MIN_HOURLY_RATE} and ৳{MAX_HOURLY_RATE} per
-                hour and keep {100 - COMMISSION_PERCENT}% of every session.
+                hour and keep {100 - rates.oneOnOnePercent}% of every session.
                 You&apos;ll need a university email, a profile photo, a short
                 demo video and a Google Meet link.
               </p>
@@ -505,6 +506,7 @@ export default async function HomePage() {
               <EarningsCalculator
                 minRate={MIN_HOURLY_RATE}
                 maxRate={MAX_HOURLY_RATE}
+                commissionPercent={rates.oneOnOnePercent}
               />
             </div>
           </div>
@@ -516,7 +518,7 @@ export default async function HomePage() {
         <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
           Frequently asked questions
         </h2>
-        <FaqList faqs={STUDENT_FAQS} className="reveal mt-5" />
+        <FaqList faqs={studentFaqs(rates)} className="reveal mt-5" />
         <Link href="/faq" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ballpoint">
           See all questions <ArrowRight aria-hidden className="size-4" />
         </Link>

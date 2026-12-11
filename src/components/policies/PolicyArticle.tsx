@@ -5,7 +5,8 @@ import {
   policyHref,
   type PolicySummary,
 } from "@/config/policies";
-import { POLICY_CONTENT, type PolicyBlock } from "@/config/policy-content";
+import { policyContent, type PolicyBlock } from "@/config/policy-content";
+import { getCommissionRates } from "@/server/settings-cache";
 import { getSupportEmail, getSupportWhatsapp } from "@/lib/env";
 
 function headingId(heading: string): string {
@@ -102,8 +103,8 @@ function Block({ block }: { block: PolicyBlock }) {
   }
 }
 
-export function PolicyArticle({ policy }: { policy: PolicySummary }) {
-  const sections = POLICY_CONTENT[policy.slug];
+export async function PolicyArticle({ policy }: { policy: PolicySummary }) {
+  const sections = policyContent(await getCommissionRates())[policy.slug];
   const supportEmail = getSupportEmail();
   const supportWhatsapp = getSupportWhatsapp();
   const related = POLICIES.filter((item) => item.slug !== policy.slug);

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { GooglePhoneCodeForm } from "@/components/auth/GooglePhoneCodeForm";
 import { authOptions } from "@/lib/auth";
 import { safeNextPath } from "@/lib/google-auth";
-import { isLoginCodeRequired } from "@/server/services/phone-verification-service";
+import { loginCodeRequired } from "@/server/services/phone-verification-service";
 
 export const metadata: Metadata = { title: "Confirm your phone" };
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export default async function LoginPhonePage(props: {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) redirect("/login");
-  if (!isLoginCodeRequired(session.user.role) || session.phoneCodeVerified) {
+  if (!(await loginCodeRequired(session.user.role)) || session.phoneCodeVerified) {
     redirect(next);
   }
 

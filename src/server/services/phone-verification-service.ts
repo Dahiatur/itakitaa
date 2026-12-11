@@ -14,12 +14,29 @@ import {
   phoneCodeText,
 } from "@/lib/phone-verification";
 import { sendSms } from "@/lib/sms/provider";
+import { getPlatformSettings } from "@/server/settings-cache";
 
 type DbClient = PrismaClient;
 
-/** Only students get an SMS step; tutors and admins log in as before. */
-export function isLoginCodeRequired(role: string): boolean {
-  return role === "STUDENT" && getPhoneVerificationMode() === "signup_and_login";
+/**
+ * Only students get an SMS step; tutors and admins log in as before. Pure:
+ * `phoneVerificationOn` defaults to the PHONE_VERIFICATION environment value.
+ */
+export function isLoginCodeRequired(
+  role: string,
+  phoneVerificationOn: boolean = getPhoneVerificationMode() === "signup_and_login",
+): boolean {
+  return role === "STUDENT" && phoneVerificationOn;
+}
+
+/**
+ * The live check. The admin settings centre can switch SMS login codes on or
+ * off (D057); the environment value is only the default.
+ */
+export async function loginCodeRequired(role: string): Promise<boolean> {
+  if (role !== "STUDENT") return false;
+  const settings = await getPlatformSettings();
+  return isLoginCodeRequired(role, settings.phoneVerification);
 }
 
 export type SendPhoneCodeResult = {

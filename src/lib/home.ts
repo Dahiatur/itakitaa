@@ -3,6 +3,7 @@
  * the rules are unit-tested and reused by the service layer.
  */
 import type { TutorSummary } from "@/components/kit/TutorSummaryCard";
+import { COMMISSION_PERCENT } from "@/config/payments";
 import { tutorPayoutFor } from "@/lib/money";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
 
@@ -59,12 +60,13 @@ export const MAX_WEEKLY_HOURS_ESTIMATE = 20;
 export function estimateTutorEarnings(
   hourlyRate: number,
   hoursPerWeek: number,
+  commissionPercent: number = COMMISSION_PERCENT,
 ) {
   const hours = Math.min(
     MAX_WEEKLY_HOURS_ESTIMATE,
     Math.max(0, Math.floor(hoursPerWeek)),
   );
-  const perSession = tutorPayoutFor(hourlyRate);
+  const perSession = tutorPayoutFor(hourlyRate, commissionPercent);
   const perWeek = perSession * hours;
   return { perSession, perWeek, perMonth: perWeek * WEEKS_PER_MONTH_ESTIMATE };
 }

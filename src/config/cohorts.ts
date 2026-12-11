@@ -1,5 +1,3 @@
-import { COHORT_COMMISSION_PERCENT } from "@/config/payments";
-
 /**
  * Group classes (cohorts), D049. Owner rules (2026-12-10): 3 students is the
  * base, the default maximum is 10 and an admin can change it, and each seat
@@ -41,7 +39,6 @@ export const COHORT_RULES = {
   /** Base seat price range in taka. */
   minSeatPrice: 100,
   maxSeatPrice: 2000,
-  commissionPercent: COHORT_COMMISSION_PERCENT,
 } as const;
 
 export const COHORT_TITLE_MAX = 80;
