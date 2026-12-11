@@ -78,6 +78,21 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-11 — D060 admin Design section
+
+- `/admin/design` edits the site's look: brand, highlighter and band colours (contrast-checked), corners, an announcement bar, the home headline and which home sections show. Draft and live preview first, then Publish (audited, cache cleared).
+- Theme = CSS variables from `src/lib/theme.ts`, injected by `src/app/layout.tsx` only when not default. Illustrations recolour through `/api/illustrations/[name]`.
+- Not covered: fonts, emails, logo, glass cards on dark bands.
+
+### 2026-12-11 — D059 admin panel, step 1
+
+- New admin shell: sidebar with badges (desktop), search box and Sections sheet (phones). Config in `src/config/admin-nav.ts`.
+- `/admin/search` across people, bookings, classes and bKash payments.
+- `/admin/settings` is the settings centre: commission (1-on-1, group), max seats, sample content, SMS login codes. Reason required, second confirmation for sensitive settings, history with revert. `SAMPLE_CONTENT` and `PHONE_VERIFICATION` are now only defaults; a saved setting wins.
+- Pages read settings through `src/server/settings-cache.ts` (tag `platform-settings`, cleared on save). Bookings and classes snapshot the live commission; public copy quotes it.
+- Role map in `src/lib/admin-roles.ts`; every admin is Owner until step 6 stores roles per person.
+- Steps 2 to 6 of the plan are listed at the end of D059.
+
 ### 2026-12-10 — D052 professional copy, English default, preview sample content
 
 - Copy rewritten again to a professional, clear tone (Farhan: "replace with more professional wordings"). `DESIGN.md` Copy and data now says so. Emails and policy pages still untouched.

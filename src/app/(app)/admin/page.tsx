@@ -1,184 +1,170 @@
-import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { COHORT_RULES } from "@/config/cohorts";
-import { LOW_RATING_THRESHOLD } from "@/config/reviews";
+import { notFound, redirect } from "next/navigation";
+import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
+import { cx } from "@/components/kit/cx";
+import { ADMIN_NAV } from "@/config/admin-nav";
+import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
-import { prisma } from "@/lib/db";
+import { isProductionDeployment } from "@/lib/env";
+import { listAuditLogs } from "@/server/services/audit-queries";
+import {
+  adminHealthAlerts,
+  getAdminQueueCounts,
+} from "@/server/services/admin-overview-service";
+import { getPlatformSettings } from "@/server/settings-cache";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
+
+const dateTime = new Intl.DateTimeFormat("en-BD", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+function hoursSince(date: Date, now: number): number {
+  return Math.max(0, Math.floor((now - date.getTime()) / 3_600_000));
+}
+
+function sentence(action: string): string {
+  const text = action.replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "overview.view")) notFound();
 
-  // One round trip instead of many. Supabase's pooler is far away, and every
-  // extra query adds noticeable latency to this page.
-  type AdminQueueCounts = {
-    pendingTutors: bigint;
-    submittedPayments: bigint;
-    pendingRefunds: bigint;
-    pendingPayouts: bigint;
-    openReports: bigint;
-    openFlags: bigint;
-    openDisputes: bigint;
-    lowRatings: bigint;
-    restrictedUsers: bigint;
-    underFilledCohorts: bigint;
-  };
+  const [counts, settings, recent] = await Promise.all([
+    getAdminQueueCounts(),
+    getPlatformSettings(),
+    adminCan(user, "audit.view") ? listAuditLogs({ page: 1 }) : Promise.resolve(null),
+  ]);
+  const alerts = adminHealthAlerts({ settings, counts, production: isProductionDeployment() });
+  const now = new Date().getTime();
 
-  const [counts] = await prisma.$queryRaw<AdminQueueCounts[]>`
-    SELECT
-      (SELECT COUNT(*) FROM "TutorProfile" WHERE "status" = 'PENDING_REVIEW') AS "pendingTutors",
-      (SELECT COUNT(*) FROM "Payment" WHERE "status" = 'SUBMITTED') AS "submittedPayments",
-      (SELECT COUNT(*) FROM "Refund" WHERE "status" = 'PENDING') AS "pendingRefunds",
-      (SELECT COUNT(*) FROM "Payout" WHERE "status" = 'PENDING') AS "pendingPayouts",
-      (SELECT COUNT(*) FROM "ChatReport" WHERE "status" IN ('OPEN', 'REVIEWING')) AS "openReports",
-      (SELECT COUNT(*) FROM "FraudFlag" WHERE "status" = 'OPEN') AS "openFlags",
-      (SELECT COUNT(*) FROM "Dispute" WHERE "status" = 'OPEN') AS "openDisputes",
-      (SELECT COUNT(*) FROM "Review" WHERE "isHidden" = false AND "rating" <= ${LOW_RATING_THRESHOLD}) AS "lowRatings",
-      (SELECT COUNT(*) FROM "User" WHERE "isBanned" = true OR ("suspendedUntil" IS NOT NULL AND "suspendedUntil" > NOW())) AS "restrictedUsers",
-      (SELECT COUNT(*) FROM "Cohort" c
-        WHERE c."status" = 'OPEN'
-          AND c."startAt" > NOW()
-          AND c."startAt" <= NOW() + make_interval(hours => ${COHORT_RULES.fillDeadlineHours})
-          AND (SELECT COUNT(*) FROM "Booking" b
-                WHERE b."cohortId" = c."id"
-                  AND b."status" IN ('PAYMENT_SUBMITTED', 'CONFIRMED', 'COMPLETION_PENDING', 'DISPUTED')
-              ) < c."minSeats") AS "underFilledCohorts"
-  `;
-
-  const pendingTutors = Number(counts?.pendingTutors ?? 0);
-  const submittedPayments = Number(counts?.submittedPayments ?? 0);
-  const pendingRefunds = Number(counts?.pendingRefunds ?? 0);
-  const pendingPayouts = Number(counts?.pendingPayouts ?? 0);
-  const openReports = Number(counts?.openReports ?? 0);
-  const openFlags = Number(counts?.openFlags ?? 0);
-  const openDisputes = Number(counts?.openDisputes ?? 0);
-  const lowRatings = Number(counts?.lowRatings ?? 0);
-  const restrictedUsers = Number(counts?.restrictedUsers ?? 0);
-  const underFilledCohorts = Number(counts?.underFilledCohorts ?? 0);
-
-  const queues: Array<{ label: string; value: number; href?: string }> = [
-    {
-      label: "Tutor verifications",
-      value: pendingTutors,
-      href: "/admin/tutors",
-    },
-    {
-      label: "Payments to confirm",
-      value: submittedPayments,
-      href: "/admin/payments",
-    },
-    {
-      label: "Refunds to send",
-      value: pendingRefunds,
-      href: "/admin/refunds",
-    },
-    {
-      label: "Payouts to send",
-      value: pendingPayouts,
-      href: "/admin/payouts",
-    },
-    {
-      label: "Group classes below minimum",
-      value: underFilledCohorts,
-      href: "/admin/cohorts",
-    },
-    {
-      label: "Open disputes",
-      value: openDisputes,
-      href: "/admin/disputes",
-    },
-    {
-      label: "Low-rated reviews",
-      value: lowRatings,
-      href: "/admin/reviews",
-    },
-    {
-      label: "Restricted accounts",
-      value: restrictedUsers,
-      href: "/admin/users",
-    },
-    {
-      label: "Flagged messages",
-      value: openFlags,
-      href: "/admin/flags",
-    },
-    {
-      label: "Safety reports",
-      value: openReports,
-      href: "/admin/reports",
-    },
-  ];
+  const queues = ADMIN_NAV.flatMap((group) => group.items)
+    .filter((item) => item.badge && adminCan(user, item.permission))
+    .map((item) => ({
+      ...item,
+      value: counts[item.badge!],
+      note:
+        item.badge === "submittedPayments" && counts.oldestSubmittedAt
+          ? `Oldest waiting ${hoursSince(counts.oldestSubmittedAt, now)}h of ${PAYMENT_REVIEW_HOURS}h`
+          : null,
+    }))
+    // Work with a deadline first, then the biggest queues.
+    .sort((a, b) => {
+      const urgency = Number(Boolean(b.urgent && b.value)) - Number(Boolean(a.urgent && a.value));
+      return urgency || b.value - a.value;
+    });
+  const waiting = queues.reduce((sum, queue) => sum + queue.value, 0);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <span className="pill bg-brand-soft text-brand-dark">Admin</span>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-        Admin console
-      </h1>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted">
-          Live queue counts. Tutor verification, manual payments, refunds,
-          payouts, disputes, reviews, account moderation, safety reports, and
-          flagged chats are live now.
-        </p>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/admin/audit"
-          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
-        >
-          Open audit log
-        </Link>
-        <Link
-          href="/admin/settings"
-          className="btn-secondary inline-flex min-h-10 px-3 py-2 text-sm"
-        >
-          Settings
-        </Link>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <AdminPageHeader
+        title="Overview"
+        description={
+          waiting > 0
+            ? `${waiting} ${waiting === 1 ? "item is" : "items are"} waiting across the queues.`
+            : "Every queue is clear."
+        }
+      />
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {queues.map((queue) => {
-          const inner = (
-            <>
-              <p className="text-3xl font-extrabold">{queue.value}</p>
-              <p className="mt-1 text-sm text-muted">{queue.label}</p>
-              {queue.href ? (
-                <p className="mt-2 text-sm font-semibold text-brand">
-                  Open queue →
-                </p>
-              ) : null}
-            </>
-          );
-
-          return queue.href ? (
-            <Link
-              key={queue.label}
-              href={queue.href}
-              className="card p-4 transition hover:border-brand/40"
+      {alerts.length > 0 ? (
+        <section aria-label="Needs attention" className="space-y-2">
+          {alerts.map((alert) => (
+            <div
+              key={alert.id}
+              className={cx(
+                "flex flex-col gap-2 rounded-card border p-4 sm:flex-row sm:items-center sm:justify-between",
+                alert.tone === "warning"
+                  ? "border-margin/40 bg-margin-soft"
+                  : "border-rule bg-panel",
+              )}
             >
-              {inner}
-            </Link>
-          ) : (
-            <div key={queue.label} className="card p-4">
-              {inner}
+              <div className="min-w-0">
+                <p
+                  className={cx(
+                    "text-sm font-semibold",
+                    alert.tone === "warning" ? "text-margin-text" : "text-ink",
+                  )}
+                >
+                  {alert.title}
+                </p>
+                <p className="text-sm text-muted">{alert.detail}</p>
+              </div>
+              <Link
+                href={alert.href}
+                className="btn-secondary min-h-10 shrink-0 px-3 py-2 text-sm"
+              >
+                {alert.action}
+              </Link>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </section>
+      ) : null}
 
-      <div className="card mt-6 p-5 text-sm leading-6 text-muted">
-        Manual bKash payments, escrow holds, cancellation refunds, tutor
-        compensation, completion payouts, booking chat, keyword flags, safety
-        reports, reviews, strikes, warnings, suspensions, and bans are live.
-        Disputes, flagged messages, and safety reports can now be resolved from
-        their queues, and every admin action is visible in the audit log.
-      </div>
+      <section aria-labelledby="queues-heading">
+        <h2 id="queues-heading" className="font-display text-xl font-bold">
+          Today&apos;s work
+        </h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {queues.map((queue) => (
+            <Link
+              key={queue.href}
+              href={queue.href}
+              className={cx(
+                "card p-4 transition hover:border-ballpoint/40",
+                queue.value === 0 && "opacity-70",
+              )}
+            >
+              <p
+                className={cx(
+                  "font-display text-3xl font-bold tabular-nums",
+                  queue.urgent && queue.value > 0 ? "text-margin-text" : "text-ink",
+                )}
+              >
+                {queue.value}
+              </p>
+              <p className="mt-1 text-sm text-muted">{queue.queueLabel ?? queue.label}</p>
+              {queue.note ? <p className="mt-1 text-xs text-muted">{queue.note}</p> : null}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {recent ? (
+        <section aria-labelledby="activity-heading">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="activity-heading" className="font-display text-xl font-bold">
+              Recent admin activity
+            </h2>
+            <Link href="/admin/audit" className="text-sm font-semibold text-ballpoint">
+              Full audit log
+            </Link>
+          </div>
+          {recent.rows.length === 0 ? (
+            <p className="card mt-3 p-4 text-sm text-muted">No admin actions yet.</p>
+          ) : (
+            <ol className="card mt-3 divide-y divide-rule">
+              {recent.rows.slice(0, 8).map((row) => (
+                <li key={row.id} className="flex flex-col gap-0.5 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <p className="min-w-0 truncate">
+                    <span className="font-semibold">{row.actor?.name ?? "System"}</span>{" "}
+                    <span className="text-muted">·</span> {sentence(row.action)}
+                    <span className="text-muted"> · {row.entityType}</span>
+                  </p>
+                  <p className="shrink-0 text-xs text-muted">{dateTime.format(row.createdAt)}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

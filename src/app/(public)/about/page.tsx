@@ -6,7 +6,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 import { ButtonLink, Highlight } from "@/components/kit";
-import { COMMISSION_PERCENT } from "@/config/payments";
+import { getCommissionRates } from "@/server/settings-cache";
 
 export const metadata: Metadata = {
   title: "About itakitaa",
@@ -14,7 +14,8 @@ export const metadata: Metadata = {
     "itakitaa connects university students with verified seniors who have already completed the course they need help with.",
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { oneOnOnePercent } = await getCommissionRates();
   return (
     <div>
       <section className="ruled border-b border-rule">
@@ -50,7 +51,7 @@ export default function AboutPage() {
           </Value>
           <Value icon={<Wallet aria-hidden className="size-6" />} title="Fair payments">
             Students pay by bKash and the payment is held until the session
-            takes place. Tutors keep {100 - COMMISSION_PERCENT}% of every
+            takes place. Tutors keep {100 - oneOnOnePercent}% of every
             one-on-one session.
           </Value>
         </div>

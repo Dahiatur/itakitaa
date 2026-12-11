@@ -13,10 +13,13 @@ export function CreateCohortForm({
   minDate,
   maxDate,
   maxSeats,
+  commissionPercent,
 }: {
   courses: Course[];
   /** Admin-set maximum seats per class. */
   maxSeats: number;
+  /** The live group-class rate from the settings centre (D059). */
+  commissionPercent: number;
   /** YYYY-MM-DD in Dhaka time. */
   minDate: string;
   maxDate: string;
@@ -49,7 +52,7 @@ export function CreateCohortForm({
   const lastSeat = validPreview ? seatPriceAt({ ...ladder, seatNumber: seats }) : 0;
   const fullGross = validPreview ? fullClassGross({ ...ladder, capacity: seats }) : 0;
   const keep = (gross: number) =>
-    gross - Math.floor((gross * COHORT_RULES.commissionPercent) / 100);
+    gross - Math.floor((gross * commissionPercent) / 100);
   const longClass = Number(durationMinutes) > COHORT_RULES.freeMeetGroupLimitMinutes;
 
   const times: string[] = [];
@@ -247,7 +250,7 @@ export function CreateCohortForm({
           ) : null}
           . A full class pays you{" "}
           <strong className="text-ink">৳{keep(fullGross)}</strong> after the{" "}
-          {COHORT_RULES.commissionPercent}% group-class commission. The class
+          {commissionPercent}% group-class commission. The class
           runs if at least {COHORT_RULES.baseSeats} students have paid{" "}
           {COHORT_RULES.fillDeadlineHours} hours before the start; otherwise we
           cancel it and refund everyone.

@@ -4,19 +4,30 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
-import { cohortMaxSeatsSchema } from "@/lib/validation/cohort";
-import { setCohortMaxSeats } from "@/server/services/settings-service";
+import { requireAdminPermission } from "@/lib/admin-permissions";
+import { updateSettingSchema } from "@/lib/validation/settings";
+import { updatePlatformSetting } from "@/server/services/settings-service";
+import { clearPlatformSettingsCache } from "@/server/settings-cache";
 
 export const dynamic = "force-dynamic";
 
+/** Change one platform setting from the settings centre (D059). */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
-    const input = cohortMaxSeatsSchema.parse(await readJson(request));
-    const maxSeats = await setCohortMaxSeats(admin.id, input.maxSeats);
-    return jsonOk({ maxSeats, message: `Saved. New classes can have up to ${maxSeats} seats.` });
+    const admin = await requireAdminPermission("settings.manage");
+    const input = updateSettingSchema.parse(await readJson(request));
+    const result = await updatePlatformSetting({
+      adminId: admin.id,
+      key: input.key,
+      value: input.value,
+      reason: input.reason,
+    });
+    if (result.changed) clearPlatformSettingsCache();
+    return jsonOk({
+      ...result,
+      message: result.changed ? "Saved. The change is live." : "Nothing changed.",
+    });
   } catch (error) {
     return handleApiError(error);
   }

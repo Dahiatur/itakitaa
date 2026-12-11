@@ -212,3 +212,12 @@ export function getGoogleAuthConfig(): {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
+
+/**
+ * True on the live site: Vercel's production environment, or a production
+ * build outside Vercel. Preview deployments are not production.
+ */
+export function isProductionDeployment(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.VERCEL_ENV) return env.VERCEL_ENV === "production";
+  return env.NODE_ENV === "production";
+}

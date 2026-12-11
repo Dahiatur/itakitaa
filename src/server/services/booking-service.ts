@@ -5,7 +5,7 @@ import {
   SESSION_MINUTES,
   TIMEZONE,
 } from "@/config/booking";
-import { COMMISSION_PERCENT } from "@/config/payments";
+import { readPlatformSettings } from "@/server/services/settings-service";
 import { DateTime } from "luxon";
 import { ApiError } from "@/lib/api";
 import {
@@ -437,6 +437,9 @@ export async function createBooking(
 
   const durationMinutes = SESSION_MINUTES;
   const hourlyRate = tutor.hourlyRate;
+  // The live 1-on-1 rate from the settings centre (D059), snapshotted on the
+  // booking so a later change never alters it.
+  const { commissionOneOnOnePercent } = await readPlatformSettings(client);
   const sessionFee = sessionFeeFor(hourlyRate, durationMinutes);
   const holdExpiresAt = holdExpiryFrom(now);
   const code = generateBookingCode();
@@ -457,7 +460,7 @@ export async function createBooking(
             durationMinutes,
             hourlyRate,
             sessionFee,
-            commissionPercent: COMMISSION_PERCENT,
+            commissionPercent: commissionOneOnOnePercent,
             status: "PENDING_PAYMENT",
             holdExpiresAt,
           },

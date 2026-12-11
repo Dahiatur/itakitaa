@@ -11,7 +11,7 @@ import {
 import { getAuthSecret } from "@/lib/env";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
-  isLoginCodeRequired,
+  loginCodeRequired,
   sendPhoneCode,
 } from "@/server/services/phone-verification-service";
 
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (!token?.uid) {
       throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
     }
-    if (token.phoneCodeVerified || !isLoginCodeRequired(token.role ?? "")) {
+    if (token.phoneCodeVerified || !(await loginCodeRequired(token.role ?? ""))) {
       return jsonOk({ codeRequired: false });
     }
 

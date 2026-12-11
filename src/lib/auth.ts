@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { loginSchema } from "@/lib/validation/auth";
 import { ApiError } from "@/lib/api";
 import {
-  isLoginCodeRequired,
+  loginCodeRequired,
   verifyPhoneCode,
 } from "@/server/services/phone-verification-service";
 import {
@@ -180,7 +180,7 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
 
         let phoneCodeVerified = false;
-        if (isLoginCodeRequired(user.role)) {
+        if (await loginCodeRequired(user.role)) {
           if (!code) throw new Error("PHONE_CODE_REQUIRED");
           try {
             await verifyPhoneCode(user.id, code);

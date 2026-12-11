@@ -10,7 +10,7 @@ import { cohortStartWindow } from "@/lib/cohorts";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { listTutorCohorts } from "@/server/services/cohort-service";
-import { getCohortMaxSeats } from "@/server/services/settings-service";
+import { readPlatformSettings } from "@/server/services/settings-service";
 import { eligibleTutorWhere } from "@/server/services/search-service";
 
 export const metadata: Metadata = {
@@ -36,14 +36,15 @@ export default async function TutorClassesPage() {
   if (user.role !== "TUTOR") redirect("/classes");
 
   const now = new Date();
-  const [ready, cohorts, maxSeats] = await Promise.all([
+  const [ready, cohorts, settings] = await Promise.all([
     prisma.tutorProfile.findFirst({
       where: { ...eligibleTutorWhere(now), userId: user.id },
       select: { courses: { select: { id: true, courseName: true }, orderBy: { courseName: "asc" } } },
     }),
     listTutorCohorts(user.id, { now }),
-    getCohortMaxSeats(),
+    readPlatformSettings(),
   ]);
+  const maxSeats = settings.cohortMaxSeats;
   const window = cohortStartWindow(now);
 
   return (
@@ -70,6 +71,7 @@ export default async function TutorClassesPage() {
               minDate={dhakaDay(window.earliest)}
               maxDate={dhakaDay(window.latest)}
               maxSeats={maxSeats}
+              commissionPercent={settings.commissionCohortPercent}
             />
           </div>
         ) : (

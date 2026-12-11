@@ -5,7 +5,10 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { getAppUrl } from "@/lib/env";
-import { isSampleContentEnabled } from "@/server/demo/sample-content";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { themeCss } from "@/lib/theme";
+import { getPlatformSettings } from "@/server/settings-cache";
+import { IllustrationColorsProvider } from "@/components/kit/IllustrationColors";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
@@ -24,11 +27,21 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const settings = await getPlatformSettings();
+  const { design } = settings;
+  // Values are validated hex codes and fixed radii, never free text (D060).
+  const theme = themeCss(design);
+
   return (
     <html lang="en" className={fontVariables}>
+      {theme ? (
+        <head>
+          <style id="site-theme" dangerouslySetInnerHTML={{ __html: theme }} />
+        </head>
+      ) : null}
       <body className="flex min-h-screen flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <a
           href="#main"
@@ -36,7 +49,14 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        {isSampleContentEnabled() ? (
+        {design.announcementOn && design.announcementText ? (
+          <AnnouncementBar
+            text={design.announcementText}
+            link={design.announcementLink}
+            tone={design.announcementTone}
+          />
+        ) : null}
+        {settings.sampleContent ? (
           <p className="bg-ink px-4 py-2 text-center text-small text-white">
             <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
             and reviews shown here are sample content for demonstration and can&apos;t be booked.
@@ -44,7 +64,11 @@ export default function RootLayout({
         ) : null}
         <Header />
         <main id="main" className="flex-1">
-          {children}
+          <IllustrationColorsProvider
+            value={{ brand: design.brandColor, highlight: design.highlightColor }}
+          >
+            {children}
+          </IllustrationColorsProvider>
         </main>
         <Footer />
         <MobileNav />

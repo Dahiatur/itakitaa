@@ -6,6 +6,10 @@ const isProduction = process.env.NODE_ENV === "production";
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The recolouring route reads the SVGs from public/ at runtime (D060).
+  outputFileTracingIncludes: {
+    "/api/illustrations/*": ["./public/illustrations/**/*"],
+  },
   async headers() {
     return [
       {

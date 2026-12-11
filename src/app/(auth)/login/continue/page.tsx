@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { safeNextPath } from "@/lib/google-auth";
-import { isLoginCodeRequired } from "@/server/services/phone-verification-service";
+import { loginCodeRequired } from "@/server/services/phone-verification-service";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export default async function LoginContinuePage(props: {
   if (session?.pendingGoogle) redirect(`/register/google?${nextQuery}`);
   if (!session?.user?.id) redirect("/login");
 
-  if (isLoginCodeRequired(session.user.role) && !session.phoneCodeVerified) {
+  if ((await loginCodeRequired(session.user.role)) && !session.phoneCodeVerified) {
     redirect(`/login/phone?${nextQuery}`);
   }
 
