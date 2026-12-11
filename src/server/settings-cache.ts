@@ -17,7 +17,9 @@ export const PLATFORM_SETTINGS_TAG = "platform-settings";
 
 const cachedRead = unstable_cache(
   () => readPlatformSettings(prisma),
-  ["platform-settings-v1"],
+  // Bump the version whenever PlatformSettings changes shape, so a copy cached
+  // by an older deployment is never read as the new shape.
+  ["platform-settings-v2"],
   { tags: [PLATFORM_SETTINGS_TAG], revalidate: 300 },
 );
 

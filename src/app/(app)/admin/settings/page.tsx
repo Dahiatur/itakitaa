@@ -41,6 +41,9 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
 });
 
 function toControl(definition: SettingDefinition): SettingControlDefinition {
+  if (definition.kind !== "int" && definition.kind !== "bool") {
+    throw new Error(`${definition.key} belongs on the Design page`);
+  }
   return definition.kind === "int"
     ? {
         key: definition.key,
@@ -69,6 +72,8 @@ const tierLabel: Record<string, string> = {
   STUDENT_1_4H: "1 to 4 hours before",
   STUDENT_LATE: "Under 1 hour before",
 };
+
+const SETTINGS_PAGE_GROUPS = SETTING_GROUPS.filter((group) => group.page === "settings");
 
 export default async function AdminSettingsPage() {
   const user = await getCurrentUser();
@@ -103,7 +108,7 @@ export default async function AdminSettingsPage() {
       />
 
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
-        {[...SETTING_GROUPS.map((group) => ({ id: group.id, label: group.label })),
+        {[...SETTINGS_PAGE_GROUPS.map((group) => ({ id: group.id, label: group.label })),
           { id: "fixed", label: "Policy rules" },
           { id: "launch", label: "Launch check" }].map((item) => (
           <a
@@ -116,7 +121,7 @@ export default async function AdminSettingsPage() {
         ))}
       </nav>
 
-      {SETTING_GROUPS.map((group) => {
+      {SETTINGS_PAGE_GROUPS.map((group) => {
         const definitions = SETTING_DEFINITIONS.filter((definition) => definition.group === group.id);
         return (
           <section key={group.id} id={group.id} className="scroll-mt-24">
@@ -125,10 +130,11 @@ export default async function AdminSettingsPage() {
             <div className="card mt-3 divide-y divide-rule">
               {definitions.map((definition) => {
                 const value = valueOf[definition.key];
+                if (value === undefined) return null;
                 const items: SettingHistoryItem[] = (history[definition.key] ?? []).map((entry) => ({
                   id: entry.id,
-                  previous: entry.previous,
-                  next: entry.next,
+                  previous: typeof entry.previous === "string" ? null : entry.previous,
+                  next: typeof entry.next === "string" ? null : entry.next,
                   reason: entry.reason,
                   actorName: entry.actorName,
                   when: dateTime.format(entry.createdAt),
@@ -143,7 +149,7 @@ export default async function AdminSettingsPage() {
                     definition={toControl(definition)}
                     value={value}
                     isDefault={validStoredValue(definition, stored.get(definition.key)) === null}
-                    defaultValue={defaultSettingValue(definition)}
+                    defaultValue={defaultSettingValue(definition) as number | boolean}
                     history={items}
                     warning={warning}
                   />

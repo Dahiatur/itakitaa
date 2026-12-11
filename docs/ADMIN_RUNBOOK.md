@@ -155,6 +155,20 @@ what happened afterwards.
   in the published policies, so they change with the policy text in a code
   update, not here.
 
+## Design
+
+- `/admin/design` changes the site's look: brand, highlighter and dark band
+  colours, how rounded corners are, the announcement bar above the header,
+  the home headline, and which home sections show.
+- Nothing goes live until you add a short reason and press **Publish**. The preview on the right (on
+  a phone, at the top) shows the draft. **Discard** drops the draft.
+- A colour that would make text hard to read is refused, and the ratio is
+  shown under the colour. Pick a darker brand colour or a lighter highlighter.
+- Announcement links must start with `/` (a page on the site) or `https://`.
+- To go back, use **Set everything back to the original design**, then
+  Publish. Every published change is in the audit log and under
+  "Recent design changes".
+
 ## Audit
 
 - `/admin/audit` is read-only and append-only. Filter by actor, action, entity

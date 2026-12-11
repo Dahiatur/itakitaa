@@ -29,6 +29,7 @@ export const ADMIN_PERMISSIONS = [
   "safety.manage",
   "audit.view",
   "settings.manage",
+  "design.manage",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

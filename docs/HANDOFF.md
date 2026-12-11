@@ -78,6 +78,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-11 — D060 admin Design section
+
+- `/admin/design` edits the site's look: brand, highlighter and band colours (contrast-checked), corners, an announcement bar, the home headline and which home sections show. Draft and live preview first, then Publish (audited, cache cleared).
+- Theme = CSS variables from `src/lib/theme.ts`, injected by `src/app/layout.tsx` only when not default. Illustrations recolour through `/api/illustrations/[name]`.
+- Not covered: fonts, emails, logo, glass cards on dark bands.
+
 ### 2026-12-11 — D059 admin panel, step 1
 
 - New admin shell: sidebar with badges (desktop), search box and Sections sheet (phones). Config in `src/config/admin-nav.ts`.

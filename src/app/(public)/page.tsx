@@ -15,7 +15,7 @@ import { studentFaqs } from "@/config/faqs";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
 import { EarningsCalculator } from "@/components/home/EarningsCalculator";
-import { getCommissionRates } from "@/server/settings-cache";
+import { getCommissionRates, getPlatformSettings } from "@/server/settings-cache";
 import { HeroCollage } from "@/components/home/HeroCollage";
 import { RefundLadder } from "@/components/home/RefundLadder";
 import { ReviewCard } from "@/components/home/ReviewCard";
@@ -91,7 +91,16 @@ export default async function HomePage() {
     listOpenCohorts({ take: 8 }),
     getReviewHighlights(8),
   ]);
-  const rates = await getCommissionRates();
+  const [rates, { design }] = await Promise.all([getCommissionRates(), getPlatformSettings()]);
+  // Admin-set hero text (D060); empty fields keep the built-in copy.
+  const customHeadline = design.heroHeadline !== "";
+  const heroHeadline = customHeadline
+    ? design.heroHeadline
+    : "Stuck on a course? Learn it from a senior who";
+  const heroHighlight = customHeadline ? design.heroHighlight : design.heroHighlight || "already passed it.";
+  const heroSubheading =
+    design.heroSubheading ||
+    "Learn from verified university seniors, one-on-one or in small groups on Google Meet. Pay with bKash, and get a full refund if your tutor doesn't attend.";
 
   for (const [label, result] of [
     ["Landing stats unavailable", statsResult],
@@ -148,13 +157,16 @@ export default async function HomePage() {
               Peer tutoring for university students
             </p>
             <h1 className="mt-4 max-w-[16ch] text-display font-bold text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
-              Stuck on a course? Learn it from a senior who{" "}
-              <Highlight swipe>already passed it.</Highlight>
+              {heroHeadline}
+              {heroHighlight ? (
+                <>
+                  {" "}
+                  <Highlight swipe>{heroHighlight}</Highlight>
+                </>
+              ) : null}
             </h1>
             <p className="mt-4 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
-              Learn from verified university seniors, one-on-one or in small
-              groups on Google Meet. Pay with bKash, and get a full refund if
-              your tutor doesn&apos;t attend.
+              {heroSubheading}
             </p>
             <div className="motion-safe:animate-[reveal-up_700ms_var(--ease-out)_240ms_both]">
               <CourseSearch courses={courses} className="mt-6 max-w-xl" />
@@ -211,7 +223,7 @@ export default async function HomePage() {
       </section>
 
       {/* 2. Exam season: open group classes, when there are any. */}
-      {cohorts.length > 0 ? (
+      {design.homeClasses && cohorts.length > 0 ? (
         <section
           className="blueprint-grid relative overflow-hidden text-white"
           aria-labelledby="classes-heading"
@@ -261,7 +273,7 @@ export default async function HomePage() {
       ) : null}
 
       {/* 3. Browse by course: the showcase. */}
-      {showcase.length > 0 ? (
+      {design.homeCourses && showcase.length > 0 ? (
         <section
           className="container-page relative pt-14"
           aria-labelledby="courses-heading"
@@ -331,7 +343,7 @@ export default async function HomePage() {
       </section>
 
       {/* 4b. Real reviews, only once there are a few. */}
-      {reviews.length >= MIN_REVIEWS_FOR_SECTION ? (
+      {design.homeReviews && reviews.length >= MIN_REVIEWS_FOR_SECTION ? (
         <section
           className="container-page pb-14"
           aria-labelledby="reviews-heading"
@@ -348,127 +360,133 @@ export default async function HomePage() {
       ) : null}
 
       {/* 3. Is this complicated? Three steps. */}
-      <section
-        className="border-y border-rule bg-panel"
-        aria-labelledby="how-heading"
-      >
-        <div className="container-page py-14">
-          <h2 id="how-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
-            How it works
-          </h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-            <Step
-              icon={<MagnifyingGlass aria-hidden className="size-6" />}
-              n={1}
-              title="Find your course"
-            >
-              Search by course name or code, such as EEE 201, and choose a
-              tutor whose availability suits you.
-            </Step>
-            <Step
-              icon={<Wallet aria-hidden className="size-6" />}
-              n={2}
-              title="Pay with bKash"
-            >
-              Your slot is held for 15 minutes while you send the payment and
-              submit the transaction ID. Most payments are confirmed within a
-              few hours.
-            </Step>
-            <Step
-              icon={<VideoCamera aria-hidden className="size-6" />}
-              n={3}
-              title="Join on Google Meet"
-            >
-              Your Meet link appears once payment is confirmed. Tutors are paid
-              only after the session is complete.
-            </Step>
-          </ol>
-        </div>
-      </section>
+      {design.homeHowItWorks ? (
+        <section
+          className="border-y border-rule bg-panel"
+          aria-labelledby="how-heading"
+        >
+          <div className="container-page py-14">
+            <h2 id="how-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
+              How it works
+            </h2>
+            <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+              <Step
+                icon={<MagnifyingGlass aria-hidden className="size-6" />}
+                n={1}
+                title="Find your course"
+              >
+                Search by course name or code, such as EEE 201, and choose a
+                tutor whose availability suits you.
+              </Step>
+              <Step
+                icon={<Wallet aria-hidden className="size-6" />}
+                n={2}
+                title="Pay with bKash"
+              >
+                Your slot is held for 15 minutes while you send the payment and
+                submit the transaction ID. Most payments are confirmed within a
+                few hours.
+              </Step>
+              <Step
+                icon={<VideoCamera aria-hidden className="size-6" />}
+                n={3}
+                title="Join on Google Meet"
+              >
+                Your Meet link appears once payment is confirmed. Tutors are paid
+                only after the session is complete.
+              </Step>
+            </ol>
+          </div>
+        </section>
+      ) : null}
 
       {/* 4. The biggest objection to manual bKash: is my money safe? */}
-      <section
-        className="container-page py-14"
-        aria-labelledby="refund-heading"
-      >
-        <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
-          <div>
-            <Illustration name="payment-lock" className="mb-4 w-32 sm:w-40" />
-            <h2 id="refund-heading" className="text-[1.75rem] font-bold">
-              Your payment is protected until the session takes place
-            </h2>
-            <p className="mt-3 text-muted">
-              If your plans change, our refund rules are clear, and the booking
-              page shows the exact amount before you cancel.
-            </p>
-            <ul className="mt-5 space-y-3">
-              <li className="flex gap-3">
-                <ShieldCheck
-                  aria-hidden
-                  className="mt-0.5 size-5 shrink-0 text-ballpoint"
-                />
-                <span>
-                  If your tutor doesn&apos;t attend, you receive a full refund
-                  plus ৳{TUTOR_NO_SHOW_GOODWILL_BDT} from itakitaa. If your tutor
-                  cancels, you receive a full refund.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <ChatCircleText
-                  aria-hidden
-                  className="mt-0.5 size-5 shrink-0 text-ballpoint"
-                />
-                <span>
-                  Concerned about something in the chat? Tap Report. Our team
-                  reviews it in confidence, and the other person is not told
-                  who reported it.
-                </span>
-              </li>
-            </ul>
-          </div>
-          <div className="rounded-card border border-rule p-4 sm:p-5">
-            <h3 className="font-semibold">If you cancel</h3>
-            <div className="mt-3">
-              <RefundLadder />
+      {design.homeMoneySafety ? (
+        <section
+          className="container-page py-14"
+          aria-labelledby="refund-heading"
+        >
+          <div className="reveal grid gap-8 md:grid-cols-2 md:items-start">
+            <div>
+              <Illustration name="payment-lock" className="mb-4 w-32 sm:w-40" />
+              <h2 id="refund-heading" className="text-[1.75rem] font-bold">
+                Your payment is protected until the session takes place
+              </h2>
+              <p className="mt-3 text-muted">
+                If your plans change, our refund rules are clear, and the booking
+                page shows the exact amount before you cancel.
+              </p>
+              <ul className="mt-5 space-y-3">
+                <li className="flex gap-3">
+                  <ShieldCheck
+                    aria-hidden
+                    className="mt-0.5 size-5 shrink-0 text-ballpoint"
+                  />
+                  <span>
+                    If your tutor doesn&apos;t attend, you receive a full refund
+                    plus ৳{TUTOR_NO_SHOW_GOODWILL_BDT} from itakitaa. If your tutor
+                    cancels, you receive a full refund.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <ChatCircleText
+                    aria-hidden
+                    className="mt-0.5 size-5 shrink-0 text-ballpoint"
+                  />
+                  <span>
+                    Concerned about something in the chat? Tap Report. Our team
+                    reviews it in confidence, and the other person is not told
+                    who reported it.
+                  </span>
+                </li>
+              </ul>
             </div>
-            <p className="mt-3 text-small text-muted">
-              If you don&apos;t attend, the session isn&apos;t refunded, as the
-              tutor reserved that time for you.
-            </p>
-            <ButtonLink
-              href={policyHref("refund")}
-              variant="ghost"
-              className="-ml-2 mt-2"
-            >
-              Read the refund policy
-            </ButtonLink>
+            <div className="rounded-card border border-rule p-4 sm:p-5">
+              <h3 className="font-semibold">If you cancel</h3>
+              <div className="mt-3">
+                <RefundLadder />
+              </div>
+              <p className="mt-3 text-small text-muted">
+                If you don&apos;t attend, the session isn&apos;t refunded, as the
+                tutor reserved that time for you.
+              </p>
+              <ButtonLink
+                href={policyHref("refund")}
+                variant="ghost"
+                className="-ml-2 mt-2"
+              >
+                Read the refund policy
+              </ButtonLink>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* 4b. The person who often pays: parents. */}
-      <section
-        className="container-page pb-14"
-        aria-labelledby="parents-heading"
-      >
-        <div className="reveal flex flex-col gap-4 rounded-card border border-rule bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div>
-            <h2 id="parents-heading" className="text-title font-bold">
-              Are you a parent?
-            </h2>
-            <p className="mt-1 max-w-xl text-muted">
-              Learn how we verify every tutor and how your payment is protected
-              until each session takes place.
-            </p>
+      {design.homeParents ? (
+        <section
+          className="container-page pb-14"
+          aria-labelledby="parents-heading"
+        >
+          <div className="reveal flex flex-col gap-4 rounded-card border border-rule bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <h2 id="parents-heading" className="text-title font-bold">
+                Are you a parent?
+              </h2>
+              <p className="mt-1 max-w-xl text-muted">
+                Learn how we verify every tutor and how your payment is protected
+                until each session takes place.
+              </p>
+            </div>
+            <ButtonLink href="/for-parents" variant="secondary" className="shrink-0">
+              Information for parents
+            </ButtonLink>
           </div>
-          <ButtonLink href="/for-parents" variant="secondary" className="shrink-0">
-            Information for parents
-          </ButtonLink>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
-      {!user || user.role === "TUTOR" ? (
+      {design.homeTutorCta && (!user || user.role === "TUTOR") ? (
         <section
           className="blueprint-grid text-white"
           aria-labelledby="tutor-cta-heading"
@@ -514,30 +532,34 @@ export default async function HomePage() {
       ) : null}
 
       {/* 6. Questions. */}
-      <section className="container-page py-14" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
-          Frequently asked questions
-        </h2>
-        <FaqList faqs={studentFaqs(rates)} className="reveal mt-5" />
-        <Link href="/faq" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ballpoint">
-          See all questions <ArrowRight aria-hidden className="size-4" />
-        </Link>
-      </section>
+      {design.homeFaq ? (
+        <section className="container-page py-14" aria-labelledby="faq-heading">
+          <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
+            Frequently asked questions
+          </h2>
+          <FaqList faqs={studentFaqs(rates)} className="reveal mt-5" />
+          <Link href="/faq" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ballpoint">
+            See all questions <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </section>
+      ) : null}
 
       {/* 7. Last call: the search again, not a slogan. */}
-      <section className="ruled border-t border-rule">
-        <div className="reveal container-page grid items-center gap-6 py-14 md:grid-cols-[minmax(0,1fr)_16rem]">
-          <div>
-            <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
-            <CourseSearch
-              courses={courses}
-              inputId="course-search-bottom"
-              className="mt-4 max-w-xl"
-            />
+      {design.homeLastCall ? (
+        <section className="ruled border-t border-rule">
+          <div className="reveal container-page grid items-center gap-6 py-14 md:grid-cols-[minmax(0,1fr)_16rem]">
+            <div>
+              <h2 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Which course do you need help with?</h2>
+              <CourseSearch
+                courses={courses}
+                inputId="course-search-bottom"
+                className="mt-4 max-w-xl"
+              />
+            </div>
+            <Illustration name="exam-crunch" className="mx-auto hidden w-56 md:block" />
           </div>
-          <Illustration name="exam-crunch" className="mx-auto hidden w-56 md:block" />
-        </div>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

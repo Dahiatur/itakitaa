@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { SETTING_COHORT_MAX_SEATS } from "@/config/cohorts";
 import {
+  DESIGN_KEYS,
+  type DesignField,
   SETTING_COMMISSION_COHORT,
   SETTING_COMMISSION_ONE_ON_ONE,
   SETTING_DEFINITIONS,
@@ -9,11 +11,13 @@ import {
   SETTING_REASON_MAX_LENGTH,
   SETTING_REASON_MIN_LENGTH,
   SETTING_SAMPLE_CONTENT,
+  definitionsForPage,
   getSettingDefinition,
   type SettingDefinition,
   type SettingKey,
 } from "@/config/settings";
 import { ApiError } from "@/lib/api";
+import { AA, INK, WHITE, contrast, normalizeHex } from "@/lib/color";
 import { prisma } from "@/lib/db";
 import { isProductionDeployment } from "@/lib/env";
 
@@ -28,15 +32,56 @@ import { isProductionDeployment } from "@/lib/env";
 
 export type DbClient = PrismaClient;
 
+export type DesignSettings = {
+  brandColor: string;
+  highlightColor: string;
+  bandColor: string;
+  cornerStyle: "sharp" | "soft" | "round";
+  announcementOn: boolean;
+  announcementText: string;
+  announcementLink: string;
+  announcementTone: "brand" | "ink" | "highlight";
+  heroHeadline: string;
+  heroHighlight: string;
+  heroSubheading: string;
+  homeClasses: boolean;
+  homeCourses: boolean;
+  homeReviews: boolean;
+  homeHowItWorks: boolean;
+  homeMoneySafety: boolean;
+  homeParents: boolean;
+  homeTutorCta: boolean;
+  homeFaq: boolean;
+  homeLastCall: boolean;
+};
+
 export type PlatformSettings = {
   commissionOneOnOnePercent: number;
   commissionCohortPercent: number;
   cohortMaxSeats: number;
   sampleContent: boolean;
   phoneVerification: boolean;
+  design: DesignSettings;
 };
 
-export type SettingValue = number | boolean;
+export type SettingValue = number | boolean | string;
+
+/** A site path ("/classes", not "//evil") or an https URL. */
+export function isSafeLink(value: string): boolean {
+  if (value === "") return true;
+  if (/^\/(?!\/)[^\s]*$/.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !/\s/.test(value);
+  } catch {
+    return false;
+  }
+}
+
+function cleanText(value: string): string {
+  // One line, no control characters.
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+}
 
 function clampInt(value: unknown, min: number, max: number): number | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
@@ -49,19 +94,33 @@ export function validStoredValue(
   definition: SettingDefinition,
   value: unknown,
 ): SettingValue | null {
-  if (definition.kind === "int") {
-    return clampInt(value, definition.min, definition.max);
+  switch (definition.kind) {
+    case "int":
+      return clampInt(value, definition.min, definition.max);
+    case "bool":
+      return typeof value === "boolean" ? value : null;
+    case "color":
+      return normalizeHex(value);
+    case "choice":
+      return typeof value === "string" &&
+        definition.options.some((option) => option.value === value)
+        ? value
+        : null;
+    case "text":
+      if (typeof value !== "string") return null;
+      if (value.length > definition.maxLength || cleanText(value) !== value) return null;
+      if (definition.format === "link" && !isSafeLink(value)) return null;
+      return value;
   }
-  return typeof value === "boolean" ? value : null;
 }
 
 export function defaultSettingValue(
   definition: SettingDefinition,
   env: NodeJS.ProcessEnv = process.env,
 ): SettingValue {
-  return definition.kind === "int"
-    ? definition.defaultValue
-    : definition.defaultValue(env);
+  return definition.kind === "bool"
+    ? definition.defaultValue(env)
+    : definition.defaultValue;
 }
 
 /** Pure: turn stored rows into the full, validated settings object. */
@@ -85,6 +144,12 @@ export function resolvePlatformSettings(
     cohortMaxSeats: resolve(SETTING_COHORT_MAX_SEATS) as number,
     sampleContent: resolve(SETTING_SAMPLE_CONTENT) as boolean,
     phoneVerification: resolve(SETTING_PHONE_VERIFICATION) as boolean,
+    design: Object.fromEntries(
+      (Object.keys(DESIGN_KEYS) as DesignField[]).map((field) => [
+        field,
+        resolve(DESIGN_KEYS[field]),
+      ]),
+    ) as DesignSettings,
   };
 }
 
@@ -112,27 +177,48 @@ export function parseSettingInput(
   definition: SettingDefinition,
   raw: unknown,
 ): SettingValue {
-  if (definition.kind === "bool") {
-    if (typeof raw === "boolean") return raw;
-    if (raw === "true" || raw === "on") return true;
-    if (raw === "false" || raw === "off") return false;
-    throw new ApiError("INVALID_SETTING", "Choose on or off.", 422, {
-      value: "Choose on or off.",
-    });
-  }
-
-  const number =
-    typeof raw === "number"
-      ? raw
-      : typeof raw === "string" && raw.trim() !== ""
-        ? Number(raw.trim())
-        : Number.NaN;
-  const value = clampInt(number, definition.min, definition.max);
-  if (value === null) {
-    const message = `Choose a whole number from ${definition.min} to ${definition.max}.`;
+  const fail = (message: string): never => {
     throw new ApiError("INVALID_SETTING", message, 422, { value: message });
+  };
+
+  switch (definition.kind) {
+    case "bool":
+      if (typeof raw === "boolean") return raw;
+      if (raw === "true" || raw === "on") return true;
+      if (raw === "false" || raw === "off") return false;
+      return fail("Choose on or off.");
+    case "int": {
+      const number =
+        typeof raw === "number"
+          ? raw
+          : typeof raw === "string" && raw.trim() !== ""
+            ? Number(raw.trim())
+            : Number.NaN;
+      const value = clampInt(number, definition.min, definition.max);
+      if (value === null) {
+        return fail(`Choose a whole number from ${definition.min} to ${definition.max}.`);
+      }
+      return value;
+    }
+    case "color":
+      return normalizeHex(raw) ?? fail("Use a colour code like #2337C6.");
+    case "choice":
+      return typeof raw === "string" &&
+        definition.options.some((option) => option.value === raw)
+        ? raw
+        : fail(`Choose one of: ${definition.options.map((o) => o.label).join(", ")}.`);
+    case "text": {
+      if (typeof raw !== "string") return fail("Enter some text, or leave it empty.");
+      const value = cleanText(raw);
+      if (value.length > definition.maxLength) {
+        return fail(`Keep it under ${definition.maxLength} characters.`);
+      }
+      if (definition.format === "link" && !isSafeLink(value)) {
+        return fail("Use a page on the site such as /classes, or a full https:// link.");
+      }
+      return value;
+    }
   }
-  return value;
 }
 
 export type SettingGuardContext = {
@@ -156,6 +242,25 @@ export function settingGuardMessage(
     (context.smsProvider === "" || context.smsProvider === "console")
   ) {
     return "SMS login codes need a real SMS provider first. Set up the BulkSMSBD account, then try again; otherwise students could not log in.";
+  }
+  if (typeof value === "string") {
+    if (key === DESIGN_KEYS.brandColor && contrast(value, WHITE) < AA) {
+      return `That brand colour is too light: white button text on it would be hard to read (${contrast(value, WHITE).toFixed(1)}:1, needs ${AA}:1). Pick a darker shade.`;
+    }
+    if (key === DESIGN_KEYS.bandColor && contrast(value, WHITE) < AA) {
+      return `That band colour is too light for white text (${contrast(value, WHITE).toFixed(1)}:1, needs ${AA}:1). Pick a darker shade.`;
+    }
+    if (key === DESIGN_KEYS.highlightColor && contrast(value, INK) < AA) {
+      return `That highlighter colour is too dark: text on it would be hard to read (${contrast(value, INK).toFixed(1)}:1, needs ${AA}:1). Pick a lighter shade.`;
+    }
+  }
+  return null;
+}
+
+/** Rules that depend on more than one setting, checked on the merged result. */
+export function crossSettingGuardMessage(design: DesignSettings): string | null {
+  if (design.announcementOn && design.announcementText === "") {
+    return "Write the announcement message before turning the bar on.";
   }
   return null;
 }
@@ -184,28 +289,8 @@ export type UpdateSettingResult = {
   changed: boolean;
 };
 
-/**
- * Change one setting. Writes the new value and an audit row with the old
- * value, the new value and the admin's reason, in one transaction.
- */
-export async function updatePlatformSetting(
-  input: {
-    adminId: string;
-    key: string;
-    value: unknown;
-    reason: string;
-  },
-  options: { client?: DbClient; guard?: SettingGuardContext } = {},
-): Promise<UpdateSettingResult> {
-  const client = options.client ?? prisma;
-  await assertAdmin(input.adminId, client);
-
-  const definition = getSettingDefinition(input.key);
-  if (!definition) {
-    throw new ApiError("UNKNOWN_SETTING", "That setting doesn't exist.", 404);
-  }
-
-  const reason = input.reason.trim();
+function checkReason(raw: string): string {
+  const reason = raw.trim();
   if (reason.length < SETTING_REASON_MIN_LENGTH) {
     const message = "Add a short reason so the team knows why this changed.";
     throw new ApiError("INVALID_SETTING", message, 422, { reason: message });
@@ -214,46 +299,118 @@ export async function updatePlatformSetting(
     const message = `Please keep the reason under ${SETTING_REASON_MAX_LENGTH} characters.`;
     throw new ApiError("INVALID_SETTING", message, 422, { reason: message });
   }
+  return reason;
+}
 
-  const next = parseSettingInput(definition, input.value);
-  const guard = settingGuardMessage(
-    definition.key,
-    next,
-    options.guard ?? guardContextFromEnv(),
-  );
-  if (guard) {
-    throw new ApiError("SETTING_BLOCKED", guard, 409, { value: guard });
+/**
+ * Change several settings at once (the Design page saves a whole theme).
+ * Every value is checked first; then the changed ones are written together
+ * with one audit row each, in one transaction. Nothing is written if any
+ * value fails.
+ */
+export async function updatePlatformSettings(
+  input: {
+    adminId: string;
+    values: Record<string, unknown>;
+    reason: string;
+    /** Only keys on this admin page may be changed. */
+    page?: "settings" | "design";
+  },
+  options: { client?: DbClient; guard?: SettingGuardContext } = {},
+): Promise<UpdateSettingResult[]> {
+  const client = options.client ?? prisma;
+  await assertAdmin(input.adminId, client);
+  const reason = checkReason(input.reason);
+  const guardContext = options.guard ?? guardContextFromEnv();
+  const allowed = input.page
+    ? new Set(definitionsForPage(input.page).map((definition) => definition.key))
+    : null;
+
+  const parsed: Array<{ definition: SettingDefinition; next: SettingValue }> = [];
+  for (const [key, raw] of Object.entries(input.values)) {
+    const definition = getSettingDefinition(key);
+    if (!definition || (allowed && !allowed.has(definition.key))) {
+      throw new ApiError("UNKNOWN_SETTING", "That setting doesn't exist.", 404);
+    }
+    let next: SettingValue;
+    try {
+      next = parseSettingInput(definition, raw);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const message = `${definition.label}: ${error.message}`;
+        throw new ApiError(error.code, message, error.status, { [key]: error.message, value: message });
+      }
+      throw error;
+    }
+    const guard = settingGuardMessage(definition.key, next, guardContext);
+    if (guard) {
+      throw new ApiError("SETTING_BLOCKED", guard, 409, { [key]: guard, value: guard });
+    }
+    parsed.push({ definition, next });
   }
+  if (parsed.length === 0) return [];
 
-  const row = await client.platformSetting.findUnique({
-    where: { key: definition.key },
-    select: { value: true },
+  const rows = await client.platformSetting.findMany({
+    where: { key: { in: SETTING_DEFINITIONS.map((definition) => definition.key) } },
+    select: { key: true, value: true },
   });
-  const previous =
-    validStoredValue(definition, row?.value) ?? defaultSettingValue(definition);
+  const stored = new Map(rows.map((row) => [row.key, row.value]));
 
-  if (previous === next) {
-    return { key: definition.key, previous, next, changed: false };
-  }
+  const results: UpdateSettingResult[] = parsed.map(({ definition, next }) => {
+    const previous =
+      validStoredValue(definition, stored.get(definition.key)) ??
+      defaultSettingValue(definition);
+    return { key: definition.key, previous, next, changed: previous !== next };
+  });
+
+  // Cross-field rules run on what the settings will be after the save.
+  const merged = resolvePlatformSettings([
+    ...rows.filter((row) => !results.some((result) => result.key === row.key)),
+    ...results.map((result) => ({ key: result.key, value: result.next })),
+  ]);
+  const cross = crossSettingGuardMessage(merged.design);
+  if (cross) throw new ApiError("SETTING_BLOCKED", cross, 409, { value: cross });
+
+  const changed = results.filter((result) => result.changed);
+  if (changed.length === 0) return results;
 
   await client.$transaction(async (tx) => {
-    await tx.platformSetting.upsert({
-      where: { key: definition.key },
-      create: { key: definition.key, value: next, updatedById: input.adminId },
-      update: { value: next, updatedById: input.adminId },
-    });
-    await tx.auditLog.create({
-      data: {
-        actorId: input.adminId,
-        action: "SETTING_UPDATED",
-        entityType: "PlatformSetting",
-        entityId: definition.key,
-        metadata: { previous, next, reason },
-      },
-    });
+    for (const result of changed) {
+      await tx.platformSetting.upsert({
+        where: { key: result.key },
+        create: { key: result.key, value: result.next, updatedById: input.adminId },
+        update: { value: result.next, updatedById: input.adminId },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: input.adminId,
+          action: "SETTING_UPDATED",
+          entityType: "PlatformSetting",
+          entityId: result.key,
+          metadata: { previous: result.previous, next: result.next, reason },
+        },
+      });
+    }
   });
 
-  return { key: definition.key, previous, next, changed: true };
+  return results;
+}
+
+/** Change one setting (the settings centre). */
+export async function updatePlatformSetting(
+  input: { adminId: string; key: string; value: unknown; reason: string },
+  options: { client?: DbClient; guard?: SettingGuardContext } = {},
+): Promise<UpdateSettingResult> {
+  const definition = getSettingDefinition(input.key);
+  if (!definition) {
+    await assertAdmin(input.adminId, options.client ?? prisma);
+    throw new ApiError("UNKNOWN_SETTING", "That setting doesn't exist.", 404);
+  }
+  const [result] = await updatePlatformSettings(
+    { adminId: input.adminId, values: { [input.key]: input.value }, reason: input.reason },
+    options,
+  );
+  return result;
 }
 
 /** Kept for the group-class flow and its tests (D049). */

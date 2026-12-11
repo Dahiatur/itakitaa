@@ -20,7 +20,8 @@ export type AdminNavIcon =
   | "reports"
   | "reviews"
   | "audit"
-  | "settings";
+  | "settings"
+  | "design";
 
 export type AdminNavItem = {
   href: string;
@@ -78,7 +79,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "",
-    items: [{ href: "/admin/settings", label: "Settings", icon: "settings", permission: "settings.manage" }],
+    items: [
+      { href: "/admin/design", label: "Design", icon: "design", permission: "design.manage" },
+      { href: "/admin/settings", label: "Settings", icon: "settings", permission: "settings.manage" },
+    ],
   },
 ];
 

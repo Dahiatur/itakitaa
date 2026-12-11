@@ -42,7 +42,7 @@ describe("settings registry", () => {
   });
 
   it("uses the code defaults when nothing is stored", () => {
-    expect(resolvePlatformSettings([], env({}))).toEqual({
+    expect(resolvePlatformSettings([], env({}))).toMatchObject({
       commissionOneOnOnePercent: 15,
       commissionCohortPercent: 25,
       cohortMaxSeats: 10,
@@ -145,17 +145,13 @@ describe("setting guards", () => {
   });
 });
 
-function fakeClient(options: { role?: string; stored?: unknown } = {}) {
+function fakeClient(options: { role?: string; stored?: Array<{ key: string; value: unknown }> } = {}) {
   const upsert = vi.fn().mockResolvedValue({});
   const createAudit = vi.fn().mockResolvedValue({});
   const tx = { platformSetting: { upsert }, auditLog: { create: createAudit } };
   const client = {
     user: { findUnique: vi.fn().mockResolvedValue(options.role ? { role: options.role } : null) },
-    platformSetting: {
-      findUnique: vi
-        .fn()
-        .mockResolvedValue(options.stored === undefined ? null : { value: options.stored }),
-    },
+    platformSetting: { findMany: vi.fn().mockResolvedValue(options.stored ?? []) },
     $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
   return { client, upsert, createAudit };
@@ -191,7 +187,7 @@ describe("changing a setting", () => {
   });
 
   it("writes nothing when the value is unchanged", async () => {
-    const { client, upsert, createAudit } = fakeClient({ role: "ADMIN", stored: 18 });
+    const { client, upsert, createAudit } = fakeClient({ role: "ADMIN", stored: [{ key: SETTING_COMMISSION_ONE_ON_ONE, value: 18 }] });
     const result = await updatePlatformSetting(
       { adminId: "admin1", key: SETTING_COMMISSION_ONE_ON_ONE, value: 18, reason: "Same again" },
       { client: client as never, guard: preview },
