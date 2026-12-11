@@ -12,6 +12,10 @@ import {
   rejectPayment,
   submitPayment,
 } from "@/server/services/payment-service";
+import {
+  confirmStatementMatches,
+  matchStatementForAdmin,
+} from "@/server/services/statement-service";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -768,6 +772,90 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           prisma,
         ),
       ).rejects.toMatchObject({ code: "PAYOUT_ALREADY_PROCESSED" });
+    },
+    90_000,
+  );
+
+  it(
+    "blocks a confirm when the TrxID is already on another payment, unless the admin acknowledges it (D061)",
+    async () => {
+      const first = await submittedBooking(220);
+      const second = await submittedBooking(220);
+      const { trxId: sharedTrx } = await prisma.payment.findUniqueOrThrow({
+        where: { id: first.payment!.id },
+      });
+      await confirmPayment(admin.id, first.payment!.id, { now: baseNow }, prisma);
+      await prisma.payment.update({ where: { id: second.payment!.id }, data: { trxId: sharedTrx } });
+
+      await expect(
+        confirmPayment(admin.id, second.payment!.id, { now: baseNow }, prisma),
+      ).rejects.toMatchObject({ code: "TRX_ID_USED_ELSEWHERE" });
+      expect(
+        (await prisma.payment.findUniqueOrThrow({ where: { id: second.payment!.id } })).status,
+      ).toBe("SUBMITTED");
+
+      const forced = await confirmPayment(
+        admin.id,
+        second.payment!.id,
+        { now: baseNow, allowDuplicateTrxId: true },
+        prisma,
+      );
+      expect(forced.alreadyConfirmed).toBe(false);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "PAYMENT_CONFIRMED", entityId: second.payment!.id },
+      });
+      expect(JSON.stringify(audit.metadata)).toContain(first.code);
+    },
+    90_000,
+  );
+
+  it(
+    "matches a bKash statement and confirms only the payments it fully backs (D061)",
+    async () => {
+      const exact = await submittedBooking(300);
+      const short = await submittedBooking(300);
+      const [exactPay, shortPay] = await Promise.all([
+        prisma.payment.findUniqueOrThrow({ where: { id: exact.payment!.id } }),
+        prisma.payment.findUniqueOrThrow({ where: { id: short.payment!.id } }),
+      ]);
+      const unclaimedTrx = `ZZ${suffix.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase()}`;
+      const csv = [
+        "bKash statement,,,",
+        "Transaction ID,Date,From,Amount",
+        `${exactPay.trxId!.toLowerCase()},2026-11-02 12:01,8801712345678,"300.00"`,
+        `${shortPay.trxId},2026-11-02 12:05,01712345678,250`,
+        `${unclaimedTrx},2026-11-02 12:09,01999999999,500`,
+        "Total,,,1050",
+      ].join("\n");
+
+      const view = await matchStatementForAdmin(csv, undefined, prisma);
+      expect(view.ok).toBe(true);
+      if (!view.ok) return;
+      const byId = new Map(view.payments.map((p) => [p.paymentId, p]));
+      expect(byId.get(exactPay.id)?.outcome).toBe("ready");
+      expect(byId.get(shortPay.id)?.outcome).toBe("check");
+      expect(byId.get(shortPay.id)?.problems).toContain("AMOUNT_DIFFERS");
+      expect(view.unclaimed.map((r) => r.trxId)).toContain(unclaimedTrx);
+      expect(view.unclaimed.map((r) => r.trxId)).not.toContain(exactPay.trxId);
+
+      const result = await confirmStatementMatches(
+        admin.id,
+        { text: csv, paymentIds: [exactPay.id, shortPay.id] },
+        prisma,
+      );
+      expect(result.confirmed.map((c) => c.paymentId)).toEqual([exactPay.id]);
+      expect(result.skipped.map((s) => s.paymentId)).toEqual([shortPay.id]);
+
+      const [exactAfter, shortAfter] = await Promise.all([
+        prisma.payment.findUniqueOrThrow({ where: { id: exactPay.id } }),
+        prisma.payment.findUniqueOrThrow({ where: { id: shortPay.id } }),
+      ]);
+      expect(exactAfter.status).toBe("HELD");
+      expect(shortAfter.status).toBe("SUBMITTED");
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "PAYMENT_CONFIRMED", entityId: exactPay.id },
+      });
+      expect(JSON.stringify(audit.metadata)).toContain("bkash-statement");
     },
     90_000,
   );

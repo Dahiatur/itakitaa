@@ -9,6 +9,7 @@ import type { AdminQueueCounts } from "@/server/services/admin-overview-service"
 
 export type AdminNavIcon =
   | "overview"
+  | "bookings"
   | "classes"
   | "payments"
   | "tutors"
@@ -46,6 +47,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Operations",
     items: [
+      { href: "/admin/bookings", label: "Bookings", icon: "bookings", permission: "bookings.manage" },
       { href: "/admin/payments", label: "Payments", icon: "payments", permission: "payments.manage", badge: "submittedPayments", queueLabel: "Payments to confirm", urgent: true },
       { href: "/admin/cohorts", label: "Group classes", icon: "classes", permission: "cohorts.manage", badge: "underFilledCohorts", queueLabel: "Classes below minimum", urgent: true },
     ],

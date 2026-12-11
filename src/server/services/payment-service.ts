@@ -5,6 +5,7 @@ import type {
 } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { findOtherTrxIdUses } from "@/server/services/trx-id-queries";
 import { logger } from "@/lib/logger";
 import {
   ADMIN_CANCELLED_TERMS,
@@ -302,10 +303,25 @@ export type ConfirmPaymentResult = {
  * Meet link is snapshotted. A second, sequential call is idempotent and sends
  * no duplicate emails; a concurrent call loses the guarded transition.
  */
+export type StatementEvidence = {
+  /** Short fingerprint of the uploaded statement file. */
+  statement: string;
+  line: number;
+  amountPaisa: number;
+  sender: string | null;
+  time: string | null;
+};
+
 export async function confirmPayment(
   adminId: string,
   paymentId: string,
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /** The admin saw the "TrxID used elsewhere" warning and confirms anyway (D061). */
+    allowDuplicateTrxId?: boolean;
+    /** Set when the confirm came from a bKash statement match (D061). */
+    statement?: StatementEvidence;
+  } = {},
   client: DbClient = prisma,
 ): Promise<ConfirmPaymentResult> {
   await requireAdminActor(adminId, client);
@@ -351,6 +367,19 @@ export async function confirmPayment(
     throw new ApiError(
       "COHORT_CANCELLED",
       "This group class was cancelled, so the seat can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
+      409,
+    );
+  }
+
+  // One bKash transfer pays for one booking (D061).
+  const otherUses =
+    (await findOtherTrxIdUses([{ id: paymentId, trxId: payment.trxId }], client)).get(
+      paymentId,
+    ) ?? [];
+  if (otherUses.length > 0 && !options.allowDuplicateTrxId) {
+    throw new ApiError(
+      "TRX_ID_USED_ELSEWHERE",
+      `This TrxID is already on another record: ${otherUses.map((u) => u.label).join("; ")}. Check the bKash statement, then tick the box to confirm anyway or reject the payment.`,
       409,
     );
   }
@@ -419,6 +448,10 @@ export async function confirmPayment(
             tutorPayout: split.tutorPayout,
             trxId: payment.trxId,
             provider: payment.provider,
+            ...(otherUses.length > 0
+              ? { trxIdAlsoOn: otherUses.map((u) => u.label) }
+              : {}),
+            ...(options.statement ? { via: "bkash-statement", statement: options.statement } : {}),
           },
         },
       });

@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminPaymentActions } from "@/components/admin/AdminPaymentActions";
+import { ReviewTimerBadge } from "@/components/admin/ReviewTimerBadge";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { completionSplit } from "@/lib/money";
 import { getPaymentDetail } from "@/server/services/payment-queries";
+import { findOtherTrxIdUses } from "@/server/services/trx-id-queries";
 
 export const metadata: Metadata = {
   title: "Review payment",
@@ -37,10 +40,11 @@ export default async function AdminPaymentDetailPage({
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?callbackUrl=/admin/payments/${id}`);
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "payments.manage")) notFound();
 
   const payment = await getPaymentDetail(id);
   if (!payment) notFound();
+  const otherUses = (await findOtherTrxIdUses([payment])).get(payment.id) ?? [];
 
   const isSubmitted = payment.status === "SUBMITTED";
   const booking = payment.booking;
@@ -234,10 +238,20 @@ export default async function AdminPaymentDetailPage({
 
         <div className="space-y-4">
           {isSubmitted ? (
+            <div className="card flex items-center justify-between gap-3 p-4 text-sm">
+              <span className="text-muted">Review time</span>
+              <ReviewTimerBadge
+                submittedAt={payment.submittedAt}
+                expiresAt={booking.paymentReviewExpiresAt}
+              />
+            </div>
+          ) : null}
+          {isSubmitted ? (
             <AdminPaymentActions
               paymentId={payment.id}
               amount={payment.amountDue}
               claimedAmount={payment.claimedAmount}
+              otherUses={otherUses.map((use) => use.label)}
             />
           ) : (
             <div className="card p-5 text-sm leading-6 text-muted">

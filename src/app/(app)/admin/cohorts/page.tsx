@@ -7,6 +7,7 @@ import { AdminRescheduleForm } from "@/components/admin/AdminRescheduleForm";
 import { TIMEZONE } from "@/config/booking";
 import { cohortWhenLabel } from "@/components/cohorts/CohortSummaryCard";
 import { COHORT_RULES } from "@/config/cohorts";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { listCohortsForAdmin } from "@/server/services/cohort-service";
@@ -27,7 +28,7 @@ const fillCopy: Record<string, { label: string; className: string }> = {
 export default async function AdminCohortsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/cohorts");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "cohorts.manage")) notFound();
 
   const rows = await listCohortsForAdmin();
   const today = DateTime.now().setZone(TIMEZONE).toISODate() ?? "";
@@ -84,7 +85,7 @@ export default async function AdminCohortsPage() {
               <li key={cohort.id} id={cohort.code} className="card p-4 sm:p-5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <Link href={`/classes/${cohort.code}`} className="font-bold text-ink hover:text-brand-dark">
+                    <Link href={`/admin/cohorts/${cohort.id}`} className="font-bold text-ink hover:text-brand-dark">
                       {cohort.title}
                     </Link>
                     <p className="mt-1 text-sm text-muted">

@@ -2,11 +2,17 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
+import { ReviewTimerBadge } from "@/components/admin/ReviewTimerBadge";
+import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
+import { Badge } from "@/components/kit/Badge";
+import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listPaymentsForReview,
   listRecentPaymentDecisions,
 } from "@/server/services/payment-queries";
+import { findOtherTrxIdUses } from "@/server/services/trx-id-queries";
 
 export const metadata: Metadata = {
   title: "Payment queue",
@@ -32,34 +38,27 @@ export default async function AdminPaymentsPage(props: {
   const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payments");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "payments.manage")) notFound();
 
   const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([
     listPaymentsForReview({ q }),
     listRecentPaymentDecisions(),
   ]);
+  const otherUses = await findOtherTrxIdUses(pending);
+  const now = new Date();
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="pill bg-brand-soft text-brand-dark">Admin</span>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-            Payments to confirm
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Match each sender, transaction ID, and exact amount against the bKash
-            statement before confirming.
-          </p>
-        </div>
-        <Link
-          href="/admin"
-          className="btn-secondary min-h-10 px-3 py-2 text-sm"
-        >
-          Back to console
-        </Link>
-      </div>
+      <AdminPageHeader
+        title="Payments to confirm"
+        description={`Oldest first. Each payment has ${PAYMENT_REVIEW_HOURS} hours of review time; after that the booking expires and a full refund is queued.`}
+        actions={
+          <Link href="/admin/payments/statement" className="btn-primary min-h-10 px-3 py-2 text-sm">
+            Match a bKash statement
+          </Link>
+        }
+      />
 
       {searchParams.confirmed === "1" ? (
         <div className="success-box mt-5">
@@ -95,25 +94,45 @@ export default async function AdminPaymentsPage(props: {
         ) : (
           <ul className="mt-3 space-y-3">
             {pending.map((payment) => {
+              const uses = otherUses.get(payment.id) ?? [];
+              const amountDiffers =
+                payment.claimedAmount !== null &&
+                payment.claimedAmount !== payment.amountDue;
               return (
                 <li key={payment.id} className="card p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-bold">৳{payment.amountDue}</p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold">
+                        ৳{payment.amountDue}{" "}
+                        <span className="font-normal text-muted">· {payment.booking.code}</span>
+                      </p>
                       <p className="text-sm text-muted">
-                        {payment.booking.student.name} ·{" "}
-                        {payment.booking.tutor.user.name}
+                        {payment.booking.student.name} · {payment.booking.tutor.user.name}
+                        {payment.booking.cohort ? ` · ${payment.booking.cohort.title}` : ""}
                       </p>
                     </div>
-                    <span className="pill bg-accent-soft text-accent">
-                      {payment.booking.code}
-                    </span>
+                    <ReviewTimerBadge
+                      submittedAt={payment.submittedAt}
+                      expiresAt={payment.booking.paymentReviewExpiresAt}
+                      now={now}
+                    />
                   </div>
 
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  {uses.length > 0 || amountDiffers ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {uses.length > 0 ? (
+                        <Badge tone="warning">TrxID also on: {uses.map((u) => u.label).join("; ")}</Badge>
+                      ) : null}
+                      {amountDiffers ? (
+                        <Badge tone="warning">Student says ৳{payment.claimedAmount}, due ৳{payment.amountDue}</Badge>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                     <div>
                       <dt className="text-xs text-muted">Trx ID</dt>
-                      <dd className="font-mono font-medium">
+                      <dd className="break-all font-mono font-medium">
                         {payment.trxId ?? "—"}
                       </dd>
                     </div>

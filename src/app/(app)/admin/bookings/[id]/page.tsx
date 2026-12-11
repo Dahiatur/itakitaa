@@ -209,10 +209,10 @@ export default async function AdminBookingDetailPage({
             Audit trail
           </Link>
           <Link
-            href="/admin/payments"
+            href="/admin/bookings"
             className="btn-secondary min-h-10 px-3 py-2 text-sm"
           >
-            Payment queue
+            All bookings
           </Link>
         </div>
       </div>
@@ -492,8 +492,8 @@ export default async function AdminBookingDetailPage({
               </p>
               <div className="mt-3">
                 {booking.cohortId ? (
-                  <Link href="/admin/cohorts" className="btn-secondary min-h-10 px-3 py-2 text-sm">
-                    Open group classes
+                  <Link href={`/admin/cohorts/${booking.cohortId}`} className="btn-secondary min-h-10 px-3 py-2 text-sm">
+                    Open this group class
                   </Link>
                 ) : (
                   <AdminRescheduleForm

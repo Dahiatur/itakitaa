@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { confirmPaymentSchema } from "@/lib/validation/payment";
 import { confirmPayment } from "@/server/services/payment-service";
 
@@ -17,12 +17,14 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("payments.manage");
 
     const body = await readJson(request).catch(() => ({}));
-    confirmPaymentSchema.parse(body);
+    const input = confirmPaymentSchema.parse(body);
 
-    const result = await confirmPayment(admin.id, id);
+    const result = await confirmPayment(admin.id, id, {
+      allowDuplicateTrxId: input.acknowledgeDuplicate === true,
+    });
 
     return jsonOk({
       ...result,

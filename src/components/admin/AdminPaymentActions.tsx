@@ -14,11 +14,15 @@ export function AdminPaymentActions(props: {
   paymentId: string;
   amount: number;
   claimedAmount: number | null;
+  /** Other records with the same TrxID (D061). */
+  otherUses: string[];
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "reject">("idle");
   const [reason, setReason] = useState("");
   const [moneyReceived, setMoneyReceived] = useState(false);
+  const [acknowledgeDuplicate, setAcknowledgeDuplicate] = useState(false);
+  const duplicate = props.otherUses.length > 0;
   const [busy, setBusy] = useState<"confirm" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +36,7 @@ export function AdminPaymentActions(props: {
     setError(null);
     const result = await postJson<DecisionResponse>(
       `/api/admin/payments/${props.paymentId}/confirm`,
-      {},
+      duplicate ? { acknowledgeDuplicate } : {},
     );
     setBusy(null);
 
@@ -67,6 +71,30 @@ export function AdminPaymentActions(props: {
     <div className="card p-5">
       {error ? <div className="error-box mb-4">{error}</div> : null}
 
+      {duplicate ? (
+        <div className="error-box mb-4 leading-6">
+          <p className="font-semibold">This TrxID is already used on:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {props.otherUses.map((use) => (
+              <li key={use}>{use}</li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            One bKash transfer can only pay for one booking. Reject unless the
+            statement shows a separate payment.
+          </p>
+          <label className="mt-3 flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4"
+              checked={acknowledgeDuplicate}
+              onChange={(event) => setAcknowledgeDuplicate(event.target.checked)}
+            />
+            <span>I checked the statement and this is a separate payment.</span>
+          </label>
+        </div>
+      ) : null}
+
       {props.claimedAmount !== null && props.claimedAmount !== props.amount ? (
         <div className="mb-4 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm leading-6">
           The student claimed <strong>৳{props.claimedAmount}</strong>, but the
@@ -84,7 +112,7 @@ export function AdminPaymentActions(props: {
         <button
           type="button"
           className="btn-primary w-full sm:w-auto"
-          disabled={busy !== null}
+          disabled={busy !== null || (duplicate && !acknowledgeDuplicate)}
           onClick={() => void confirm()}
         >
           {busy === "confirm" ? "Confirming…" : `Confirm ৳${props.amount} received`}

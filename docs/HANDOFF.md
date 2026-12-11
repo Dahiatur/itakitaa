@@ -78,6 +78,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-11 — D061 admin panel, step 2 (operations)
+
+- `/admin/bookings` lists all sessions with views, filters and search; `/admin/cohorts/[id]` shows one group class with every seat.
+- Payment queue and payment page show the 12-hour review clock and warn on a TrxID used elsewhere or a claimed amount that differs. Confirming a reused TrxID needs an explicit tick (audited).
+- `/admin/payments/statement` matches a bKash statement CSV to waiting payments and confirms clean matches in one go. Parser and matcher: `src/lib/bkash-statement.ts`; server side: `src/server/services/statement-service.ts`.
+- No migration. Next: step 3 (guided no-show decision, refund queue, disputes inbox).
+
 ### 2026-12-11 — D060 admin Design section
 
 - `/admin/design` edits the site's look: brand, highlighter and band colours (contrast-checked), corners, an announcement bar, the home headline and which home sections show. Draft and live preview first, then Publish (audited, cache cleared).
