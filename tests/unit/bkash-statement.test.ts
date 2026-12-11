@@ -179,3 +179,16 @@ describe("money in versus money out", () => {
     expect(parsed.ok && parsed.rows.map((r) => r.trxId)).toEqual(["AB12CD34EF", "YZ12AB34CD", "ST34UV56WX"]);
   });
 });
+
+describe("the sample statement in docs", () => {
+  it("parses into three money-in rows", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const text = await readFile("docs/samples/bkash-statement-example.csv", "utf8");
+    const parsed = parseBkashStatement(text);
+    expect(parsed.ok && parsed.rows.map((r) => r.trxId)).toEqual([
+      "EXAMPLE0001",
+      "EXAMPLE0002",
+      "EXAMPLE0003",
+    ]);
+  });
+});

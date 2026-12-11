@@ -1,0 +1,7 @@
+bKash Account Statement,,,,,
+Account: 01XXXXXXXXX (example),,,,,
+Date,Transaction ID,Transaction Type,From,Amount,Balance
+12/12/2026 00:21,EXAMPLE0001,Send Money Received,01700000001,220.00,1400.00
+12/12/2026 05:02,EXAMPLE0002,Send Money Received,8801700000002,200.00,1600.00
+12/12/2026 08:05,EXAMPLE0003,Send Money Received,017XXXXX003,250.00,1850.00
+12/12/2026 10:55,EXAMPLE0004,Cash Out,,500.00,1350.00
