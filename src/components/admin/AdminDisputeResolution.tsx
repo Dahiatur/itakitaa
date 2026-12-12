@@ -9,7 +9,12 @@ import {
   disputeOutcomes,
   type DisputeOutcomeValue,
 } from "@/config/completion";
-import { defaultDisputeAmounts } from "@/lib/disputes";
+import {
+  DISPUTE_TEMPLATES,
+  DISPUTE_TEMPLATES_BY_KEY,
+  type DisputeTemplateKey,
+} from "@/config/dispute-templates";
+import { defaultDisputeAmounts, templateAmounts } from "@/lib/disputes";
 import { postJson } from "@/lib/client-api";
 
 type ResolveResult = {
@@ -20,23 +25,49 @@ export function AdminDisputeResolution({
   disputeId,
   amountDue,
   tutorPayout,
+  suggestedTemplate,
 }: {
   disputeId: string;
   amountDue: number;
   tutorPayout: number;
+  /** The ready-made outcome the evidence points to (D062). */
+  suggestedTemplate: DisputeTemplateKey | null;
 }) {
   const router = useRouter();
-  const [outcome, setOutcome] = useState<DisputeOutcomeValue>("RELEASE_FULL");
-  const initial = defaultDisputeAmounts("RELEASE_FULL", amountDue, tutorPayout);
+  const start = suggestedTemplate
+    ? DISPUTE_TEMPLATES_BY_KEY[suggestedTemplate]
+    : null;
+  const [templateKey, setTemplateKey] = useState<DisputeTemplateKey | null>(
+    suggestedTemplate,
+  );
+  const [outcome, setOutcome] = useState<DisputeOutcomeValue>(
+    start?.outcome ?? "RELEASE_FULL",
+  );
+  const initial = start
+    ? templateAmounts(start, amountDue, tutorPayout)
+    : defaultDisputeAmounts("RELEASE_FULL", amountDue, tutorPayout);
   const [refundAmount, setRefundAmount] = useState(String(initial.refundAmount));
   const [payoutAmount, setPayoutAmount] = useState(String(initial.payoutAmount));
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(start?.note ?? "");
+
+  function chooseTemplate(key: DisputeTemplateKey) {
+    const template = DISPUTE_TEMPLATES_BY_KEY[key];
+    const amounts = templateAmounts(template, amountDue, tutorPayout);
+    setTemplateKey(key);
+    setOutcome(template.outcome);
+    setRefundAmount(String(amounts.refundAmount));
+    setPayoutAmount(String(amounts.payoutAmount));
+    setNote(template.note);
+    setDone(null);
+    setError(null);
+  }
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   function chooseOutcome(next: DisputeOutcomeValue) {
+    setTemplateKey(null);
     setOutcome(next);
     const amounts = defaultDisputeAmounts(next, amountDue, tutorPayout);
     setRefundAmount(String(amounts.refundAmount));
@@ -57,6 +88,7 @@ export function AdminDisputeResolution({
         refundAmount: Number(refundAmount),
         payoutAmount: Number(payoutAmount),
         resolutionNote: note,
+        templateKey: templateKey ?? undefined,
       },
     );
 
@@ -86,7 +118,32 @@ export function AdminDisputeResolution({
         for the actual bKash transfer.
       </p>
 
-      <div className="mt-4 space-y-1.5">
+      <h3 className="mt-4 text-sm font-semibold">Ready-made outcomes</h3>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {DISPUTE_TEMPLATES.map((template) => (
+          <button
+            key={template.key}
+            type="button"
+            onClick={() => chooseTemplate(template.key)}
+            aria-pressed={templateKey === template.key}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+              templateKey === template.key
+                ? "border-brand bg-brand-soft text-brand-dark"
+                : "border-line bg-paper text-ink"
+            }`}
+          >
+            {template.label}
+            {template.key === suggestedTemplate ? " · suggested" : ""}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs leading-5 text-muted">
+        A template fills in the outcome, amounts and note below. Edit any of
+        them before closing.
+      </p>
+
+      <h3 className="mt-4 text-sm font-semibold">Outcome</h3>
+      <div className="mt-2 space-y-1.5">
         {disputeOutcomes.map((value) => (
           <label
             key={value}
@@ -125,7 +182,10 @@ export function AdminDisputeResolution({
             max={amountDue}
             step={1}
             value={refundAmount}
-            onChange={(event) => setRefundAmount(event.target.value)}
+            onChange={(event) => {
+              setTemplateKey(null);
+              setRefundAmount(event.target.value);
+            }}
             className="input mt-1 min-h-10 w-full"
           />
         </label>
@@ -137,7 +197,10 @@ export function AdminDisputeResolution({
             max={tutorPayout}
             step={1}
             value={payoutAmount}
-            onChange={(event) => setPayoutAmount(event.target.value)}
+            onChange={(event) => {
+              setTemplateKey(null);
+              setPayoutAmount(event.target.value);
+            }}
             className="input mt-1 min-h-10 w-full"
           />
         </label>

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,13 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-12 — D062 admin panel, step 3 (no-shows, refunds, disputes)
+
+- `/admin/bookings/[id]/no-show`: join clicks and chat side by side, the rule preselected, a reason required to go against the records (checked server side). No-shows now work after the session ends (`COMPLETION_PENDING`). A started group class can refund every seat with one tutor strike.
+- `/admin/refunds`: one transfer per booking with the number to send to and one TrxID for all its rows; a TrxID used elsewhere is refused.
+- `/admin/disputes`: deadlines (24h reply, 72h decision), both sides' statements (participants write from the booking page), attendance evidence and ready-made outcomes on the case page.
+- Migration `20261212000000_d062_dispute_statements` (new table only). Run `npm run prisma:deploy` on production before or with the merge. Next: step 4 (people and safety).
 
 ### 2026-12-11 — D061 admin panel, step 2 (operations)
 

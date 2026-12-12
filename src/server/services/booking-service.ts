@@ -97,6 +97,10 @@ export const bookingViewSelect = {
       details: true,
       openedById: true,
       createdAt: true,
+      statements: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, authorId: true, body: true, createdAt: true },
+      },
     },
   },
   review: {

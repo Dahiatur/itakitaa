@@ -110,3 +110,21 @@ export const statementMatchSchema = z.object({
 export const statementConfirmSchema = statementMatchSchema.extend({
   paymentIds: z.array(z.string().min(1).max(64)).min(1, "Pick at least one payment.").max(200),
 });
+
+/** One TrxID for every pending refund on a booking (D062). */
+export const markBookingRefundsPaidSchema = z.object({
+  trxId: markRefundPaidSchema.shape.trxId,
+  refundIds: z
+    .array(z.string().min(1).max(40))
+    .min(1, "Refresh the queue and try again.")
+    .max(10),
+});
+
+/** Tutor missed a group class that already started (D062). */
+export const cohortTutorNoShowSchema = z.object({
+  note: z
+    .string({ error: "Write what happened." })
+    .trim()
+    .min(10, "Write a short reason for the record, at least 10 characters.")
+    .max(500, "Keep the reason under 500 characters."),
+});

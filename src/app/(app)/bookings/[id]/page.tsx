@@ -19,7 +19,13 @@ import {
   bookingProgressStep,
   type DashboardBookingStatus,
 } from "@/lib/dashboard";
-import { AUTO_RELEASE_HOURS, disputeReasonLabel } from "@/config/completion";
+import {
+  AUTO_RELEASE_HOURS,
+  DISPUTE_REPLY_HOURS,
+  DISPUTE_STATEMENTS_PER_PERSON,
+  disputeReasonLabel,
+} from "@/config/completion";
+import { DisputeStatementPanel } from "@/components/booking/DisputeStatementPanel";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { getCurrentUser } from "@/lib/current-user";
 import { getPusherClientConfig, getSupportWhatsapp } from "@/lib/env";
@@ -579,6 +585,22 @@ export default async function BookingDetailPage({
               details. You can continue messaging below, and we&apos;ll email you
               with any updates.
             </p>
+            <DisputeStatementPanel
+              bookingId={booking.id}
+              isOpener={booking.dispute.openedById === user.id}
+              replyDueIso={new Date(
+                booking.dispute.createdAt.getTime() +
+                  DISPUTE_REPLY_HOURS * 3_600_000,
+              ).toISOString()}
+              mine={booking.dispute.statements
+                .filter((s) => s.authorId === user.id)
+                .map((s) => ({
+                  id: s.id,
+                  body: s.body,
+                  at: fullDateTime.format(s.createdAt),
+                }))}
+              limit={DISPUTE_STATEMENTS_PER_PERSON}
+            />
           </section>
         ) : null}
 

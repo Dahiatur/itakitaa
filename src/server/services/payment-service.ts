@@ -6,6 +6,12 @@ import type {
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { findOtherTrxIdUses } from "@/server/services/trx-id-queries";
+import { getAttendanceEvidence } from "@/server/services/attendance-queries";
+import {
+  NO_SHOW_OVERRIDE_NOTE_MIN_LENGTH,
+  noShowNeedsReason,
+  type NoShowVerdict,
+} from "@/lib/no-show";
 import { logger } from "@/lib/logger";
 import {
   ADMIN_CANCELLED_TERMS,
@@ -749,7 +755,10 @@ export async function cancelConfirmedBooking(
   await client.$transaction(
     async (tx) => {
       const bookingUpdate = await tx.booking.updateMany({
-        where: { id: booking.id, status: "CONFIRMED" },
+        where: {
+          id: booking.id,
+          status: { in: ["CONFIRMED", "COMPLETION_PENDING"] },
+        },
         data: {
           status: "CANCELLED",
           cancelledAt: now,
@@ -898,6 +907,48 @@ export type RefundPaidResult = {
   paymentStatus: string;
 };
 
+/**
+ * One bKash transfer pays one thing (D062). A refund TrxID may be shared by
+ * the refunds of one booking (session refund and goodwill sent together), but
+ * never with another booking's refund, any payout, or any student payment.
+ */
+async function assertRefundTrxIdUnused(
+  trxId: string,
+  bookingId: string,
+  client: DbClient,
+): Promise<void> {
+  const [refund, payout, payment] = await Promise.all([
+    client.refund.findFirst({
+      where: { trxId, bookingId: { not: bookingId } },
+      select: { booking: { select: { code: true } } },
+    }),
+    client.payout.findFirst({
+      where: { trxId },
+      select: { booking: { select: { code: true } } },
+    }),
+    client.payment.findFirst({
+      where: { OR: [{ trxId }, { providerRef: trxId }] },
+      select: { booking: { select: { code: true } } },
+    }),
+  ]);
+
+  const clash = refund
+    ? `a refund on ${refund.booking.code}`
+    : payout
+      ? `a tutor payout on ${payout.booking.code}`
+      : payment
+        ? `the student payment on ${payment.booking.code}`
+        : null;
+
+  if (clash) {
+    throw new ApiError(
+      "TRX_ID_ALREADY_USED",
+      `That transaction ID is already recorded for ${clash}. Check the bKash app for the ID of this refund.`,
+      409,
+    );
+  }
+}
+
 export async function markRefundPaid(
   adminId: string,
   refundId: string,
@@ -959,6 +1010,8 @@ export async function markRefundPaid(
       409,
     );
   }
+
+  await assertRefundTrxIdUnused(trxId, refund.bookingId, client);
 
   let refundedAmount = refund.payment.refundedAmount;
   let paymentStatus: string = refund.payment.status;
@@ -1222,7 +1275,15 @@ export async function markNoShow(
   adminId: string,
   bookingId: string,
   input: { party: "STUDENT" | "TUTOR"; note?: string },
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /**
+     * Set false for every seat after the first when a whole group class is
+     * refunded for one tutor absence, so the tutor gets one strike, not one
+     * per student (D062).
+     */
+    recordStrike?: boolean;
+  } = {},
   client: DbClient = prisma,
 ): Promise<NoShowResult> {
   await requireAdminActor(adminId, client);
@@ -1259,13 +1320,35 @@ export async function markNoShow(
     );
   }
 
-  if (booking.status !== "CONFIRMED") {
+  // After the session ends the cron moves it to COMPLETION_PENDING, which is
+  // exactly when a no-show is usually reported (D062).
+  if (booking.status !== "CONFIRMED" && booking.status !== "COMPLETION_PENDING") {
     throw new ApiError(
       "CANNOT_DECLARE_NO_SHOW",
       "No-shows can only be recorded on a confirmed booking. Refresh the page.",
       409,
     );
   }
+
+  // Guided decision (D062): going against the join records, or deciding
+  // without any, needs a written reason.
+  const evidence = await getAttendanceEvidence(booking.id, now, client);
+  const suggestedParty = evidence?.assessment.suggestedParty ?? null;
+  const verdict: NoShowVerdict = evidence?.assessment.verdict ?? "NO_EVIDENCE";
+  const note = input.note?.trim() ?? "";
+  if (
+    noShowNeedsReason({ suggestedParty }, input.party) &&
+    note.length < NO_SHOW_OVERRIDE_NOTE_MIN_LENGTH
+  ) {
+    throw new ApiError(
+      "NO_SHOW_REASON_REQUIRED",
+      suggestedParty
+        ? "The join records point the other way. Write a short reason (what the two people told you) before recording this."
+        : "The join records don't show who missed the session. Write a short reason (what the two people told you) before recording this.",
+      422,
+    );
+  }
+  const recordStrike = options.recordStrike ?? true;
 
   const terms =
     input.party === "STUDENT" ? STUDENT_NO_SHOW_TERMS : TUTOR_NO_SHOW_TERMS;
@@ -1303,7 +1386,10 @@ export async function markNoShow(
   await client.$transaction(
     async (tx) => {
       const bookingUpdate = await tx.booking.updateMany({
-        where: { id: booking.id, status: "CONFIRMED" },
+        where: {
+          id: booking.id,
+          status: { in: ["CONFIRMED", "COMPLETION_PENDING"] },
+        },
         data: {
           status: "CANCELLED",
           cancelledAt: now,
@@ -1320,8 +1406,9 @@ export async function markNoShow(
         );
       }
 
-      // A student no-show isn't the tutor's cancellation.
-      if (input.party === "TUTOR") {
+      // A student no-show isn't the tutor's cancellation, and a whole group
+      // class counts once.
+      if (input.party === "TUTOR" && recordStrike) {
         await tx.tutorProfile.update({
           where: { id: booking.tutorId },
           data: { sessionsCancelled: { increment: 1 } },
@@ -1390,7 +1477,7 @@ export async function markNoShow(
         });
       }
 
-      if (input.party === "TUTOR") {
+      if (input.party === "TUTOR" && recordStrike) {
         const strike = await tx.strike.create({
           data: {
             userId: booking.tutor.userId,
@@ -1431,6 +1518,9 @@ export async function markNoShow(
             payoutId,
             strikeId,
             note: input.note?.trim() || null,
+            evidenceVerdict: verdict,
+            suggestedParty,
+            followedSuggestion: suggestedParty === input.party,
           },
         },
       });
@@ -1588,4 +1678,52 @@ export async function expirePaymentReviews(
   }
 
   return { expired };
+}
+
+export type BookingRefundsPaidResult = {
+  bookingId: string;
+  refundIds: string[];
+  total: number;
+};
+
+/**
+ * Marks every pending refund on one booking as sent with a single bKash TrxID
+ * (D062), for when the session refund and goodwill went out as one transfer.
+ * Each row still goes through `markRefundPaid`, so its guards, payment totals,
+ * audit row and email are unchanged.
+ */
+export async function markBookingRefundsPaid(
+  adminId: string,
+  bookingId: string,
+  input: { trxId: string; refundIds: string[] },
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<BookingRefundsPaidResult> {
+  await requireAdminActor(adminId, client);
+
+  const pending = await client.refund.findMany({
+    where: { bookingId, status: "PENDING" },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, amount: true },
+  });
+
+  const expected = [...input.refundIds].sort().join(",");
+  const actual = pending.map((r) => r.id).sort().join(",");
+  if (pending.length === 0 || expected !== actual) {
+    throw new ApiError(
+      "REFUNDS_CHANGED",
+      "The refunds on this booking changed since you opened the queue. Refresh and check the total again.",
+      409,
+    );
+  }
+
+  for (const refund of pending) {
+    await markRefundPaid(adminId, refund.id, { trxId: input.trxId }, options, client);
+  }
+
+  return {
+    bookingId,
+    refundIds: pending.map((r) => r.id),
+    total: pending.reduce((sum, r) => sum + r.amount, 0),
+  };
 }

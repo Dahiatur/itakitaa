@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import {
+  DISPUTE_STATEMENTS_PER_PERSON,
   disputeOutcomeLabels,
   type DisputeOutcomeValue,
 } from "@/config/completion";
@@ -284,6 +285,7 @@ export async function resolveDispute(
             refundId,
             payoutId,
             resolutionNote: note,
+            templateKey: input.templateKey ?? null,
           },
         },
       });
@@ -308,4 +310,96 @@ export async function resolveDispute(
         ? `Dispute closed. A ৳${split.refundAmount} refund is waiting in the refund queue.`
         : `Dispute closed. A ৳${split.payoutAmount} payout is waiting in the payout queue.`,
   };
+}
+
+export type DisputeStatementResult = {
+  statementId: string;
+  disputeId: string;
+};
+
+/**
+ * A participant adds their side to an open dispute (D062). Either person on
+ * the booking may write, up to a few statements each, until the team decides.
+ */
+export async function addDisputeStatement(
+  userId: string,
+  bookingId: string,
+  input: { body: string },
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<DisputeStatementResult> {
+  const now = options.now ?? new Date();
+
+  const booking = await client.booking.findFirst({
+    where: {
+      id: bookingId,
+      OR: [{ studentId: userId }, { tutor: { userId } }],
+    },
+    select: {
+      id: true,
+      code: true,
+      studentId: true,
+      dispute: { select: { id: true, status: true } },
+    },
+  });
+
+  if (!booking) {
+    throw new ApiError(
+      "BOOKING_NOT_FOUND",
+      "We couldn't find that booking.",
+      404,
+    );
+  }
+
+  const dispute = booking.dispute;
+  if (!dispute || dispute.status !== "OPEN") {
+    throw conflict(
+      "DISPUTE_NOT_OPEN",
+      "There's no open concern on this booking any more. Refresh the page.",
+    );
+  }
+
+  const written = await client.disputeStatement.count({
+    where: { disputeId: dispute.id, authorId: userId },
+  });
+  if (written >= DISPUTE_STATEMENTS_PER_PERSON) {
+    throw conflict(
+      "DISPUTE_STATEMENT_LIMIT",
+      "You've already sent the most we can take on this concern. Our team has everything and will be in touch.",
+    );
+  }
+
+  const role = booking.studentId === userId ? "STUDENT" : "TUTOR";
+
+  const statement = await client.$transaction(async (tx) => {
+    const created = await tx.disputeStatement.create({
+      data: {
+        disputeId: dispute.id,
+        authorId: userId,
+        role,
+        body: input.body.trim(),
+        createdAt: now,
+      },
+      select: { id: true },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: userId,
+        action: "DISPUTE_STATEMENT_ADDED",
+        entityType: "Dispute",
+        entityId: dispute.id,
+        metadata: {
+          bookingId: booking.id,
+          bookingCode: booking.code,
+          statementId: created.id,
+          role,
+        },
+      },
+    });
+
+    return created;
+  });
+
+  return { statementId: statement.id, disputeId: dispute.id };
 }

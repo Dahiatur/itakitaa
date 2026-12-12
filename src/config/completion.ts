@@ -71,3 +71,13 @@ export const disputeReasonLabels: Record<DisputeReason, string> = {
 export function disputeReasonLabel(reason: string): string {
   return disputeReasonLabels[reason as DisputeReason] ?? "A concern";
 }
+
+/**
+ * Dispute deadlines (D062). The other person has this long to give their side
+ * after a dispute opens; the team aims to decide within the second window.
+ */
+export const DISPUTE_REPLY_HOURS = 24;
+export const DISPUTE_DECISION_HOURS = 72;
+
+/** Each person can add this many statements to one dispute. */
+export const DISPUTE_STATEMENTS_PER_PERSON = 3;

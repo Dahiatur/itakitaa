@@ -7,7 +7,7 @@ import { postJson } from "@/lib/client-api";
 type AdminAction = {
   key: string;
   label: string;
-  endpoint: "cancel" | "no-show";
+  endpoint: "cancel";
   payload: Record<string, unknown>;
   confirmText: string;
   danger?: boolean;
@@ -45,24 +45,6 @@ export function AdminBookingActions({ bookingId }: { bookingId: string }) {
       confirmText:
         "Cancel on behalf of the itakitaa team with a 100% refund and no tutor payout?",
     },
-    {
-      key: "no-show-student",
-      label: "Student no-show",
-      endpoint: "no-show",
-      payload: { party: "STUDENT", note },
-      confirmText:
-        "Record a student no-show? The student gets 0% back and the tutor is paid as for a completed session.",
-      danger: true,
-    },
-    {
-      key: "no-show-tutor",
-      label: "Tutor no-show — refund",
-      endpoint: "no-show",
-      payload: { party: "TUTOR", note },
-      confirmText:
-        "Record a tutor no-show and refund? This creates a 100% refund, ৳20 goodwill, no payout, and a NO_SHOW strike. If the student would rather have a new time, use Reschedule instead.",
-      danger: true,
-    },
   ];
 
   async function run(action: AdminAction) {
@@ -89,10 +71,11 @@ export function AdminBookingActions({ bookingId }: { bookingId: string }) {
 
   return (
     <div className="card p-5">
-      <h2 className="text-base font-bold">Cancellation &amp; no-show</h2>
+      <h2 className="text-base font-bold">Cancel</h2>
       <p className="mt-1 text-sm leading-6 text-muted">
-        Only use these after checking the join logs, chat, and any report. Every
-        action writes an audit row and creates the money rows immediately.
+        For a cancellation before the session. If someone didn&apos;t turn up,
+        use the no-show decision instead. Every action writes an audit row and
+        creates the money rows immediately.
       </p>
 
       <label htmlFor="admin-booking-note" className="label mt-4">

@@ -219,6 +219,7 @@ model User {
   auditLogs         AuditLog[]               @relation("AuditActor")
   flags             FraudFlag[]              @relation("FlagSender")
   disputesOpened    Dispute[]                @relation("DisputeOpener")
+  disputeStatements DisputeStatement[]       @relation("DisputeStatements")
   emailLogs         EmailLog[]
 
   @@index([role])
@@ -515,10 +516,27 @@ model Dispute {
   resolvedAt     DateTime?       @db.Timestamptz(3)
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
 
-  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
-  openedBy User    @relation("DisputeOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  booking    Booking            @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  openedBy   User               @relation("DisputeOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  statements DisputeStatement[]
 
   @@index([status, createdAt])
+}
+
+/// One person's side of a dispute (D062). The opener's first account stays in
+/// `Dispute.details`; replies and follow-ups from either side live here.
+model DisputeStatement {
+  id        String   @id @default(cuid())
+  disputeId String
+  authorId  String
+  role      JoinRole
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Restrict)
+  author  User    @relation("DisputeStatements", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([disputeId, createdAt])
 }
 
 model Message {

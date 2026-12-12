@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminAttendanceEvidence } from "@/components/admin/AdminAttendanceEvidence";
 import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
+import { DisputeClockBadge } from "@/components/admin/DisputeClockBadge";
 import { AdminDisputeResolution } from "@/components/admin/AdminDisputeResolution";
 import {
   disputeOutcomeLabels,
@@ -9,6 +11,8 @@ import {
   type DisputeOutcomeValue,
 } from "@/config/completion";
 import { getCurrentUser } from "@/lib/current-user";
+import { disputeClock, suggestDisputeTemplate } from "@/lib/disputes";
+import { getAttendanceEvidence } from "@/server/services/attendance-queries";
 import { getAdminChatData } from "@/server/services/chat-service";
 import { getDisputeById } from "@/server/services/dispute-queries";
 import { getAdminBookingDetail } from "@/server/services/payment-queries";
@@ -41,9 +45,43 @@ export default async function AdminDisputeDetailPage({
   const booking = await getAdminBookingDetail(dispute.booking.id);
   if (!booking) notFound();
 
-  const chat = await getAdminChatData(booking.id);
+  const now = new Date();
+  const [chat, evidence] = await Promise.all([
+    getAdminChatData(booking.id),
+    getAttendanceEvidence(booking.id, now),
+  ]);
+  if (!evidence) notFound();
   const open = dispute.status === "OPEN" && booking.status === "DISPUTED";
   const payment = booking.payment;
+  const clock = disputeClock({
+    createdAt: dispute.createdAt,
+    open: dispute.status === "OPEN",
+    openedById: dispute.openedById,
+    statementAuthorIds: dispute.statements.map((s) => s.authorId),
+    now,
+  });
+  const openerRole =
+    dispute.openedById === booking.studentId ? "Student" : "Tutor";
+  const otherName =
+    dispute.openedById === booking.studentId
+      ? booking.tutor.user.name
+      : booking.student.name;
+  const sides = [
+    {
+      id: "opening",
+      who: `${dispute.openedBy.name} · ${openerRole.toLowerCase()}, opened the case`,
+      at: dispute.createdAt,
+      body: dispute.details,
+      student: openerRole === "Student",
+    },
+    ...dispute.statements.map((s) => ({
+      id: s.id,
+      who: `${s.author.name} · ${s.role.toLowerCase()}`,
+      at: s.createdAt,
+      body: s.body,
+      student: s.role === "STUDENT",
+    })),
+  ];
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -58,6 +96,15 @@ export default async function AdminDisputeDetailPage({
             {dateTime.format(dispute.createdAt)} by {dispute.openedBy.name} (
             {dispute.openedBy.role.toLowerCase()})
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <DisputeClockBadge clock={clock} now={now} />
+            {open ? (
+              <span>
+                Reply due {dateTime.format(clock.replyDueAt)} · decide by{" "}
+                {dateTime.format(clock.decideBy)}
+              </span>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -85,23 +132,54 @@ export default async function AdminDisputeDetailPage({
         <div className="space-y-4">
           <section className="card border-danger/30 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">The concern</h2>
+              <h2 className="text-base font-bold">Both sides</h2>
               <span className="pill bg-danger-soft text-danger">
                 {dispute.status.toLowerCase()}
               </span>
             </div>
-            <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-6">
-              {dispute.details}
-            </p>
+            <ul className="mt-3 space-y-3">
+              {sides.map((side) => (
+                <li
+                  key={side.id}
+                  className={`rounded-xl border px-3 py-2.5 ${
+                    side.student
+                      ? "border-line bg-cream/60 sm:mr-8"
+                      : "border-brand/20 bg-brand-soft/40 sm:ml-8"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-muted">
+                    {side.who} · {dateTime.format(side.at)}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm leading-6">
+                    {side.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {!clock.otherSideReplied && open ? (
+              <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-sm leading-6 text-muted">
+                {otherName} hasn&apos;t given their side yet. They can write it
+                on the booking page until {dateTime.format(clock.replyDueAt)};
+                after that you can decide without it.
+              </p>
+            ) : null}
             <p className="mt-3 text-xs text-muted">
               {booking.student.name} with {booking.tutor.user.name} ·{" "}
               {booking.courseName} · session{" "}
-              {dateTime.format(booking.startAt)} (Dhaka)
+              {dateTime.format(booking.startAt)}
             </p>
           </section>
 
+          <AdminAttendanceEvidence
+            evidence={evidence}
+            startAt={booking.startAt}
+            studentName={booking.student.name}
+            tutorName={booking.tutor.user.name}
+            isGroupSeat={booking.cohortId !== null}
+          />
+
           <section className="card p-5">
-            <h2 className="text-base font-bold">Evidence</h2>
+            <h2 className="text-base font-bold">Payment and confirmations</h2>
             <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">Payment</dt>
@@ -149,36 +227,6 @@ export default async function AdminDisputeDetailPage({
               </div>
             </dl>
 
-            <h3 className="mt-5 text-sm font-semibold">Meet-link clicks</h3>
-            {booking.joinLogs.length === 0 ? (
-              <p className="mt-2 rounded-xl border border-dashed border-line bg-cream/60 px-3 py-3 text-sm leading-6 text-muted">
-                No clicks recorded. This does not prove attendance either way —
-                ask both people what happened before deciding.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-1.5 text-sm">
-                {booking.joinLogs.map((log) => (
-                  <li
-                    key={log.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
-                  >
-                    <span>
-                      <strong>{log.user.name}</strong>{" "}
-                      <span className="text-muted">
-                        ({log.role.toLowerCase()}) opened the link
-                      </span>
-                    </span>
-                    <span className="text-xs text-muted">
-                      {dateTime.format(log.clickedAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-2 text-xs leading-5 text-muted">
-              A click only records that the saved Meet link was opened. It does
-              not prove the session happened or how long anyone stayed.
-            </p>
           </section>
 
           <AdminChatTranscript messages={chat.messages} reports={chat.reports} />
@@ -190,6 +238,10 @@ export default async function AdminDisputeDetailPage({
               disputeId={dispute.id}
               amountDue={payment.amountDue}
               tutorPayout={payment.tutorPayout}
+              suggestedTemplate={suggestDisputeTemplate(
+                dispute.reason,
+                evidence.assessment.verdict,
+              )}
             />
           ) : (
             <section className="card p-5">
