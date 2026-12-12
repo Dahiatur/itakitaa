@@ -504,16 +504,32 @@ export default async function AdminBookingDetailPage({
               </div>
             </section>
           ) : null}
+          {booking.status === "CONFIRMED" ||
+          booking.status === "COMPLETION_PENDING" ? (
+            <section className="card p-5">
+              <h2 className="text-base font-bold">Someone didn&apos;t turn up?</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                The no-show decision shows who opened the Meet link and the
+                chat side by side, then suggests the outcome under the rules.
+              </p>
+              <Link
+                href={`/admin/bookings/${booking.id}/no-show`}
+                className="btn-primary mt-3 min-h-10 px-3 py-2 text-sm"
+              >
+                Decide a no-show
+              </Link>
+            </section>
+          ) : null}
           {booking.status === "CONFIRMED" ? (
             <AdminBookingActions bookingId={booking.id} />
-          ) : (
+          ) : booking.status === "COMPLETION_PENDING" ? null : (
             <div className="card p-5 text-sm leading-6 text-muted">
               <h2 className="text-base font-bold text-ink">
                 No action available
               </h2>
               <p className="mt-2">
                 Cancellation and no-show actions only apply to confirmed
-                bookings. This one is{" "}
+                sessions. This one is{" "}
                 <strong className="text-ink">
                   {booking.status.replaceAll("_", " ").toLowerCase()}
                 </strong>

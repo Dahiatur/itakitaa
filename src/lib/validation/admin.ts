@@ -71,6 +71,16 @@ export const resolveDisputeSchema = z
       .min(0, "A payout can't be negative.")
       .optional(),
     resolutionNote,
+    /** The ready-made outcome the admin started from, for the audit log (D062). */
+    templateKey: z
+      .enum([
+        "SESSION_HAPPENED",
+        "TUTOR_ABSENT",
+        "STUDENT_ABSENT",
+        "CUT_SHORT",
+        "POOR_SESSION",
+      ])
+      .optional(),
   })
   .superRefine((value, context) => {
     if (

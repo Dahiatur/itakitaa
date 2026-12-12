@@ -14,6 +14,7 @@ import {
   markNoShow,
   submitPayment,
 } from "@/server/services/payment-service";
+import { markCohortTutorNoShow } from "@/server/services/no-show-service";
 import {
   rescheduleBooking,
   rescheduleCohort,
@@ -607,5 +608,56 @@ describeWithDatabase("group classes (cohorts)", () => {
         prisma,
       ),
     ).rejects.toMatchObject({ code: "MOVE_THE_CLASS" });
+  });
+
+  it("refunds every seat with one strike when the tutor misses a class that started (D062)", async () => {
+    const when = dhakaAhead(15, 18);
+    const cohort = await createCohort(
+      tutor.id,
+      {
+        courseId,
+        title: "Tutor no-show class",
+        date: when.date,
+        startTime: when.startTime,
+        durationMinutes: 60,
+        seatPrice: 300,
+        capacity: 5,
+      },
+      { now },
+      prisma,
+    );
+    for (const student of [students[4], students[5]]) {
+      const seat = await joinCohort(student.id, cohort.id, { now }, prisma);
+      const paymentId = await pay(seat.id, student.id, 300);
+      await confirmPayment(admin.id, paymentId, { now }, prisma);
+    }
+
+    await expect(
+      markCohortTutorNoShow(admin.id, cohort.id, { note: "Tutor never opened the class." }, { now }, prisma),
+    ).rejects.toMatchObject({ code: "COHORT_NOT_STARTED" });
+
+    const later = new Date(when.at.getTime() + 2 * 3_600_000);
+    const result = await markCohortTutorNoShow(
+      admin.id,
+      cohort.id,
+      { note: "Tutor never opened the class; both students waited." },
+      { now: later },
+      prisma,
+    );
+    expect(result).toMatchObject({ seatsRefunded: 2, seatsSkipped: 0, refundTotal: 640 });
+
+    const strikes = await prisma.strike.findMany({
+      where: { type: "NO_SHOW", booking: { cohortId: cohort.id } },
+    });
+    expect(strikes).toHaveLength(1);
+    const seats = await prisma.booking.findMany({
+      where: { cohortId: cohort.id },
+      include: { refunds: true },
+    });
+    expect(seats.every((b) => b.cancellationReason === "TUTOR_NO_SHOW")).toBe(true);
+    expect(seats.every((b) => b.refunds.length === 2)).toBe(true);
+
+    const rerun = markCohortTutorNoShow(admin.id, cohort.id, { note: "Running it again by mistake." }, { now: later }, prisma);
+    await expect(rerun).rejects.toMatchObject({ code: "NO_CONFIRMED_SEATS" });
   });
 });

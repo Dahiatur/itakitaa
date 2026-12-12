@@ -11,7 +11,9 @@ import {
   markRefundPaid,
   rejectPayment,
   submitPayment,
+  markBookingRefundsPaid,
 } from "@/server/services/payment-service";
+import { addDisputeStatement } from "@/server/services/dispute-service";
 import {
   confirmStatementMatches,
   matchStatementForAdmin,
@@ -187,6 +189,15 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
         where: { bookingId: { in: bookingIds } },
       });
       await prisma.emailLog.deleteMany({
+        where: { bookingId: { in: bookingIds } },
+      });
+      await prisma.sessionJoinLog.deleteMany({
+        where: { bookingId: { in: bookingIds } },
+      });
+      await prisma.disputeStatement.deleteMany({
+        where: { dispute: { bookingId: { in: bookingIds } } },
+      });
+      await prisma.dispute.deleteMany({
         where: { bookingId: { in: bookingIds } },
       });
       await prisma.payment.deleteMany({
@@ -750,7 +761,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       const result = await markNoShow(
         admin.id,
         booking.id,
-        { party: "STUDENT" },
+        { party: "STUDENT", note: "Tutor waited 30 minutes; student never came." },
         { now: baseNow },
         prisma,
       );
@@ -859,4 +870,183 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
     },
     90_000,
   );
+
+  describe("admin panel step 3 (D062)", () => {
+    async function pastBooking(amount = 300) {
+      const startAt = new Date(baseNow.getTime() - 3 * 3_600_000);
+      const booking = await confirmedBooking(amount, startAt);
+      await prisma.booking.update({
+        where: { id: booking.id },
+        data: { status: "COMPLETION_PENDING", meetLink: tutorMeetLink },
+      });
+      return booking;
+    }
+
+    it(
+      "records a no-show after the session ended and follows the join records without a note",
+      async () => {
+        const booking = await pastBooking(300);
+        await prisma.sessionJoinLog.create({
+          data: {
+            bookingId: booking.id,
+            userId: tutor.id,
+            role: "TUTOR",
+            clickedAt: new Date(booking.startAt.getTime() + 2 * 60_000),
+          },
+        });
+
+        await expect(
+          markNoShow(admin.id, booking.id, { party: "TUTOR" }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "NO_SHOW_REASON_REQUIRED" });
+
+        const result = await markNoShow(
+          admin.id,
+          booking.id,
+          { party: "STUDENT" },
+          { now: baseNow },
+          prisma,
+        );
+        expect(result.amounts.refundAmount).toBe(0);
+        expect(result.payoutId).not.toBeNull();
+
+        const audit = await prisma.auditLog.findFirstOrThrow({
+          where: { action: "STUDENT_NO_SHOW", entityId: booking.id },
+        });
+        expect(audit.metadata).toMatchObject({
+          evidenceVerdict: "STUDENT_ABSENT",
+          suggestedParty: "STUDENT",
+          followedSuggestion: true,
+        });
+      },
+      90_000,
+    );
+
+    it(
+      "needs a reason when there are no join records at all",
+      async () => {
+        const booking = await pastBooking(300);
+        await expect(
+          markNoShow(admin.id, booking.id, { party: "TUTOR", note: "short" }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "NO_SHOW_REASON_REQUIRED" });
+        const result = await markNoShow(
+          admin.id,
+          booking.id,
+          { party: "TUTOR", note: "Both confirmed by phone that the tutor never came." },
+          { now: baseNow },
+          prisma,
+        );
+        expect(result.amounts.studentTotalRefund).toBe(320);
+      },
+      90_000,
+    );
+
+    it(
+      "records a session refund and goodwill as one transfer and blocks a TrxID used elsewhere",
+      async () => {
+        const first = await pastBooking(300);
+        await markNoShow(
+          admin.id,
+          first.id,
+          { party: "TUTOR", note: "Tutor told support they forgot the session." },
+          { now: baseNow },
+          prisma,
+        );
+        const pending = await prisma.refund.findMany({
+          where: { bookingId: first.id, status: "PENDING" },
+        });
+        expect(pending).toHaveLength(2);
+
+        await expect(
+          markBookingRefundsPaid(
+            admin.id,
+            first.id,
+            { trxId: "BKHREFUND62", refundIds: [pending[0].id] },
+            { now: baseNow },
+            prisma,
+          ),
+        ).rejects.toMatchObject({ code: "REFUNDS_CHANGED" });
+
+        const paid = await markBookingRefundsPaid(
+          admin.id,
+          first.id,
+          { trxId: "BKHREFUND62", refundIds: pending.map((r) => r.id) },
+          { now: baseNow },
+          prisma,
+        );
+        expect(paid.total).toBe(320);
+        const payment = await prisma.payment.findUniqueOrThrow({
+          where: { bookingId: first.id },
+        });
+        expect(payment.status).toBe("REFUNDED");
+        expect(payment.refundedAmount).toBe(300);
+
+        const second = await pastBooking(200);
+        await markNoShow(
+          admin.id,
+          second.id,
+          { party: "TUTOR", note: "Tutor told support they forgot the session." },
+          { now: baseNow },
+          prisma,
+        );
+        const secondRefund = await prisma.refund.findFirstOrThrow({
+          where: { bookingId: second.id, kind: "SESSION" },
+        });
+        await expect(
+          markRefundPaid(admin.id, secondRefund.id, { trxId: "bkhrefund62" }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED" });
+      },
+      90_000,
+    );
+
+    it(
+      "lets the other side give their statement, up to the limit, on an open dispute only",
+      async () => {
+        const booking = await pastBooking(250);
+        const dispute = await prisma.dispute.create({
+          data: {
+            bookingId: booking.id,
+            openedById: student.id,
+            reason: "TUTOR_NO_SHOW",
+            details: "The tutor never joined the Meet.",
+          },
+        });
+        await prisma.booking.update({
+          where: { id: booking.id },
+          data: { status: "DISPUTED", disputedAt: baseNow },
+        });
+
+        await expect(
+          addDisputeStatement(otherStudent.id, booking.id, { body: "I was not there at all." }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "BOOKING_NOT_FOUND" });
+
+        for (let i = 0; i < 3; i += 1) {
+          await addDisputeStatement(
+            tutor.id,
+            booking.id,
+            { body: `I was in the room from 7:00, note ${i}.` },
+            { now: baseNow },
+            prisma,
+          );
+        }
+        await expect(
+          addDisputeStatement(tutor.id, booking.id, { body: "One more thing to add." }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "DISPUTE_STATEMENT_LIMIT" });
+
+        const statements = await prisma.disputeStatement.findMany({
+          where: { disputeId: dispute.id },
+        });
+        expect(statements).toHaveLength(3);
+        expect(statements.every((s) => s.role === "TUTOR")).toBe(true);
+
+        await prisma.dispute.update({
+          where: { id: dispute.id },
+          data: { status: "RESOLVED" },
+        });
+        await expect(
+          addDisputeStatement(student.id, booking.id, { body: "Adding after it closed." }, { now: baseNow }, prisma),
+        ).rejects.toMatchObject({ code: "DISPUTE_NOT_OPEN" });
+      },
+      90_000,
+    );
+  });
 });

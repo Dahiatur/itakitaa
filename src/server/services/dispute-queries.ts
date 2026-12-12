@@ -24,10 +24,22 @@ const disputeQueueInclude = {
         select: { status: true, amountDue: true, tutorPayout: true },
       },
       payout: { select: { id: true, status: true, amount: true } },
+      cohortId: true,
     },
   },
   openedBy: {
     select: { id: true, name: true, email: true, role: true },
+  },
+  statements: {
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      authorId: true,
+      role: true,
+      body: true,
+      createdAt: true,
+      author: { select: { name: true } },
+    },
   },
 } satisfies Prisma.DisputeInclude;
 

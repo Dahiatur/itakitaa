@@ -17,3 +17,15 @@ export const openDisputeSchema = z.object({
       `Keep the note under ${DISPUTE_DETAILS_MAX_LENGTH} characters.`,
     ),
 });
+
+/** One person's side of an open dispute (D062). */
+export const disputeStatementSchema = z.object({
+  body: z
+    .string({ error: "Tell us your side of what happened." })
+    .trim()
+    .min(10, "Please add a little detail so our team can weigh it fairly.")
+    .max(
+      DISPUTE_DETAILS_MAX_LENGTH,
+      `Keep it under ${DISPUTE_DETAILS_MAX_LENGTH} characters.`,
+    ),
+});

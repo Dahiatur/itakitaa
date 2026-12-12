@@ -175,6 +175,9 @@ const refundQueueInclude = {
       code: true,
       startAt: true,
       sessionFee: true,
+      courseName: true,
+      cohortId: true,
+      cancellationReason: true,
       student: { select: { name: true, email: true, phone: true } },
       tutor: { select: { user: { select: { name: true } } } },
     },
@@ -186,6 +189,8 @@ const refundQueueInclude = {
       amountDue: true,
       refundedAmount: true,
       status: true,
+      senderPhone: true,
+      trxId: true,
     },
   },
 } satisfies Prisma.RefundInclude;
@@ -232,6 +237,7 @@ export async function listPendingRefunds(
                     trxId: { contains: q, mode: "insensitive" },
                   },
                 },
+                { payment: { senderPhone: { contains: q } } },
               ],
             }
           : {},

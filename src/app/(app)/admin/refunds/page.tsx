@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
-import { AdminRefundAction } from "@/components/admin/AdminRefundAction";
+import { AdminRefundSend } from "@/components/admin/AdminRefundSend";
 import { getCurrentUser } from "@/lib/current-user";
+import { groupRefundsForSending } from "@/lib/refund-queue";
 import {
   listPendingRefunds,
   listRecentRefunds,
@@ -21,6 +22,19 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
+function waitingFor(since: Date, now: Date): string {
+  const hours = Math.floor((now.getTime() - since.getTime()) / 3_600_000);
+  if (hours < 1) return "under an hour";
+  if (hours < 48) return `${hours} h`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
+const SOURCE_NOTE = {
+  PAID_FROM: "the number they paid from",
+  PROFILE: "the phone on their account (no payment number on file)",
+  NONE: "",
+} as const;
+
 export default async function AdminRefundsPage(props: {
   searchParams: Promise<{ q?: string }>;
 }) {
@@ -34,6 +48,15 @@ export default async function AdminRefundsPage(props: {
     listPendingRefunds({ q }),
     listRecentRefunds(),
   ]);
+  const now = new Date();
+  const groups = groupRefundsForSending(
+    pending.map((refund) => ({
+      ...refund,
+      senderPhone: refund.payment.senderPhone,
+      studentPhone: refund.booking.student.phone,
+    })),
+  );
+  const waitingTotal = groups.reduce((sum, g) => sum + g.total, 0);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -44,8 +67,8 @@ export default async function AdminRefundsPage(props: {
             Refunds to send
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Send the money by bKash first, then record the real transaction ID
-            here. Goodwill is paid as cash and never reduces the session amount.
+            Send each total by bKash, then record the TrxID here. A session
+            refund and its goodwill go out together as one transfer.
           </p>
         </div>
         <Link
@@ -62,69 +85,116 @@ export default async function AdminRefundsPage(props: {
         placeholder="Search booking, student, trx ID, or reason"
       />
 
+      <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl border border-line bg-paper px-2 py-3">
+          <dt className="text-xs text-muted">To send</dt>
+          <dd className="text-xl font-extrabold">৳{waitingTotal}</dd>
+        </div>
+        <div className="rounded-xl border border-line bg-paper px-2 py-3">
+          <dt className="text-xs text-muted">Students</dt>
+          <dd className="text-xl font-extrabold">{groups.length}</dd>
+        </div>
+        <div className="rounded-xl border border-line bg-paper px-2 py-3">
+          <dt className="text-xs text-muted">Oldest waiting</dt>
+          <dd className="text-xl font-extrabold">
+            {groups[0] ? waitingFor(groups[0].oldestAt, now) : "—"}
+          </dd>
+        </div>
+      </dl>
+
       <section className="mt-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Waiting to be sent</h2>
           <span className="pill bg-cream text-muted">
-            {pending.length} refund{pending.length === 1 ? "" : "s"}
+            {groups.length} transfer{groups.length === 1 ? "" : "s"}
           </span>
         </div>
 
-        {pending.length === 0 ? (
+        {groups.length === 0 ? (
           <div className="card mt-3 p-6 text-sm leading-6 text-muted">
             {q
-              ? `No pending refunds match “${q}”. Try a booking code, student name, or trx ID.`
-              : "No refunds are waiting. Cancellations and rejected payments create them automatically."}
+              ? `No pending refunds match “${q}”. Try a booking code, student name, phone or TrxID.`
+              : "No refunds are waiting. Cancellations, no-shows, disputes and rejected payments create them automatically."}
           </div>
         ) : (
           <ul className="mt-3 space-y-3">
-            {pending.map((refund) => (
-              <li key={refund.id} className="card p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold">
-                      ৳{refund.amount}{" "}
-                      <span className="text-xs font-semibold text-muted">
-                        {refund.kind === "GOODWILL" ? "goodwill" : "session refund"}
+            {groups.map((group) => {
+              const first = group.items[0];
+              const booking = first.booking;
+              return (
+                <li key={group.bookingId} className="card p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-2xl font-extrabold tracking-tight">
+                        ৳{group.total}
+                      </p>
+                      <p className="text-sm font-semibold">
+                        to {booking.student.name}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <Link
+                        href={`/admin/bookings/${booking.id}`}
+                        className="pill bg-accent-soft text-accent"
+                      >
+                        {booking.code}
+                      </Link>
+                      <span className="text-xs text-muted">
+                        waiting {waitingFor(group.oldestAt, now)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {group.sendTo ? (
+                    <p className="mt-3 rounded-xl border border-line bg-cream px-3 py-2 text-sm">
+                      Send to bKash{" "}
+                      <strong className="font-mono text-base">{group.sendTo}</strong>
+                      <span className="block text-xs text-muted">
+                        {SOURCE_NOTE[group.sendToSource]}
                       </span>
                     </p>
-                    <p className="text-sm text-muted">
-                      {refund.booking.student.name} ·{" "}
-                      {refund.booking.tutor.user.name}
+                  ) : (
+                    <p className="mt-3 rounded-xl border border-danger/30 bg-danger-soft/60 px-3 py-2 text-sm">
+                      No bKash number on file. Ask {booking.student.name} (
+                      {booking.student.email}) which number to send to.
                     </p>
-                  </div>
-                  <Link
-                    href={`/admin/payments/${refund.payment.id}`}
-                    className="pill bg-accent-soft text-accent"
-                  >
-                    {refund.booking.code}
-                  </Link>
-                </div>
+                  )}
 
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  {refund.reason}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  Requested {dateTime.format(refund.createdAt)} · student paid ৳
-                  {refund.payment.amountDue} · already refunded ৳
-                  {refund.payment.refundedAmount}
-                </p>
-                {refund.booking.student.phone ? (
-                  <p className="mt-1 text-xs text-muted">
-                    Student phone on file: {refund.booking.student.phone}
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {group.items.map((refund) => (
+                      <li
+                        key={refund.id}
+                        className="flex flex-wrap justify-between gap-2"
+                      >
+                        <span className="text-muted">
+                          {refund.kind === "GOODWILL" ? "Goodwill" : "Session refund"}
+                          {": "}
+                          {refund.reason}
+                        </span>
+                        <span className="font-semibold">৳{refund.amount}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-muted">
+                    {booking.courseName} with {booking.tutor.user.name}
+                    {booking.cohortId ? " (group class)" : ""} · student paid ৳
+                    {first.payment.amountDue}
+                    {first.payment.trxId ? ` (TrxID ${first.payment.trxId})` : ""}
+                    {first.payment.refundedAmount > 0
+                      ? ` · already refunded ৳${first.payment.refundedAmount}`
+                      : ""}
+                    {" · "}requested {dateTime.format(group.oldestAt)}
                   </p>
-                ) : (
-                  <p className="mt-1 text-xs text-muted">
-                    No phone on file — verify the refund number on a support call.
-                  </p>
-                )}
 
-                <AdminRefundAction
-                  refundId={refund.id}
-                  amount={refund.amount}
-                />
-              </li>
-            ))}
+                  <AdminRefundSend
+                    bookingId={group.bookingId}
+                    refundIds={group.refundIds}
+                    total={group.total}
+                    sendTo={group.sendTo}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
