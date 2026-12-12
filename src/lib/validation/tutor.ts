@@ -150,4 +150,17 @@ export const tutorRejectionSchema = z.object({
       "Give the tutor a clear reason (at least 10 characters) so they know what to fix.",
     )
     .max(600, "Keep the reason under 600 characters."),
+  templateKey: z.string().trim().max(40).optional().nullable(),
+});
+
+export const tutorApprovalSchema = z.object({
+  checks: z.array(z.string().trim().max(40)).max(20).default([]),
+});
+
+export const tutorStatusChangeSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(10, "Write a short reason (at least 10 characters).")
+    .max(600, "Keep the reason under 600 characters."),
 });

@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminNotes } from "@/components/admin/AdminNotes";
+import { AdminReasonAction } from "@/components/admin/AdminReasonAction";
+import { AdminResendVerification } from "@/components/admin/AdminResendVerification";
 import { AdminUserActions } from "@/components/admin/AdminUserActions";
+import { UserTimeline } from "@/components/admin/UserTimeline";
 import { chatReportCategoryLabels } from "@/config/chat";
 import { strikeTypeLabels } from "@/config/reviews";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
-import { listAuditForUser } from "@/server/services/audit-queries";
 import { getAdminUserDetail } from "@/server/services/moderation-queries";
+import { getUserTimeline, listAdminNotes } from "@/server/services/people-queries";
 
 export const metadata: Metadata = {
   title: "Admin account",
@@ -32,11 +37,12 @@ export default async function AdminUserDetailPage({
   const { id } = await params;
   const admin = await getCurrentUser();
   if (!admin) redirect(`/login?callbackUrl=/admin/users/${id}`);
-  if (admin.role !== "ADMIN") notFound();
+  if (!adminCan(admin, "users.manage")) notFound();
 
-  const [user, auditRows] = await Promise.all([
+  const [user, timeline, notes] = await Promise.all([
     getAdminUserDetail(id),
-    listAuditForUser(id),
+    getUserTimeline(id),
+    listAdminNotes(id),
   ]);
   if (!user) notFound();
 
@@ -74,8 +80,14 @@ export default async function AdminUserDetailPage({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
+      {user.fraudWatchAt ? (
+        <p role="note" className="mt-5 rounded-xl bg-margin-soft px-4 py-3 text-sm text-margin-text">
+          <strong>On fraud watch</strong> since {dateTime.format(user.fraudWatchAt)}: {user.fraudWatchReason}
+        </p>
+      ) : null}
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
           <section className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">Account</h2>
@@ -114,7 +126,15 @@ export default async function AdminUserDetailPage({
               </div>
               <div>
                 <dt className="text-xs text-muted">Phone</dt>
-                <dd className="font-medium">{user.phone || "not added"}</dd>
+                <dd className="font-medium">
+                  {user.phone || "not added"}
+                  {user.phone ? (
+                    <span className="text-xs font-normal text-muted">
+                      {" "}
+                      · {user.phoneVerifiedAt ? `verified ${dateTime.format(user.phoneVerifiedAt)}` : "not verified"}
+                    </span>
+                  ) : null}
+                </dd>
               </div>
               {user.suspendedUntil ? (
                 <div>
@@ -138,15 +158,17 @@ export default async function AdminUserDetailPage({
             ) : null}
           </section>
 
+          <UserTimeline events={timeline} />
+
           {user.tutorProfile ? (
             <section className="card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold">Tutor profile</h2>
                 <Link
-                  href={`/tutors/${user.tutorProfile.slug}`}
+                  href={`/admin/tutors/${user.tutorProfile.id}`}
                   className="text-sm font-semibold text-brand hover:text-brand-dark"
                 >
-                  Public profile
+                  Tutor review page
                 </Link>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -490,48 +512,60 @@ export default async function AdminUserDetailPage({
             )}
           </section>
 
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">Recent audit entries</h2>
-              <Link
-                href={`/admin/audit?q=${encodeURIComponent(user.email)}`}
-                className="text-sm font-semibold text-brand hover:text-brand-dark"
-              >
-                Open full log
-              </Link>
-            </div>
-            {auditRows.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">
-                No audit entries mention this account yet.
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-2 text-sm">
-                {auditRows.map((row) => (
-                  <li
-                    key={row.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
-                  >
-                    <span>
-                      <span className="font-mono font-semibold">
-                        {row.action}
-                      </span>{" "}
-                      <span className="text-xs text-muted">
-                        {row.entityType}
-                        {row.entityId ? ` · ${row.entityId}` : ""}
-                      </span>
-                    </span>
-                    <span className="text-xs text-muted">
-                      {row.actor ? `${row.actor.name} · ` : "System · "}
-                      {dateTime.format(row.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
 
         <div className="space-y-4">
+          <AdminNotes
+            userId={user.id}
+            notes={notes.map((n) => ({
+              id: n.id,
+              body: n.body,
+              createdAtIso: n.createdAt.toISOString(),
+              authorName: n.author?.name ?? null,
+            }))}
+          />
+
+          <div className="card space-y-4 p-5">
+            <h2 className="text-base font-bold">Account help</h2>
+            {!user.emailVerifiedAt ? <AdminResendVerification userId={user.id} /> : null}
+            {user.phoneVerifiedAt ? (
+              <AdminReasonAction
+                title="Reset phone verification"
+                description="They will be asked to confirm their number again with a new code."
+                url={`/api/admin/users/${user.id}/phone-reset`}
+                buttonLabel="Reset phone"
+                placeholder="Changed SIM, the old number is no longer theirs."
+              />
+            ) : (
+              <p className="text-xs text-muted">Phone not verified yet, so there is nothing to reset.</p>
+            )}
+            {user.role !== "ADMIN" ? (
+              user.fraudWatchAt ? (
+                <AdminReasonAction
+                  title="Clear fraud watch"
+                  description="Takes the account off the watch list. The history stays in the timeline."
+                  url={`/api/admin/users/${user.id}/fraud-watch`}
+                  extra={{ on: false }}
+                  buttonLabel="Clear watch"
+                  placeholder="Checked the chats, the numbers were the student's own course codes."
+                />
+              ) : (
+                <AdminReasonAction
+                  title="Put on fraud watch"
+                  description="Marks the account for the team and moves it to the top of the safety inbox. Blocks nothing by itself."
+                  url={`/api/admin/users/${user.id}/fraud-watch`}
+                  extra={{ on: true }}
+                  buttonLabel="Raise watch"
+                  placeholder="Asked two students to pay by bKash outside the platform."
+                  tone="danger"
+                />
+              )
+            ) : null}
+            <Link href={`/admin/safety/${user.id}`} className="block text-sm font-semibold text-ballpoint hover:underline">
+              Open safety case
+            </Link>
+          </div>
+
           {user.role === "ADMIN" ? (
             <div className="card p-5 text-sm leading-6 text-muted">
               Admin accounts are managed outside this page, so they cannot be

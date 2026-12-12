@@ -1,3 +1,4 @@
+import { TUTOR_REVIEW_CHECK_KEYS } from "@/lib/people";
 import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
@@ -168,7 +169,12 @@ describeWithDatabase("tutor profile lifecycle", () => {
       expect(resubmitted.status).toBe("PENDING_REVIEW");
       expect(resubmitted.rejectionReason).toBeNull();
 
-      const approved = await approveTutor(adminId, draft.id, prisma);
+      await expect(approveTutor(adminId, draft.id, prisma)).rejects.toMatchObject({
+        code: "REVIEW_CHECKS_MISSING",
+      });
+      const approved = await approveTutor(adminId, draft.id, prisma, {
+        checks: TUTOR_REVIEW_CHECK_KEYS,
+      });
       expect(approved.status).toBe("APPROVED");
       expect(sendTutorApprovedEmail).toHaveBeenCalledTimes(1);
 

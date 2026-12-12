@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { tutorRejectionSchema } from "@/lib/validation/tutor";
 import { rejectTutor } from "@/server/services/tutor-service";
 
@@ -17,12 +17,12 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("tutors.review");
 
     const body = await readJson(request);
-    const { reason } = tutorRejectionSchema.parse(body);
+    const { reason, templateKey } = tutorRejectionSchema.parse(body);
 
-    const result = await rejectTutor(admin.id, id, reason);
+    const result = await rejectTutor(admin.id, id, reason, undefined, { templateKey });
 
     return jsonOk({
       ...result,

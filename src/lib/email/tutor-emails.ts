@@ -2,6 +2,8 @@ import { sendEmail } from "@/lib/email/provider";
 import {
   tutorApprovedEmail,
   tutorRejectedEmail,
+  tutorReinstatedEmail,
+  tutorSuspendedEmail,
 } from "@/lib/email/templates";
 
 export async function sendTutorApprovedEmail(input: {
@@ -24,5 +26,23 @@ export async function sendTutorRejectedEmail(input: {
     reason: input.reason,
     url: input.url,
   });
+  await sendEmail({ to: input.to, ...email });
+}
+
+export async function sendTutorSuspendedEmail(input: {
+  to: string;
+  name: string;
+  reason: string;
+}): Promise<void> {
+  const email = tutorSuspendedEmail({ name: input.name, reason: input.reason });
+  await sendEmail({ to: input.to, ...email });
+}
+
+export async function sendTutorReinstatedEmail(input: {
+  to: string;
+  name: string;
+  url: string;
+}): Promise<void> {
+  const email = tutorReinstatedEmail({ name: input.name, url: input.url });
   await sendEmail({ to: input.to, ...email });
 }
