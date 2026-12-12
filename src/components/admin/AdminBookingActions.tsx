@@ -10,7 +10,6 @@ type AdminAction = {
   endpoint: "cancel";
   payload: Record<string, unknown>;
   confirmText: string;
-  danger?: boolean;
 };
 
 export function AdminBookingActions({ bookingId }: { bookingId: string }) {
@@ -102,11 +101,7 @@ export function AdminBookingActions({ bookingId }: { bookingId: string }) {
           <button
             key={action.key}
             type="button"
-            className={
-              action.danger
-                ? "btn-secondary text-danger hover:bg-danger-soft"
-                : "btn-secondary"
-            }
+            className="btn-secondary"
             disabled={busy !== null}
             onClick={() => void run(action)}
           >
