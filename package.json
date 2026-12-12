@@ -64,5 +64,10 @@
     "unrs-resolver@1.12.2": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true
+  },
+  "overrides": {
+    "next-auth": {
+      "nodemailer": "$nodemailer"
+    }
   }
 }
