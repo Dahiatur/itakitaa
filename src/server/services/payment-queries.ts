@@ -11,6 +11,8 @@ const queueBookingSelect = {
   startAt: true,
   endAt: true,
   sessionFee: true,
+  paymentReviewExpiresAt: true,
+  cohort: { select: { title: true } },
   student: { select: { name: true, email: true, phone: true } },
   tutor: {
     select: {

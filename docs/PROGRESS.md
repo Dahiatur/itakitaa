@@ -24,6 +24,7 @@ Last updated: 2026-12-11
 - D053 (Continue with Google): **built — lint, typecheck, unit and integration tests pass on Postgres 16; local 390px smoke of new-student signup and SMS step; needs Google OAuth keys**
 - D059 admin panel step 1 (shell, search, settings centre, roles foundation): **built — lint, typecheck and 292 unit tests pass; local smoke on Postgres 16 at 390px and 1440px (save, confirm, revert, sample switch)**
 - D060 admin Design section (colours, corners, announcement bar, home hero and sections, live preview, recoloured illustrations): **built — lint, typecheck, 312 unit tests, 73 integration tests and build pass; local smoke at 390px and 1440px**
+- D061 admin panel step 2 (bookings list, group class page, review clock, duplicate TrxID guard, bKash statement matching): **built — lint, typecheck, 329 unit tests and 75 integration tests pass on Postgres 16; local smoke at 390px and 1440px including a statement confirm**
 - D049 (group classes / cohorts): **built — verified locally on Postgres 16, defaults awaiting owner confirmation**
 - D050 UI redesign Phase 0 (Tailwind v4, fonts, tokens, DESIGN.md): **done — lint, typecheck, unit tests and build pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 1 (component kit, `/dev/ui` gallery): **done — lint, typecheck, unit tests and build pass; screenshots at 360/1280**

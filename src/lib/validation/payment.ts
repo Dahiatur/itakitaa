@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STATEMENT_MAX_BYTES } from "@/lib/bkash-statement";
 
 const senderPhone = z
   .string()
@@ -42,6 +43,8 @@ export type SubmitPaymentInput = z.infer<typeof submitPaymentSchema>;
 
 export const confirmPaymentSchema = z.object({
   note: optionalNote,
+  /** The admin saw the "TrxID used elsewhere" warning and confirms anyway. */
+  acknowledgeDuplicate: z.boolean().optional(),
 });
 
 export const rejectPaymentSchema = z.object({
@@ -81,4 +84,29 @@ export const adminNoShowSchema = z.object({
     error: "Choose whether the student or tutor didn't join.",
   }),
   note: optionalNote,
+});
+
+const statementColumnIndex = z.number().int().min(0).max(200);
+
+/** A bKash statement CSV sent for matching (D061). */
+export const statementMatchSchema = z.object({
+  csv: z
+    .string()
+    .min(1, "Choose a statement file first.")
+    .max(STATEMENT_MAX_BYTES, "That file is too large. Export a shorter date range."),
+  override: z
+    .object({
+      headerRow: z.number().int().min(0).max(1000).optional(),
+      columns: z.object({
+        trxId: statementColumnIndex,
+        amount: statementColumnIndex,
+        sender: statementColumnIndex.nullable(),
+        time: statementColumnIndex.nullable(),
+      }),
+    })
+    .optional(),
+});
+
+export const statementConfirmSchema = statementMatchSchema.extend({
+  paymentIds: z.array(z.string().min(1).max(64)).min(1, "Pick at least one payment.").max(200),
 });

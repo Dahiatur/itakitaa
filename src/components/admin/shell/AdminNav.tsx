@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowsCounterClockwise,
+  CalendarCheck,
   ChalkboardTeacher,
   ClockCounterClockwise,
   Flag,
@@ -28,6 +29,7 @@ import { cx } from "@/components/kit/cx";
 
 const ICONS: Record<AdminNavIcon, Icon> = {
   overview: SquaresFour,
+  bookings: CalendarCheck,
   classes: UsersThree,
   payments: Wallet,
   tutors: ChalkboardTeacher,

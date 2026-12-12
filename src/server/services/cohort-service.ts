@@ -617,6 +617,38 @@ export async function listCohortsForAdmin(
   }));
 }
 
+const adminSeatSelect = {
+  id: true,
+  code: true,
+  status: true,
+  sessionFee: true,
+  createdAt: true,
+  paymentReviewExpiresAt: true,
+  student: { select: { id: true, name: true, email: true, phone: true } },
+  payment: { select: { id: true, status: true, amountDue: true, trxId: true, submittedAt: true } },
+} satisfies Prisma.BookingSelect;
+
+export type AdminCohortSeat = Prisma.BookingGetPayload<{ select: typeof adminSeatSelect }>;
+
+/** One group class with every seat ever taken, for the admin class page (D061). */
+export async function getCohortForAdmin(
+  cohortId: string,
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<{ cohort: PublicCohort; seats: AdminCohortSeat[] } | null> {
+  const now = options.now ?? new Date();
+  const [row, seats] = await Promise.all([
+    client.cohort.findUnique({ where: { id: cohortId }, select: publicCohortSelect }),
+    client.booking.findMany({
+      where: { cohortId },
+      orderBy: { createdAt: "asc" },
+      select: adminSeatSelect,
+    }),
+  ]);
+  if (!row) return null;
+  return { cohort: toPublic(row, now), seats };
+}
+
 export type CancelCohortResult = {
   cohortId: string;
   holdsReleased: number;

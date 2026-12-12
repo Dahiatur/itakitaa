@@ -48,6 +48,24 @@ what happened afterwards.
 4. A second confirm is idempotent and sends no second email. If the app says the
    booking is no longer waiting, stop and inspect the timeline.
 
+Each payment shows its review clock. When the 12 hours run out the cron
+expires the booking and queues a full refund, so work the red rows first.
+
+If the page says the TrxID is already on another record, one bKash transfer is
+being claimed twice. Reject unless the statement shows a separate payment; the
+"separate payment" tick is recorded in the audit log.
+
+### Confirm a batch from the bKash statement (D061)
+
+1. Export the statement from the bKash app or portal as CSV for the last day or
+   two. `docs/samples/bkash-statement-example.csv` shows a layout that works.
+2. Open `/admin/payments/statement` and choose the file. If the columns are
+   not recognised, pick the transaction ID and amount columns by hand.
+3. Check the *Ready to confirm* list, untick anything you doubt, and confirm.
+   Open each payment under *Need a look* and decide it by hand.
+4. *Money in with no booking* lists statement money nobody has claimed. Ask the
+   sender before refunding it.
+
 ### Reject
 
 1. Require a written reason.
