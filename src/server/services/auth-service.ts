@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
+import { sessionCutoff } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import {
   generateToken,
@@ -20,7 +21,9 @@ import {
 
 const RESEND_COOLDOWN_MS = 60_000;
 
-async function createVerificationToken(userId: string): Promise<string> {
+async function createVerificationToken(
+  userId: string,
+): Promise<{ token: string; tokenHash: string }> {
   const token = generateToken();
   const tokenHash = hashToken(token);
   const expiresAt = tokenExpiry(VERIFICATION_TOKEN_HOURS);
@@ -38,7 +41,7 @@ async function createVerificationToken(userId: string): Promise<string> {
     }),
   ]);
 
-  return token;
+  return { token, tokenHash };
 }
 
 export async function registerUser(input: RegisterInput): Promise<{
@@ -95,9 +98,15 @@ export async function registerUser(input: RegisterInput): Promise<{
 
   let verificationSent = false;
   try {
-    const token = await createVerificationToken(user.id);
+    const { token, tokenHash } = await createVerificationToken(user.id);
     const url = `${getAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
-    await sendVerificationEmail({ to: user.email, name: user.name, url });
+    await sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      url,
+      userId: user.id,
+      tokenHash,
+    });
     verificationSent = true;
   } catch (error) {
     logger.error("Could not send verification email", error, {
@@ -163,11 +172,17 @@ export async function resendVerificationEmail(
     return { sent: false, cooldown: true };
   }
 
-  const token = await createVerificationToken(user.id);
+  const { token, tokenHash } = await createVerificationToken(user.id);
   const url = `${getAppUrl()}/verify-email?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendVerificationEmail({ to: user.email, name: user.name, url });
+    await sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      url,
+      userId: user.id,
+      tokenHash,
+    });
   } catch (error) {
     logger.error("Could not resend verification email", error, {
       userId: user.id,
@@ -202,7 +217,13 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const url = `${getAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendPasswordResetEmail({ to: user.email, name: user.name, url });
+    await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      url,
+      userId: user.id,
+      tokenHash,
+    });
   } catch (error) {
     logger.error("Could not send password reset email", error, {
       userId: user.id,
@@ -249,6 +270,61 @@ export async function resetPasswordWithToken(
     }),
     prisma.passwordResetToken.deleteMany({
       where: { userId: record.userId, usedAt: null, id: { not: record.id } },
+    }),
+  ]);
+}
+
+/**
+ * Signed-in password change (D063). Checks the current password, stores the
+ * new one, and ends every existing session, this one included, so a stolen
+ * session can't outlive the change. The page then sends the person to log in.
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { passwordHash: true },
+  });
+  if (!user) {
+    throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
+  }
+
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new ApiError(
+      "WRONG_PASSWORD",
+      "That isn't your current password. Check it and try again, or use “Forgot password” to get a reset link.",
+      400,
+    );
+  }
+
+  if (await bcrypt.compare(newPassword, user.passwordHash)) {
+    throw new ApiError(
+      "SAME_PASSWORD",
+      "Your new password is the same as the current one. Pick a different one.",
+      400,
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash,
+        // Whole seconds, matching the JWT iat, so the next login stays valid.
+        sessionInvalidBefore: sessionCutoff(now),
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
+    }),
+    // A reset link sent before the change must not undo it.
+    prisma.passwordResetToken.deleteMany({
+      where: { userId, usedAt: null },
     }),
   ]);
 }

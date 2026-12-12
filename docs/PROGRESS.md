@@ -123,6 +123,10 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 
 ## Dated log
 
+### 2026-12-12
+
+- D063: email sending fix (Gmail SMTP provider; verification and reset emails logged in `EmailLog`) and `/account/password` for signed-in users. No schema change.
+
 ### 2026-12-11
 
 - D060: `/admin/design`. Brand, highlighter and band colours with contrast checks, corner style, an announcement bar, home headline and section switches, a live preview, publish with history, and illustrations recoloured to match. No schema change.
