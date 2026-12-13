@@ -123,6 +123,10 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 
 ## Dated log
 
+### 2026-12-13
+
+- D064: emails use the site's design (logo, brand colour, corners, footer band) from the published Design settings. No schema change.
+
 ### 2026-12-12
 
 - D063: email sending fix (Gmail SMTP provider; verification and reset emails logged in `EmailLog`) and `/account/password` for signed-in users. No schema change.
