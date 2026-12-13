@@ -2,12 +2,16 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import nodemailer, { type Transporter } from "nodemailer";
 import {
+  getAppUrl,
   getEmailFrom,
   getEmailProviderName,
   getSmtpConfig,
   isProduction,
 } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { applyEmailTheme, emailTheme, type EmailTheme } from "@/lib/email/theme";
+import { DEFAULT_THEME } from "@/lib/theme";
+import { readPlatformSettings } from "@/server/services/settings-service";
 
 export type EmailMessage = {
   to: string;
@@ -112,8 +116,20 @@ async function sendWithSmtp(message: EmailMessage): Promise<void> {
   });
 }
 
-export async function sendEmail(message: EmailMessage): Promise<void> {
+/** The published design for emails; the default look if settings can't be read. */
+async function currentEmailTheme(): Promise<EmailTheme> {
+  try {
+    const { design } = await readPlatformSettings();
+    return emailTheme(design, getAppUrl());
+  } catch (error) {
+    logger.warn("Could not read design settings for email", { error: String(error) });
+    return emailTheme(DEFAULT_THEME, getAppUrl());
+  }
+}
+
+export async function sendEmail(input: EmailMessage): Promise<void> {
   const provider = getEmailProviderName();
+  const message = { ...input, html: applyEmailTheme(input.html, await currentEmailTheme()) };
   if (provider === "console") {
     await sendWithConsole(message);
     return;

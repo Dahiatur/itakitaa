@@ -78,6 +78,11 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-13 — D064 emails follow the site design
+
+- One email shell for every template: wordmark, brand-coloured buttons, the site's corners and a footer band, filled from the published Design settings at send time (`src/lib/email/theme.ts`). Logo PNG at `/api/email/logo?c=<hex>`.
+- D063 is live: production sends through Gmail SMTP (itakitaa.com@gmail.com); the first reset email arrived 2026-12-13.
+
 ### 2026-12-12 — D063 email sending fix and change password
 
 - Production reset emails never arrived: Resend can't send from `hello@itakitaa.com` without a verified domain. New `EMAIL_PROVIDER=smtp` sends through Gmail with an app password (`SMTP_USER`, `SMTP_PASS`). Production switches once Farhan provides the app password.

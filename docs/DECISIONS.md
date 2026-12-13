@@ -420,3 +420,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Auth emails are tracked.** Verification and reset emails now go through `sendTrackedEmail`, keyed by the token hash, so every attempt has an `EmailLog` row with its error, and the cron retry (M7) resends failed ones. Before, they bypassed `EmailLog` and a failure left no trace in the database.
 - **Change password.** `/account/password` (linked as "Change password" in the account menu for every role) asks for the current password and a new one. `changePassword` checks the current password, refuses an unchanged one, stores the new hash, ends every session including this one (`sessionInvalidBefore`, rounded down to the second so the next login stays valid) and deletes unused reset links. The page then signs the person out to log in again. People who joined with Google don't know their random password, so the page offers to email them a link to set one (the reset flow).
 - **Launch check.** `npm run check:launch` accepts `smtp` (with `SMTP_USER` and `SMTP_PASS`) or `resend` (with `RESEND_API_KEY`).
+
+## D064 — Emails follow the site's design
+
+**Decision (2026-12-13, Farhan: the reset email doesn't follow the site design and logo):** every email now uses one shell that matches the site. No schema change, no new environment variables.
+
+- **Look.** Wordmark at the top in the brand colour, a white card with the site's corner style, buttons in the brand colour, and a footer band in the band colour with the white wordmark, like the site footer. Headings use Anek Latin and body text Hind Siliguri where the mail app loads web fonts (Apple Mail, iOS); Gmail and Outlook fall back to Segoe UI, Roboto, Helvetica or Arial. Tables and inline styles only, for mail-app support.
+- **Follows the Design section.** Templates contain placeholders (`src/lib/email/theme.ts`); `sendEmail` fills them from the published Design settings (brand and band colour, corner style) at send time, so a published design change reaches every email, retried ones too. If settings can't be read, the default look is used. Button text switches to ink on a light brand colour.
+- **Logo.** Mail apps don't show SVG, so `/api/email/logo?c=<hex>` renders the wordmark path (`src/lib/wordmark.ts`, shared with the site logo) as a PNG with `next/og`, cached for a year per colour.
