@@ -7,7 +7,7 @@ import { postJson } from "@/lib/client-api";
 /**
  * One admin action that needs a written reason: a short explanation, a
  * reason box and a button. Used for pausing a tutor, fraud watch and phone
- * resets (D063).
+ * resets (D065).
  */
 export function AdminReasonAction(props: {
   title: string;

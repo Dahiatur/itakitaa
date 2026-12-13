@@ -12,7 +12,7 @@ type DecisionResponse = {
 };
 
 /**
- * Review a submitted tutor (D063): the automatic blockers, then the checks a
+ * Review a submitted tutor (D065): the automatic blockers, then the checks a
  * person makes by eye. Approve unlocks only when both are clear; the server
  * checks the same. "Ask for changes" starts from a ready-made note.
  */

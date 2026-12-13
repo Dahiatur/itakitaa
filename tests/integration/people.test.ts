@@ -29,7 +29,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
 const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-describeWithDatabase("D063 people and safety", () => {
+describeWithDatabase("D065 people and safety", () => {
   const prisma = new PrismaClient({ datasources: { db: { url: testDatabaseUrl } } });
   const userIds: string[] = [];
   let adminId = "";
@@ -43,7 +43,7 @@ describeWithDatabase("D063 people and safety", () => {
       data: {
         email: `d063-${key}-${suffix}@example.test`,
         passwordHash: "unused",
-        name: `D063 ${key} ${suffix}`,
+        name: `D065 ${key} ${suffix}`,
         role,
         emailVerifiedAt: new Date(),
         ...extra,
@@ -64,10 +64,10 @@ describeWithDatabase("D063 people and safety", () => {
     const now = Date.now();
     const booking = await prisma.booking.create({
       data: {
-        code: `ITK-D063-${suffix}`,
+        code: `ITK-D065-${suffix}`,
         studentId,
         tutorId,
-        courseName: "D063 Physics",
+        courseName: "D065 Physics",
         startAt: new Date(now + 48 * 3600_000),
         endAt: new Date(now + 49 * 3600_000),
         durationMinutes: 60,
@@ -187,7 +187,7 @@ describeWithDatabase("D063 people and safety", () => {
 
     const timeline = await getUserTimeline(tutorUserId, prisma);
     expect(timeline.map((e) => e.title)).toEqual(
-      expect.arrayContaining(["Tutor suspended", "Tutor reinstated", "Booked by " + `D063 student ${suffix}`]),
+      expect.arrayContaining(["Tutor suspended", "Tutor reinstated", "Booked by " + `D065 student ${suffix}`]),
     );
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Admin panel step 4 (D063): people and safety. Pure rules and helpers, so the
+ * Admin panel step 4 (D065): people and safety. Pure rules and helpers, so the
  * pages, route handlers and tests share one source.
  */
 

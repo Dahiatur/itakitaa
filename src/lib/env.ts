@@ -19,18 +19,49 @@ export function getAuthSecret(): string {
   return "dev-only-insecure-secret-change-me-please-32";
 }
 
-export function getEmailProviderName(): "console" | "resend" {
-  const value = (process.env.EMAIL_PROVIDER || "console").toLowerCase();
-  if (value === "resend") return "resend";
+export type EmailProviderName = "console" | "resend" | "smtp";
+
+export function getEmailProviderName(): EmailProviderName {
+  const value = (process.env.EMAIL_PROVIDER || "console").trim().toLowerCase();
+  if (value === "resend" || value === "smtp") return value;
   if (value === "console") {
     if (isProduction) {
       throw new Error(
-        "EMAIL_PROVIDER=console is not allowed in production. Use resend.",
+        "EMAIL_PROVIDER=console is not allowed in production. Use smtp or resend.",
       );
     }
     return "console";
   }
   throw new Error(`Unknown EMAIL_PROVIDER: ${value}`);
+}
+
+export type SmtpConfig = {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+};
+
+/**
+ * SMTP settings (D063). Defaults to Gmail on port 465, so a Gmail address and
+ * a Google app password are all that is needed. Throws when user or password
+ * is missing so a send fails loudly instead of silently.
+ */
+export function getSmtpConfig(
+  env: Record<string, string | undefined> = process.env,
+): SmtpConfig {
+  const host = env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const port = Number(env.SMTP_PORT?.trim() || "465");
+  const user = env.SMTP_USER?.trim() ?? "";
+  // Google shows app passwords in groups of four; the spaces are not part of it.
+  const pass = (env.SMTP_PASS ?? "").replace(/\s+/g, "");
+  if (!user || !pass) {
+    throw new Error("SMTP_USER and SMTP_PASS must both be set for EMAIL_PROVIDER=smtp.");
+  }
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error(`SMTP_PORT is not a valid port: ${env.SMTP_PORT}`);
+  }
+  return { host, port, user, pass };
 }
 
 export function getEmailFrom(): string {

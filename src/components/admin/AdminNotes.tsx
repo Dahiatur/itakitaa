@@ -17,7 +17,7 @@ export type AdminNoteView = {
   authorName: string | null;
 };
 
-/** Private team notes on an account (D063). Notes are kept, never edited. */
+/** Private team notes on an account (D065). Notes are kept, never edited. */
 export function AdminNotes({ userId, notes }: { userId: string; notes: AdminNoteView[] }) {
   const router = useRouter();
   const [body, setBody] = useState("");

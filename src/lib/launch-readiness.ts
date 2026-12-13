@@ -137,21 +137,30 @@ export function evaluateLaunchReadiness(
 
   required(
     "email-provider",
-    "EMAIL_PROVIDER is resend",
-    emailProvider === "resend",
-    "The console email provider is refused in production. Set EMAIL_PROVIDER=resend.",
+    "EMAIL_PROVIDER is smtp or resend",
+    emailProvider === "smtp" || emailProvider === "resend",
+    "The console email provider is refused in production. Set EMAIL_PROVIDER=smtp (Gmail) or resend.",
   );
-  required(
-    "resend-key",
-    "RESEND_API_KEY is set",
-    value(env, "RESEND_API_KEY").length > 0,
-    "Create a Resend API key for the verified sending domain.",
-  );
+  if (emailProvider === "smtp") {
+    required(
+      "smtp-credentials",
+      "SMTP_USER and SMTP_PASS are set",
+      value(env, "SMTP_USER").length > 0 && value(env, "SMTP_PASS").length > 0,
+      "Set SMTP_USER to the Gmail address and SMTP_PASS to a Google app password for it.",
+    );
+  } else {
+    required(
+      "resend-key",
+      "RESEND_API_KEY is set",
+      value(env, "RESEND_API_KEY").length > 0,
+      "Create a Resend API key for the verified sending domain.",
+    );
+  }
   required(
     "email-from",
-    "EMAIL_FROM is a real address on the verified domain",
+    "EMAIL_FROM is a real address",
     looksLikeEmail(emailFromAddress),
-    "Set EMAIL_FROM to an address on the domain verified in Resend.",
+    "Set EMAIL_FROM to a real address: the Gmail address for smtp, or one on the domain verified in Resend.",
   );
 
   required(

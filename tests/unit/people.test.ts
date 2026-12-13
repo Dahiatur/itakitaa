@@ -12,7 +12,7 @@ import {
   type TimelineSource,
 } from "@/lib/people";
 
-describe("tutor review checks (D063)", () => {
+describe("tutor review checks (D065)", () => {
   it("lists every check until it is ticked", () => {
     expect(missingReviewChecks([])).toHaveLength(TUTOR_REVIEW_CHECKS.length);
     expect(missingReviewChecks(["demo"])).not.toContain("Demo video watched");

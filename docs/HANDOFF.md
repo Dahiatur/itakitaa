@@ -78,12 +78,18 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-12 — D063 admin panel, step 4 (people and safety)
+### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 
 - `/admin/tutors` views and search; `/admin/tutors/[id]` adds the five-tick checklist (approve is blocked server side without it), ready-made change notes, pause and reinstate, teaching record, availability, reviews, strikes, flags and team notes.
 - `/admin/users` filters; the account page has a timeline, team notes, resend verification, reset phone and fraud watch.
 - `/admin/safety` inbox by person and `/admin/safety/[userId]` case page with the chat beside the items. Three flagged messages in 30 days put the sender on fraud watch automatically.
 - Migration `20261213000000_d063_people_safety` (additive). Run `npm run prisma:deploy` on production before or with the merge. Next: step 5 (money and insights).
+### 2026-12-12 — D063 email sending fix and change password
+
+- Production reset emails never arrived: Resend can't send from `hello@itakitaa.com` without a verified domain. New `EMAIL_PROVIDER=smtp` sends through Gmail with an app password (`SMTP_USER`, `SMTP_PASS`). Production switches once Farhan provides the app password.
+- Verification and reset emails now write `EmailLog` rows (errors visible, cron retries).
+- `/account/password` changes the password, signs out every session, and offers Google users a link to set one. Linked from the account menu.
+- No migration. New env vars in `.env.example`.
 
 ### 2026-12-12 — D062 admin panel, step 3 (no-shows, refunds, disputes)
 

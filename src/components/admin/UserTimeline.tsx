@@ -15,7 +15,7 @@ const DOT: Record<TimelineEvent["tone"], string> = {
   highlight: "bg-highlighter",
 };
 
-/** Everything that happened to one account, newest first (D063). */
+/** Everything that happened to one account, newest first (D065). */
 export function UserTimeline({ events }: { events: TimelineEvent[] }) {
   return (
     <section className="card p-5" aria-labelledby="timeline-heading">

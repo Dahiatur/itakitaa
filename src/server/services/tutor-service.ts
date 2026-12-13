@@ -400,7 +400,7 @@ export async function approveTutor(
     );
   }
 
-  // D063: the judgement checks a person makes by eye, ticked one by one.
+  // D065: the judgement checks a person makes by eye, ticked one by one.
   const checks = options.checks ?? [];
   const unticked = missingReviewChecks(checks);
   if (unticked.length > 0) {

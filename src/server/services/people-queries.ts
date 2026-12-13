@@ -15,7 +15,7 @@ import {
   type UserListFilters,
 } from "@/lib/people";
 
-/** Read side of admin panel step 4 (D063): accounts, tutors, safety inbox. */
+/** Read side of admin panel step 4 (D065): accounts, tutors, safety inbox. */
 
 export type DbClient = PrismaClient;
 

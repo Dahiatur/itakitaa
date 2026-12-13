@@ -197,7 +197,7 @@ export async function sendChatMessage(
   await triggerNewMessage(booking.id, { message: dto });
 
   if (detected.length > 0) {
-    // D063: three flagged messages in 30 days put the sender on fraud watch.
+    // D065: three flagged messages in 30 days put the sender on fraud watch.
     await escalateRepeatFlagger(input.senderId, { now }, client);
     await sendFlagAdminAlert({
       messageId: message.id,

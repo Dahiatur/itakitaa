@@ -412,7 +412,15 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Disputes inbox.** The other person can give their side from the booking page (up to 3 statements each, only their own are shown back to them). Clock: 24 hours for the reply, decision due 72 hours after opening; the inbox sorts overdue, ready to decide, then waiting. The case page shows both sides as a conversation, the attendance evidence, and five ready-made outcomes (`src/config/dispute-templates.ts`) that fill the outcome, amounts and note; the evidence preselects one. The template used is written to the audit row.
 - **Not covered:** file uploads as evidence (statements are text), email to the other person when a dispute opens (email sending is a launch fix), cancellation rules in the settings centre.
 
-## D063 — Admin panel, step 4: people and safety
+## D063 — Email that actually sends, and a change-password page
+
+**Decision (2026-12-12, Farhan asked for the launch fixes):** production reset emails never arrived. Production sends through Resend from `hello@itakitaa.com`, and Resend only delivers from a domain verified in the account; no such domain is set up, and the failure was only logged to Vercel's one-hour runtime logs. No schema change.
+
+- **Gmail option.** `EMAIL_PROVIDER=smtp` sends through SMTP with `nodemailer` (`src/lib/email/provider.ts`). `SMTP_HOST`/`SMTP_PORT` default to `smtp.gmail.com:465`, so `SMTP_USER` (the Gmail address) and `SMTP_PASS` (a Google app password; spaces are stripped) are enough. If `EMAIL_FROM` is on another domain, the display name is kept and the address becomes `SMTP_USER`, since Gmail rewrites it anyway. Gmail allows about 500 messages a day. Resend stays available for when a domain is bought and verified.
+- **Auth emails are tracked.** Verification and reset emails now go through `sendTrackedEmail`, keyed by the token hash, so every attempt has an `EmailLog` row with its error, and the cron retry (M7) resends failed ones. Before, they bypassed `EmailLog` and a failure left no trace in the database.
+- **Change password.** `/account/password` (linked as "Change password" in the account menu for every role) asks for the current password and a new one. `changePassword` checks the current password, refuses an unchanged one, stores the new hash, ends every session including this one (`sessionInvalidBefore`, rounded down to the second so the next login stays valid) and deletes unused reset links. The page then signs the person out to log in again. People who joined with Google don't know their random password, so the page offers to email them a link to set one (the reset flow).
+- **Launch check.** `npm run check:launch` accepts `smtp` (with `SMTP_USER` and `SMTP_PASS`) or `resend` (with `RESEND_API_KEY`).
+## D065 — Admin panel, step 4: people and safety
 
 **Decision (2026-12-12, Farhan asked to start step 4 of the D059 plan):** step 4 gives the team one place to judge a person: who they are, what they did, and what is open against them. One additive migration (`20261213000000_d063_people_safety`: two nullable `User` columns and a new `AdminNote` table), no new environment variables.
 

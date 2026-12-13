@@ -26,7 +26,7 @@ Last updated: 2026-12-12
 - D060 admin Design section (colours, corners, announcement bar, home hero and sections, live preview, recoloured illustrations): **built — lint, typecheck, 312 unit tests, 73 integration tests and build pass; local smoke at 390px and 1440px**
 - D061 admin panel step 2 (bookings list, group class page, review clock, duplicate TrxID guard, bKash statement matching): **built — lint, typecheck, 329 unit tests and 75 integration tests pass on Postgres 16; local smoke at 390px and 1440px including a statement confirm**
 - D062 admin panel step 3 (guided no-show decision, refund queue by booking with one TrxID, disputes inbox with both sides, deadlines and ready-made outcomes): **built — lint, typecheck, 344 unit tests and 80 integration tests pass on Postgres 16; local smoke at 390px and 1440px including a no-show, a refund recorded and a student statement**
-- D063 admin panel step 4 (tutor checklist and change notes, pause and reinstate, tutor and account pages with timelines and team notes, account filters, phone and email help, fraud watch with automatic escalation, one safety inbox by person with the chat beside each item): **built — lint, typecheck, build, 354 unit tests and 87 integration tests pass on Postgres 16; local smoke at 390px and 1440px including approve gate, ask for changes, pause, note and fraud watch**
+- D065 admin panel step 4 (tutor checklist and change notes, pause and reinstate, tutor and account pages with timelines and team notes, account filters, phone and email help, fraud watch with automatic escalation, one safety inbox by person with the chat beside each item): **built — lint, typecheck, build, 354 unit tests and 87 integration tests pass on Postgres 16; local smoke at 390px and 1440px including approve gate, ask for changes, pause, note and fraud watch**
 - D049 (group classes / cohorts): **built — verified locally on Postgres 16, defaults awaiting owner confirmation**
 - D050 UI redesign Phase 0 (Tailwind v4, fonts, tokens, DESIGN.md): **done — lint, typecheck, unit tests and build pass; screenshots at 360/768/1280**
 - D050 UI redesign Phase 1 (component kit, `/dev/ui` gallery): **done — lint, typecheck, unit tests and build pass; screenshots at 360/1280**
@@ -123,6 +123,10 @@ The local money-path rehearsal passed on 2026-10-29: 39 pages measured at 390px 
 The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only Vitest/Vite advisories are all resolved. `npm audit` reports 0 vulnerabilities as of D046 (Node 22.12+, Vitest 5, Vite 8).
 
 ## Dated log
+
+### 2026-12-12
+
+- D063: email sending fix (Gmail SMTP provider; verification and reset emails logged in `EmailLog`) and `/account/password` for signed-in users. No schema change.
 
 ### 2026-12-11
 

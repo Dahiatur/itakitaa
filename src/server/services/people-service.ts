@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { resendVerificationEmail } from "@/server/services/auth-service";
 
 /**
- * Admin panel step 4 (D063): actions on people. Private notes, phone and email
+ * Admin panel step 4 (D065): actions on people. Private notes, phone and email
  * verification help, fraud watch, and pausing a tutor profile. Every change
  * writes an audit row in the same transaction.
  */
