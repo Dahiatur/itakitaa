@@ -30,5 +30,6 @@ export const config = {
     "/tutor/:path*",
     "/book/:path*",
     "/bookings/:path*",
+    "/account/:path*",
   ],
 };

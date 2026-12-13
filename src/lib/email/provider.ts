@@ -1,6 +1,12 @@
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
-import { getEmailFrom, getEmailProviderName, isProduction } from "@/lib/env";
+import nodemailer, { type Transporter } from "nodemailer";
+import {
+  getEmailFrom,
+  getEmailProviderName,
+  getSmtpConfig,
+  isProduction,
+} from "@/lib/env";
 import { logger } from "@/lib/logger";
 
 export type EmailMessage = {
@@ -66,10 +72,54 @@ async function sendWithResend(message: EmailMessage): Promise<void> {
   }
 }
 
+let smtpTransport: Transporter | null = null;
+
+function getSmtpTransport(): Transporter {
+  if (smtpTransport) return smtpTransport;
+  const config = getSmtpConfig();
+  smtpTransport = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.port === 465,
+    auth: { user: config.user, pass: config.pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  return smtpTransport;
+}
+
+/**
+ * Gmail rewrites the sender to the signed-in account anyway, so when EMAIL_FROM
+ * is on another domain we keep its display name and send from SMTP_USER.
+ */
+export function smtpFromAddress(emailFrom: string, smtpUser: string): string {
+  const address = emailFrom.match(/[^\s<>"]+@[^\s<>"]+/)?.[0]?.toLowerCase();
+  if (address === smtpUser.toLowerCase()) return emailFrom;
+  const name = emailFrom.replace(/<[^>]*>/, "").replace(/"/g, "").trim();
+  const safeName = name && !name.includes("@") ? name : "itakitaa";
+  return `"${safeName}" <${smtpUser}>`;
+}
+
+async function sendWithSmtp(message: EmailMessage): Promise<void> {
+  const config = getSmtpConfig();
+  await getSmtpTransport().sendMail({
+    from: smtpFromAddress(getEmailFrom(), config.user),
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+    text: message.text,
+  });
+}
+
 export async function sendEmail(message: EmailMessage): Promise<void> {
   const provider = getEmailProviderName();
   if (provider === "console") {
     await sendWithConsole(message);
+    return;
+  }
+  if (provider === "smtp") {
+    await sendWithSmtp(message);
     return;
   }
   await sendWithResend(message);

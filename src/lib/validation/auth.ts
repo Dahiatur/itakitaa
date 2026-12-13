@@ -163,6 +163,11 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password.").max(100),
+  newPassword: passwordSchema,
+});
+
 export const verifyEmailSchema = z.object({
   token: z.string().trim().min(20, "That verification link looks incomplete."),
 });

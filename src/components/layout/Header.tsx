@@ -40,6 +40,9 @@ export async function Header() {
       { href: "/tutor/classes", label: "My group classes" },
     ];
   }
+  if (user) {
+    accountLinks = [...accountLinks, { href: "/account/password", label: "Change password" }];
+  }
 
   const roleLinks =
     user?.role === "TUTOR"

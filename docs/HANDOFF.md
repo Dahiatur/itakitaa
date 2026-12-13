@@ -78,6 +78,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-12 — D063 email sending fix and change password
+
+- Production reset emails never arrived: Resend can't send from `hello@itakitaa.com` without a verified domain. New `EMAIL_PROVIDER=smtp` sends through Gmail with an app password (`SMTP_USER`, `SMTP_PASS`). Production switches once Farhan provides the app password.
+- Verification and reset emails now write `EmailLog` rows (errors visible, cron retries).
+- `/account/password` changes the password, signs out every session, and offers Google users a link to set one. Linked from the account menu.
+- No migration. New env vars in `.env.example`.
+
 ### 2026-12-12 — D062 admin panel, step 3 (no-shows, refunds, disputes)
 
 - `/admin/bookings/[id]/no-show`: join clicks and chat side by side, the rule preselected, a reason required to go against the records (checked server side). No-shows now work after the session ends (`COMPLETION_PENDING`). A started group class can refund every seat with one tutor strike.
