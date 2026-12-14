@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { AdminFlagActions } from "@/components/admin/AdminFlagActions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
+  FLAG_TYPE_LABEL,
   REPEAT_FLAG_WINDOW_DAYS,
   isRepeatFlagSender,
 } from "@/lib/flags";
@@ -25,11 +26,12 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-const flagLabel: Record<string, string> = {
-  PHONE_NUMBER: "Phone number",
-  BKASH: "bKash",
-  WHATSAPP: "WhatsApp",
-};
+const flagLabel: Record<string, string> = Object.fromEntries(
+  Object.entries(FLAG_TYPE_LABEL).map(([type, label]) => [
+    type,
+    label.charAt(0).toUpperCase() + label.slice(1),
+  ]),
+);
 
 const statusStyle: Record<string, string> = {
   OPEN: "bg-accent-soft text-accent",

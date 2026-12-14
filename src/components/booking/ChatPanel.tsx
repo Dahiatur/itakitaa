@@ -17,6 +17,7 @@ import {
   type ChatReportCategory,
 } from "@/config/chat";
 import { postJson } from "@/lib/client-api";
+import { chatSendNudge } from "@/lib/flags";
 import type { ChatMessageDto } from "@/types/chat";
 
 type MessagesResponse = {
@@ -69,6 +70,7 @@ export function ChatPanel(props: {
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nudgeFor, setNudgeFor] = useState<string | null>(null);
   const [liveState, setLiveState] = useState<"connecting" | "live" | "polling">(
     props.pusher ? "connecting" : "polling",
   );
@@ -247,8 +249,20 @@ export function ChatPanel(props: {
       return;
     }
 
+    // D066: say what will be hidden before it goes, like Airbnb and Upwork do.
+    if (chatSendNudge(text, props.otherName || "your tutor")) {
+      setNudgeFor(text);
+      return;
+    }
+
+    await deliver(text);
+  }
+
+  async function deliver(text: string) {
+    if (!writable || sending) return;
     setSending(true);
     setError(null);
+    setNudgeFor(null);
 
     const result = await postJson<SendResponse>(
       `/api/bookings/${props.bookingId}/messages`,
@@ -298,6 +312,7 @@ export function ChatPanel(props: {
 
   const otherName = props.otherName || "your tutor";
   const remaining = CHAT_MESSAGE_MAX_LENGTH - content.length;
+  const nudge = nudgeFor ? chatSendNudge(nudgeFor, otherName) : null;
 
   return (
     <section className="card overflow-hidden">
@@ -305,7 +320,8 @@ export function ChatPanel(props: {
         <div>
           <h2 className="text-base font-bold">Chat with {otherName}</h2>
           <p className="mt-1 text-xs text-muted">
-            Please keep messages about the session. Chats are stored in case support needs to review them.
+            Keep messages about the session. Chats are stored in case support
+            needs to review them.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -329,6 +345,24 @@ export function ChatPanel(props: {
         </div>
       </div>
 
+      <div className="flex items-start gap-2.5 border-b border-line bg-brand-soft/40 px-4 py-2.5 text-xs leading-5 text-ink sm:px-5">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="mt-0.5 h-4 w-4 shrink-0 text-brand-dark"
+          fill="currentColor"
+        >
+          <path d="M10 1.5 3 4.3v5.2c0 4.2 2.9 8 7 9 4.1-1 7-4.8 7-9V4.3L10 1.5Zm3.2 6.3-4 4.4a.8.8 0 0 1-1.1 0L6.4 10.5a.8.8 0 1 1 1.1-1.1l1.2 1.1 3.4-3.8a.8.8 0 0 1 1.1 1.1Z" />
+        </svg>
+        <p>
+          <span className="font-semibold">
+            Stay protected: chat and pay only on itakitaa.
+          </span>{" "}
+          Phone numbers, emails and outside links are hidden automatically.
+          Refunds and support only cover sessions booked and paid here.
+        </p>
+      </div>
+
       <div
         ref={listRef}
         className="max-h-104 min-h-48 space-y-3 overflow-y-auto bg-cream/40 px-3 py-4 sm:px-4"
@@ -336,7 +370,8 @@ export function ChatPanel(props: {
       >
         {messages.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line bg-paper px-4 py-8 text-center text-sm leading-6 text-muted">
-            No messages yet. Introduce yourself and share what you&apos;d like to cover.
+            No messages yet. Introduce yourself and share what you&apos;d like
+            to cover.
           </div>
         ) : (
           messages.map((message) => {
@@ -357,6 +392,13 @@ export function ChatPanel(props: {
                     {message.content}
                   </p>
                 </div>
+                {message.hidden.length > 0 ? (
+                  <p className="mt-1 px-1 text-[11px] text-muted">
+                    {isOwn
+                      ? `Contact details were hidden from ${otherName}.`
+                      : "itakitaa hid contact details in this message."}
+                  </p>
+                ) : null}
                 <p className="mt-1 px-1 text-[11px] text-muted">
                   {isOwn ? "You" : message.sender.name} ·{" "}
                   {messageTime.format(new Date(message.createdAt))}
@@ -392,6 +434,7 @@ export function ChatPanel(props: {
               onChange={(event) => {
                 setContent(event.target.value);
                 if (error) setError(null);
+                if (nudgeFor) setNudgeFor(null);
               }}
               rows={2}
               maxLength={CHAT_MESSAGE_MAX_LENGTH}
@@ -403,6 +446,36 @@ export function ChatPanel(props: {
               <p className="mt-1.5 text-sm text-danger" role="alert">
                 {error}
               </p>
+            ) : null}
+
+            {nudge ? (
+              <div
+                role="alert"
+                className="mt-2 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm leading-6"
+              >
+                <p className="font-semibold text-ink">{nudge.title}</p>
+                <p className="mt-0.5 text-muted">{nudge.body}</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNudgeFor(null);
+                      document.getElementById("chat-message")?.focus();
+                    }}
+                    className="btn-primary min-h-10 px-4 py-2 text-sm"
+                  >
+                    Edit message
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deliver(nudgeFor as string)}
+                    disabled={sending}
+                    className="btn-secondary min-h-10 px-4 py-2 text-sm"
+                  >
+                    Send anyway
+                  </button>
+                </div>
+              </div>
             ) : null}
 
             <div className="mt-2 flex items-center justify-between gap-3">
@@ -501,7 +574,10 @@ export function ChatPanel(props: {
               </fieldset>
 
               <div>
-                <label htmlFor="report-details" className="text-sm font-semibold">
+                <label
+                  htmlFor="report-details"
+                  className="text-sm font-semibold"
+                >
                   Anything else we should know?{" "}
                   <span className="font-normal text-muted">(optional)</span>
                 </label>

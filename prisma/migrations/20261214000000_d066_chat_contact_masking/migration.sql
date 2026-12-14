@@ -1,0 +1,5 @@
+-- D066: more chat flag types. Additive only; existing rows are unchanged.
+ALTER TYPE "FlagType" ADD VALUE IF NOT EXISTS 'EMAIL';
+ALTER TYPE "FlagType" ADD VALUE IF NOT EXISTS 'LINK';
+ALTER TYPE "FlagType" ADD VALUE IF NOT EXISTS 'SOCIAL_APP';
+ALTER TYPE "FlagType" ADD VALUE IF NOT EXISTS 'OFF_PLATFORM';
