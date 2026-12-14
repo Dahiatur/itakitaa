@@ -454,7 +454,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 ## D070 — Invite a friend (referral codes)
 
-**Decision (2026-12-14, same request):** a double-sided referral programme in the shape Airbnb, Uber and Preply use: the friend gets money off their first session, and the inviter is rewarded only after the friend has paid for and finished one. Amounts are proposed defaults for Farhan to confirm; both are admin settings.
+**Decision (2026-12-14, same request):** a double-sided referral programme in the shape Airbnb, Uber and Preply use: the friend gets money off their first session, and the inviter is rewarded only after the friend has paid for and finished one. Farhan chose ৳50 each on 2026-12-14; both are admin settings.
 
 - **Amounts (settings centre, "Invite a friend").** `referral.on` (default on), `referral.friendDiscount` (default ৳50), `referral.referrerReward` (default ৳50), each ৳0–150. A discount never takes more than half off a session (`MAX_DISCOUNT_PERCENT_OF_FEE`). Amounts are snapshotted on the `Referral` row at signup, so a later change only affects new friends.
 - **Money.** The discount lowers `Payment.amountDue`; `Payment.amount` and the tutor's payout stay on the full `sessionFee`, so itakitaa funds the discount from commission. `Booking.discountAmount`, `discountSource` and `referralId` record it. Refunds already work on `amountDue`, so a refund never exceeds what was sent. One discount per booking; the friend's welcome discount goes first, then the oldest earned reward. 1-on-1 bookings and group class seats both apply it.
