@@ -1,6 +1,6 @@
 import { EMAIL_TOKENS } from "@/lib/email/theme";
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -12,8 +12,8 @@ function escapeHtml(value: string): string {
 const T = EMAIL_TOKENS;
 const BODY_FONT = "'Hind Siliguri','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const DISPLAY_FONT = "'Anek Latin','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
-const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
+export const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
+export const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
 
 /**
  * The shell every email shares (D064): the wordmark in the brand colour, a
@@ -22,7 +22,7 @@ const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.
  * published Design settings (see `applyEmailTheme`). Tables and inline styles
  * because that is what mail apps render reliably.
  */
-function layout(body: string): string {
+export function layout(body: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -62,7 +62,7 @@ function layout(body: string): string {
 </html>`;
 }
 
-function button(url: string, label: string): string {
+export function button(url: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">
     <tr>
       <td style="background:${T.brand};border-radius:${T.radius};">

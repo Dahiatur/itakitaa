@@ -23,7 +23,8 @@ export type AdminNavIcon =
   | "reviews"
   | "audit"
   | "settings"
-  | "design";
+  | "design"
+  | "referrals";
 
 export type AdminNavItem = {
   href: string;
@@ -65,6 +66,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: "/admin/refunds", label: "Refunds", icon: "refunds", permission: "refunds.manage", badge: "pendingRefunds", queueLabel: "Refunds to send" },
       { href: "/admin/payouts", label: "Payouts", icon: "payouts", permission: "payouts.manage", badge: "pendingPayouts", queueLabel: "Payouts to send" },
+      { href: "/admin/referrals", label: "Referrals", icon: "referrals", permission: "payments.manage" },
     ],
   },
   {

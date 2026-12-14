@@ -10,6 +10,7 @@ import {
 import { retryFailedEmails } from "@/server/services/email-retry-service";
 import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
+import { qualifyReferrals } from "@/server/services/referral-service";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export async function GET(request: Request) {
     const completionPrompts = await markCompletionPending({ now });
     const reminders = await sendDueReminders({ now });
     const reviewRequests = await sendDueReviewRequests({ now });
+    const referrals = await qualifyReferrals({ now });
     const emailRetries = await retryFailedEmails({ now });
 
     return jsonOk({
@@ -84,6 +86,8 @@ export async function GET(request: Request) {
         reviewRequestsSent: reviewRequests.sent,
         reviewRequestsDuplicate: reviewRequests.duplicate,
         reviewRequestsFailed: reviewRequests.failed,
+        referralsQualified: referrals.qualified,
+        referralsHeld: referrals.held,
         emailsRetried: emailRetries.sent,
         emailRetryErrors: emailRetries.failed,
       },

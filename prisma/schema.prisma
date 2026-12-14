@@ -161,6 +161,25 @@ enum EmailType {
   FLAG_ALERT
   TUTOR_WARNING
   BOOKING_RESCHEDULED
+  SESSION_NOTES
+  PARENT_CONFIRM
+  REFERRAL_REWARD
+}
+
+/// Where a booking's discount came from (D070).
+enum DiscountSource {
+  REFERRAL_WELCOME
+  REFERRAL_REWARD
+}
+
+/// Referral lifecycle (D070). PENDING: the friend signed up. QUALIFIED: the
+/// friend finished a paid session, so the inviter's reward is ready. ON_HOLD:
+/// a guard matched and the team must look. VOID: the team cancelled it.
+enum ReferralStatus {
+  PENDING
+  QUALIFIED
+  ON_HOLD
+  VOID
 }
 
 enum CancellationReason {
@@ -206,6 +225,14 @@ model User {
   /// repeat. A marker for the team only; it blocks nothing by itself.
   fraudWatchAt         DateTime? @db.Timestamptz(3)
   fraudWatchReason     String?
+  /// Personal invite code (D070), created the first time it is needed.
+  referralCode         String?   @unique
+  /// A parent or guardian who receives session notes (D069). Notes are only
+  /// emailed once the parent has confirmed from their own inbox.
+  parentName           String?
+  parentEmail          String?
+  parentInvitedAt      DateTime? @db.Timestamptz(3)
+  parentConfirmedAt    DateTime? @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -227,6 +254,9 @@ model User {
   emailLogs         EmailLog[]
   adminNotesAbout   AdminNote[]              @relation("AdminNoteSubject")
   adminNotesWritten AdminNote[]              @relation("AdminNoteAuthor")
+  sessionNotes      SessionNote[]            @relation("SessionNoteStudent")
+  referralsMade     Referral[]               @relation("Referrer")
+  referredBy        Referral?                @relation("Referee")
 
   @@index([role])
 }
@@ -294,6 +324,7 @@ model TutorProfile {
   availability AvailabilityWindow[]
   bookings     Booking[]
   reviews      Review[]
+  sessionNotes SessionNote[]
   payouts      Payout[]
   cohorts      Cohort[]
 
@@ -361,6 +392,11 @@ model Booking {
   cohortId               String?
   // Platform commission snapshotted when the booking is created (D049).
   commissionPercent      Int                 @default(15)
+  // Referral discount taken off what the student pays (D070). The tutor is
+  // still paid on sessionFee; itakitaa funds the discount.
+  discountAmount         Int                 @default(0)
+  discountSource         DiscountSource?
+  referralId             String?
   createdAt              DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
 
@@ -379,6 +415,7 @@ model Booking {
   flags     FraudFlag[]
   reports   ChatReport[]
   strikes   Strike[]
+  note      SessionNote?
 
   @@index([studentId, startAt])
   @@index([tutorId, startAt])
@@ -387,6 +424,7 @@ model Booking {
   @@index([status, paymentReviewExpiresAt])
   @@index([status, endAt])
   @@index([cohortId, status])
+  @@index([referralId])
 }
 
 /// A scheduled group class with a fixed number of seats (D049). Each seat is a
@@ -617,6 +655,61 @@ model Review {
   tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
 
   @@index([tutorId, createdAt])
+}
+
+/// What the tutor writes after a session (D069): what was covered, how it
+/// went, homework and next steps. One per booking; a group class note is
+/// copied to every paid seat. Shown to the student and emailed to them and to
+/// a confirmed parent.
+model SessionNote {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  tutorId   String
+  studentId String
+  topics    String   @db.Text
+  progress  String?  @db.Text
+  homework  String?  @db.Text
+  nextSteps String?  @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  student User         @relation("SessionNoteStudent", fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@index([tutorId, createdAt])
+}
+
+/// One friend invited by one student (D070). Each row carries two one-time
+/// discounts: the friend's welcome discount and, once the friend finishes a
+/// paid session, the inviter's reward. Amounts are snapshotted at signup.
+model Referral {
+  id                  String         @id @default(cuid())
+  referrerId          String
+  refereeId           String         @unique
+  code                String
+  status              ReferralStatus @default(PENDING)
+  friendDiscount      Int
+  referrerReward      Int
+  welcomeExpiresAt    DateTime       @db.Timestamptz(3)
+  welcomeBookingId    String?        @unique
+  qualifyingBookingId String?        @unique
+  qualifiedAt         DateTime?      @db.Timestamptz(3)
+  rewardExpiresAt     DateTime?      @db.Timestamptz(3)
+  rewardBookingId     String?        @unique
+  holdReason          String?
+  reviewedById        String?
+  voidedAt            DateTime?      @db.Timestamptz(3)
+  voidReason          String?
+  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @db.Timestamptz(3)
+
+  referrer User @relation("Referrer", fields: [referrerId], references: [id], onDelete: Restrict)
+  referee  User @relation("Referee", fields: [refereeId], references: [id], onDelete: Restrict)
+
+  @@index([referrerId, status])
+  @@index([status, createdAt])
 }
 
 model Strike {

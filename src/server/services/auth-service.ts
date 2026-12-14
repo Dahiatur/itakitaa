@@ -18,6 +18,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@/lib/email/auth-emails";
+import { attachReferral, precheckSignupCode } from "@/server/services/referral-service";
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -61,6 +62,16 @@ export async function registerUser(input: RegisterInput): Promise<{
     );
   }
 
+  const referralCode = input.role === "STUDENT" ? input.referralCode : undefined;
+  if (referralCode) {
+    await precheckSignupCode({
+      code: referralCode,
+      email: input.email,
+      phone: input.phone,
+      role: input.role,
+    });
+  }
+
   const passwordHash = await bcrypt.hash(input.password, 10);
   const university =
     input.role === "TUTOR"
@@ -94,6 +105,17 @@ export async function registerUser(input: RegisterInput): Promise<{
       );
     }
     throw error;
+  }
+
+  if (referralCode) {
+    // Checked above; a race (the inviter banned in between) only loses the
+    // discount, never the new account.
+    await attachReferral(user.id, referralCode).catch((error: unknown) => {
+      logger.warn("Could not attach referral at signup", {
+        userId: user.id,
+        error: String(error),
+      });
+    });
   }
 
   let verificationSent = false;

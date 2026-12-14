@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,12 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-14 — D069 session notes and D070 invite a friend
+
+- Tutors write notes after each session from the booking page (what was covered, how it went, homework, next time); group class notes copy to every seat. Students see them on the booking and dashboard and get them by email; a parent added at `/account/parent` gets a copy after confirming from their inbox (`/parent-updates`).
+- Students share a code from `/account/invite`; friends use it at signup (`/register?ref=CODE`) or within 14 days. Friend gets ৳50 off the first session, inviter ৳50 off the next once the friend finishes a paid one (defaults, settings centre). itakitaa funds it: `Payment.amountDue` drops, the tutor is paid on the full fee. The cron tick qualifies rewards and holds suspicious ones for `/admin/referrals`.
+- Migration `20261214020000_d069_notes_referrals` (additive). Apply to production before merging. No new env vars.
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 

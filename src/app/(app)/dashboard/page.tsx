@@ -25,6 +25,12 @@ import {
   listStudentBookings,
   listTutorBookings,
 } from "@/server/services/booking-service";
+import {
+  getParentContact,
+  listNotesDueForTutor,
+  listRecentNotesForStudent,
+} from "@/server/services/session-note-service";
+import { getPlatformSettings } from "@/server/settings-cache";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -196,6 +202,12 @@ export default async function DashboardPage() {
     (b) => effectiveStatus(b, now) === "COMPLETED",
   ).length;
   const seatCount = upcoming.filter((b) => b.cohort).length;
+  const [recentNotes, parent, notesDue, settings] = await Promise.all([
+    user.role === "STUDENT" ? listRecentNotesForStudent(user.id) : Promise.resolve([]),
+    user.role === "STUDENT" ? getParentContact(user.id) : Promise.resolve(null),
+    user.role === "TUTOR" ? listNotesDueForTutor(user.id, { now }) : Promise.resolve([]),
+    getPlatformSettings(),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -295,6 +307,56 @@ export default async function DashboardPage() {
                 )}
               </Panel>
 
+              <Panel
+                id="notes-heading"
+                title="Notes from your tutors"
+                action={
+                  <Link
+                    href="/account/parent"
+                    className="text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
+                  >
+                    {parent?.confirmedAt
+                      ? "Parent gets a copy"
+                      : parent?.email
+                        ? "Waiting for parent"
+                        : "Share with a parent"}
+                  </Link>
+                }
+              >
+                {recentNotes.length === 0 ? (
+                  <EmptyRow>
+                    After each session your tutor writes what you covered,
+                    homework and what&apos;s next. They&apos;ll show up here.
+                  </EmptyRow>
+                ) : (
+                  <ul className="divide-y divide-rule">
+                    {recentNotes.map((note) => (
+                      <li key={note.id}>
+                        <Link
+                          href={`/bookings/${note.booking.id}#notes`}
+                          className="block px-4 py-3 transition-colors hover:bg-panel sm:px-5"
+                        >
+                          <p className="text-small text-muted">
+                            {note.booking.courseName} ·{" "}
+                            {note.booking.tutor.user.name.split(/\s+/)[0]} ·{" "}
+                            {dhakaDateLabel(note.booking.startAt)}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-small">
+                            {note.topics}
+                          </p>
+                          {note.homework ? (
+                            <p className="mt-1 line-clamp-1 text-small">
+                              <span className="font-semibold">Homework:</span>{" "}
+                              {note.homework}
+                            </p>
+                          ) : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+
               <Panel id="past-heading" title="Past sessions">
                 {past.length === 0 ? (
                   <EmptyRow>
@@ -311,6 +373,13 @@ export default async function DashboardPage() {
             </div>
 
             <div className="space-y-6">
+              {settings.referralsOn &&
+              (settings.referralFriendDiscount > 0 || settings.referralReward > 0) ? (
+                <InviteCard
+                  friendDiscount={settings.referralFriendDiscount}
+                  reward={settings.referralReward}
+                />
+              ) : null}
               <AccountCard user={user} />
               <HelpCard />
             </div>
@@ -320,6 +389,34 @@ export default async function DashboardPage() {
 
       {user.role === "TUTOR" ? (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-6">
+          {notesDue.length > 0 ? (
+            <Panel id="notes-due-heading" title="Session notes to write">
+              <ul className="divide-y divide-rule">
+                {notesDue.map((booking) => (
+                  <li key={booking.id}>
+                    <Link
+                      href={`/bookings/${booking.id}#notes`}
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-panel sm:px-5"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">
+                          {booking.cohort?.title ?? booking.courseName}
+                        </span>
+                        <span className="text-small text-muted">
+                          {booking.cohort ? "Group class" : booking.student.name} ·{" "}
+                          {dhakaDateLabel(booking.endAt)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-small font-semibold text-ballpoint">
+                        Write notes
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
           <Panel
             id="tutor-sessions-heading"
             title="Latest bookings"
@@ -351,6 +448,7 @@ export default async function DashboardPage() {
               </ul>
             )}
           </Panel>
+          </div>
           <div className="space-y-6">
             <AccountCard user={user} />
             <HelpCard />
@@ -423,6 +521,29 @@ function AccountCard({
         <SignOutButton />
       </div>
     </Panel>
+  );
+}
+
+function InviteCard({ friendDiscount, reward }: { friendDiscount: number; reward: number }) {
+  return (
+    <section className="overflow-hidden rounded-card border border-rule bg-paper">
+      <div className="bg-highlighter/60 px-4 py-4 sm:px-5">
+        <h2 className="font-display text-title font-bold leading-tight">
+          Give ৳{friendDiscount}, get ৳{reward}
+        </h2>
+        <p className="mt-1 text-small leading-6">
+          Share your invite code. Your friend saves ৳{friendDiscount} on their
+          first session, and you save ৳{reward} after they&apos;ve had it.
+        </p>
+      </div>
+      <Link
+        href="/account/invite"
+        className="flex min-h-11 items-center justify-between px-4 text-small font-semibold text-ballpoint hover:bg-panel sm:px-5"
+      >
+        Get your invite code
+        <CaretRight aria-hidden className="size-4" />
+      </Link>
+    </section>
   );
 }
 

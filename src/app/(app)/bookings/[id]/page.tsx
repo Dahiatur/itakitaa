@@ -40,6 +40,13 @@ import {
 import { getManualPaymentInstructions } from "@/server/payments/provider";
 import { getBookingForParticipant } from "@/server/services/booking-service";
 import { listChatMessages } from "@/server/services/chat-service";
+import { SessionNoteCard } from "@/components/notes/SessionNoteCard";
+import { SessionNoteForm } from "@/components/notes/SessionNoteForm";
+import { noteWindow } from "@/lib/session-notes";
+import {
+  getParentContact,
+  getSessionNote,
+} from "@/server/services/session-note-service";
 
 export const metadata: Metadata = {
   title: "Your booking",
@@ -188,6 +195,11 @@ export default async function BookingDetailPage({
     ? await listChatMessages(booking.id)
     : [];
   const pusherClientConfig = getPusherClientConfig();
+  const [note, parent] = await Promise.all([
+    getSessionNote(booking.id),
+    isStudent ? getParentContact(user.id) : Promise.resolve(null),
+  ]);
+  const notesWindow = noteWindow({ status: booking.status, endAt: booking.endAt, now });
   const progressStep =
     holdActive || booking.status !== "PENDING_PAYMENT"
       ? bookingProgressStep(booking.status)
@@ -319,6 +331,33 @@ export default async function BookingDetailPage({
                   <Price amount={booking.sessionFee} />
                 </dd>
               </div>
+              {booking.discountAmount > 0 ? (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted">
+                      {booking.discountSource === "REFERRAL_REWARD"
+                        ? "Invite reward"
+                        : "Friend's invite discount"}
+                    </dt>
+                    <dd className="text-right font-medium text-ballpoint">
+                      −৳{booking.discountAmount}
+                      {!isStudent ? (
+                        <span className="block text-xs font-normal text-muted">
+                          Paid by itakitaa. You&apos;re paid on the full fee.
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  {isStudent ? (
+                    <div className="flex justify-between gap-4">
+                      <dt className="font-semibold">You pay</dt>
+                      <dd className="text-right">
+                        <Price amount={amountDue} />
+                      </dd>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">Length</dt>
                 <dd className="text-right font-medium">
@@ -557,6 +596,47 @@ export default async function BookingDetailPage({
             autoReleaseAtIso={autoReleaseAt.toISOString()}
             initiallyConfirmed={initiallyConfirmed}
           />
+        ) : null}
+
+        {!isStudent && notesWindow.open ? (
+          <SessionNoteForm
+            bookingId={booking.id}
+            studentFirstName={studentFirstName}
+            isGroupClass={Boolean(booking.cohortId)}
+            closesAtLabel={fullDateTime.format(notesWindow.closesAt)}
+            initial={
+              note
+                ? {
+                    topics: note.topics,
+                    progress: note.progress ?? "",
+                    homework: note.homework ?? "",
+                    nextSteps: note.nextSteps ?? "",
+                  }
+                : null
+            }
+          />
+        ) : note ? (
+          <SessionNoteCard
+            note={note}
+            tutorName={booking.tutor.user.name}
+            parentLink={
+              isStudent
+                ? parent?.confirmedAt
+                  ? "on"
+                  : parent?.email
+                    ? null
+                    : "add"
+                : null
+            }
+          />
+        ) : isStudent && notesWindow.open ? (
+          <p
+            id="notes"
+            className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted"
+          >
+            {tutorFirstName}&apos;s notes on this session will appear here,
+            and we&apos;ll email them to you.
+          </p>
         ) : null}
 
         {booking.status === "COMPLETED" && isStudent ? (
