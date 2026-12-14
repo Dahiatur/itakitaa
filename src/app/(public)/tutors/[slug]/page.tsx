@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { PublicTutorProfileView } from "@/components/tutors/PublicTutorProfileView";
 import { getAppUrl } from "@/lib/env";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
@@ -64,7 +65,8 @@ export async function generateMetadata({
     title: `${tutor.name} — tutor profile`,
     description,
     alternates: { canonical },
-    robots: { index: true, follow: true },
+    // Sample tutors (D052) must never reach search results.
+    robots: { index: !isSampleId(tutor.id), follow: true },
     openGraph: {
       type: "profile",
       url: canonical,
@@ -101,7 +103,31 @@ export default async function TutorProfilePage({
       )}`
     : null;
 
+  const canonical = `${getAppUrl()}/tutors/${tutor.slug}`;
+  // ProfilePage markup (D066). No ratings: Google ignores review markup that a
+  // site writes about the people it lists, and it risks a manual action.
+  const profileJsonLd = sample
+    ? null
+    : {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        url: canonical,
+        mainEntity: {
+          "@type": "Person",
+          name: tutor.name,
+          url: canonical,
+          ...(tutor.photoUrl ? { image: absoluteUrl(tutor.photoUrl) } : {}),
+          description: shorten(tutor.bio, 300),
+          ...(tutor.university
+            ? { affiliation: { "@type": "CollegeOrUniversity", name: tutor.university } }
+            : {}),
+          knowsAbout: tutor.courses.map((course) => course.courseName),
+        },
+      };
+
   return (
+    <>
+    {profileJsonLd ? <JsonLd data={profileJsonLd} /> : null}
     <PublicTutorProfileView
       tutor={tutor}
       booking={{
@@ -111,5 +137,6 @@ export default async function TutorProfilePage({
       }}
       cohorts={cohorts}
     />
+    </>
   );
 }

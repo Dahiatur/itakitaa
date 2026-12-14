@@ -420,7 +420,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Auth emails are tracked.** Verification and reset emails now go through `sendTrackedEmail`, keyed by the token hash, so every attempt has an `EmailLog` row with its error, and the cron retry (M7) resends failed ones. Before, they bypassed `EmailLog` and a failure left no trace in the database.
 - **Change password.** `/account/password` (linked as "Change password" in the account menu for every role) asks for the current password and a new one. `changePassword` checks the current password, refuses an unchanged one, stores the new hash, ends every session including this one (`sessionInvalidBefore`, rounded down to the second so the next login stays valid) and deletes unused reset links. The page then signs the person out to log in again. People who joined with Google don't know their random password, so the page offers to email them a link to set one (the reset flow).
 - **Launch check.** `npm run check:launch` accepts `smtp` (with `SMTP_USER` and `SMTP_PASS`) or `resend` (with `RESEND_API_KEY`).
-<<<<<<< HEAD
+
 ## D065 — Admin panel, step 4: people and safety
 
 **Decision (2026-12-12, Farhan asked to start step 4 of the D059 plan):** step 4 gives the team one place to judge a person: who they are, what they did, and what is open against them. One additive migration (`20261213000000_d063_people_safety`: two nullable `User` columns and a new `AdminNote` table), no new environment variables.
@@ -433,7 +433,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Fraud watch** (`User.fraudWatchAt`, `fraudWatchReason`): a marker for the team that blocks nothing by itself. Admins raise or clear it with a reason. Three flagged chat messages in 30 days raise it automatically (`escalateRepeatFlagger`, called from `sendChatMessage`; audit row with no actor). This is the "repeat chat flags to a fraud flag" item from the old repo.
 - **Safety inbox** (`/admin/safety`): one row per person with open flags, open reports against them, or low ratings (≤3) from the last 30 days, plus anyone on fraud watch. Order: fraud watch, repeat flaggers, then reports, low ratings, flags and strikes (`safetyCaseScore`). The case page shows every open item with its existing action (resolve or dismiss a flag or report, hide a review) and the chat of the booking with the most open items beside them, plus fraud watch and the warn, strike, suspend and ban actions. The single-type queues stay.
 - **Not covered:** student ID or grade documents, a badge count on the Safety inbox nav item, emails to students on account actions.
-=======
+
 
 ## D064 — Emails follow the site's design
 
@@ -442,4 +442,16 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Look.** Wordmark at the top in the brand colour, a white card with the site's corner style, buttons in the brand colour, and a footer band in the band colour with the white wordmark, like the site footer. Headings use Anek Latin and body text Hind Siliguri where the mail app loads web fonts (Apple Mail, iOS); Gmail and Outlook fall back to Segoe UI, Roboto, Helvetica or Arial. Tables and inline styles only, for mail-app support.
 - **Follows the Design section.** Templates contain placeholders (`src/lib/email/theme.ts`); `sendEmail` fills them from the published Design settings (brand and band colour, corner style) at send time, so a published design change reaches every email, retried ones too. If settings can't be read, the default look is used. Button text switches to ink on a light brand colour.
 - **Logo.** Mail apps don't show SVG, so `/api/email/logo?c=<hex>` renders the wordmark path (`src/lib/wordmark.ts`, shared with the site logo) as a PNG with `next/og`, cached for a year per colour.
->>>>>>> origin/main
+
+## D066 — Subject and university landing pages for search engines
+
+**Decision (2026-12-14, Farhan asked for the suggested SEO upgrade, built after looking at how Preply, Superprof and Wyzant do category pages and at Google's spam and structured data rules):** public landing pages per subject and per university, built from real tutor data, with strict rules on what search engines may index.
+
+- **Why universities, not neighbourhoods.** Every session is online over Google Meet, so a page per Dhaka area ("Physics tutor Dhanmondi") would promise something we don't offer and reads as a doorway page. Our real "where" is the tutor's university: a SUST student wants a SUST senior. Each university has a slug and city in `src/config/universities.ts`.
+- **Pages.** `/subjects` and `/universities` (hubs), `/subjects/[subject]`, `/subjects/[subject]/[university]` and `/universities/[university]`. Each shows breadcrumbs, our own intro, live facts (tutor count, rate range, review-weighted rating once 3+ reviews exist, sessions taught), up to 24 ranked tutor cards, the courses taught, links to related subjects or universities, open group classes, and four FAQs answered from the page's numbers. Unknown slugs 404.
+- **Curated subjects.** Twelve subjects in `src/config/seo-subjects.ts`, each with keywords and course-code prefixes. A course belongs to a subject by whole-word keyword or exact code prefix (`EEE 101` → EEE); one course can sit in several subjects. We never generate pages from search phrases.
+- **Index rules.** A landing page is indexed only with at least 2 real tutors (`MIN_TUTORS_TO_INDEX`); fewer gives `noindex, follow`. While sample content (D052) is on, every landing page, hub and sample tutor profile is `noindex` and the sitemap lists none of them. Filtered `/search` URLs are now `noindex, follow` (Google asks sites not to index internal search results); plain `/search` stays indexed.
+- **Sitemap.** Adds the hubs and every indexable landing page, plus `/classes`.
+- **Structured data.** `BreadcrumbList` on every landing page, `ItemList` of tutor profile URLs, and `ProfilePage` with a `Person` on real tutor profiles. No `aggregateRating` and no `FAQPage`: review markup about our own listings is self-serving, and FAQ rich results have been limited to government and health sites since 2023.
+- **Internal links.** Footer links to both hubs, a "by subject / by university" line on `/courses`, and "More EEE tutors · More tutors from SUST" links under a tutor's courses.
+- **Not yet.** Bangla versions with `hreflang` come with the language switch. City pages, and subject pages for school levels (SSC, HSC, O/A Level), wait until tutors teach them. No schema change and no new environment variables.

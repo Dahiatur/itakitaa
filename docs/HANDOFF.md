@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,13 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-14 — D066 subject and university landing pages
+
+- New public pages: `/subjects`, `/subjects/[subject]`, `/subjects/[subject]/[university]`, `/universities`, `/universities/[university]`. Taxonomy in `src/config/seo-subjects.ts`, university slugs and cities in `src/config/universities.ts`, rules in `src/lib/seo-landing.ts` (unit-tested in `tests/unit/seo-landing.test.ts`), data in `src/server/services/seo-landing-service.ts`.
+- Indexed only with 2+ real tutors and never while sample content is on; the sitemap follows the same rule. Filtered search is `noindex, follow`; sample tutor profiles are `noindex`.
+- After merge: submit `/sitemap.xml` in Google Search Console once sample content is off. Production shows sample tutors today, so none of these pages are indexed yet, by design.
+
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 

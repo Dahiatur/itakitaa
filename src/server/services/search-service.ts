@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
+  sampleDiscoverableTutors,
   sampleSearchTutors,
   sampleTutorBySlug,
 } from "@/server/demo/sample-content";
@@ -291,4 +292,30 @@ export async function listApprovedTutorSlugs(
     select: { slug: true, updatedAt: true },
     orderBy: { updatedAt: "desc" },
   });
+}
+
+export type DiscoverableTutors = {
+  tutors: PublicTutorSearchResult[];
+  /** True when the list is D052 sample content, which must never be indexed. */
+  sample: boolean;
+};
+
+/**
+ * Every tutor eligible for public discovery, ranked like search. The subject
+ * and university landing pages (D066) group these in memory; at launch scale
+ * that is one query instead of one per page.
+ */
+export async function listDiscoverableTutors(
+  client: DbClient = prisma,
+): Promise<DiscoverableTutors> {
+  if (await isSampleContentOn()) {
+    return { tutors: sampleDiscoverableTutors(), sample: true };
+  }
+  const rows = await client.tutorProfile.findMany({
+    where: eligibleTutorWhere(),
+    select: publicTutorSelect,
+    orderBy: [{ createdAt: "desc" }],
+    take: SEARCH_FETCH_LIMIT,
+  });
+  return { tutors: rankTutors(rows).map(toPublicTutor), sample: false };
 }
