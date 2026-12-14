@@ -5,6 +5,8 @@ import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
 import { BookingReviewCard } from "@/components/booking/BookingReviewCard";
 import { ChatPanel } from "@/components/booking/ChatPanel";
+import { MaterialsPanel } from "@/components/booking/MaterialsPanel";
+import { bookingAllowsMaterials } from "@/lib/materials";
 import { getMediaUrl } from "@/server/storage";
 import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
@@ -41,6 +43,10 @@ import {
 import { getManualPaymentInstructions } from "@/server/payments/provider";
 import { getBookingForParticipant } from "@/server/services/booking-service";
 import { listChatMessages } from "@/server/services/chat-service";
+import {
+  listMaterials,
+  toMaterialDto,
+} from "@/server/services/materials-service";
 
 export const metadata: Metadata = {
   title: "Your booking",
@@ -198,6 +204,9 @@ export default async function BookingDetailPage({
   const chatMessages = chatAccess.readable
     ? await listChatMessages(booking.id)
     : [];
+  const materials = bookingAllowsMaterials(booking.status)
+    ? await listMaterials(booking.id, user)
+    : null;
   const pusherClientConfig = getPusherClientConfig();
   const progressStep =
     holdActive || booking.status !== "PENDING_PAYMENT"
@@ -613,6 +622,15 @@ export default async function BookingDetailPage({
               limit={DISPUTE_STATEMENTS_PER_PERSON}
             />
           </section>
+        ) : null}
+
+        {materials ? (
+          <MaterialsPanel
+            bookingId={booking.id}
+            canUpload={materials.canUpload}
+            isGroupClass={Boolean(booking.cohort)}
+            initialMaterials={materials.rows.map(toMaterialDto)}
+          />
         ) : null}
 
         {chatAccess.readable ? (

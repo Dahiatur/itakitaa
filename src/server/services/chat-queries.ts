@@ -14,6 +14,7 @@ const flagQueueSelect = {
   message: {
     select: { id: true, content: true, createdAt: true },
   },
+  material: { select: { id: true, fileName: true, createdAt: true } },
   booking: { select: { id: true, code: true, status: true } },
   sender: { select: { id: true, name: true, email: true, role: true } },
 } satisfies Prisma.FraudFlagSelect;
