@@ -54,7 +54,7 @@ export const logger = {
       }),
     );
     // Handled errors never reach Next's onRequestError, so report them here
-    // (D066). A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
+    // (D067). A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
     const context = { extra: { logMessage: message, ...safeMeta } };
     if (error instanceof Error) {
       Sentry.captureException(error, context);

@@ -444,7 +444,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Logo.** Mail apps don't show SVG, so `/api/email/logo?c=<hex>` renders the wordmark path (`src/lib/wordmark.ts`, shared with the site logo) as a PNG with `next/og`, cached for a year per colour.
 >>>>>>> origin/main
 
-## D066 — Error and uptime alerts
+## D067 — Error and uptime alerts
 
 **Decision (2026-12-14, Farhan asked for professional monitoring on free tiers):** spot crashes, downtime and a stalled scheduler before a student reports them. Alerts go to itakitaa.com@gmail.com. Three layers, each the free-tier standard for a Next.js app on Vercel:
 

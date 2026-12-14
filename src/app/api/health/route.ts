@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// Uptime monitors (D066) poll this every few minutes. Never cache it, or a
+// Uptime monitors (D067) poll this every few minutes. Never cache it, or a
 // down database could still look healthy.
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" };
 

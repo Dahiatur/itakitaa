@@ -78,7 +78,7 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-14 — D066 error and uptime alerts
+### 2026-12-14 — D067 error and uptime alerts
 
 - Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.
 - Browser reports go through `/sentry-tunnel` on our own domain (CSP unchanged).

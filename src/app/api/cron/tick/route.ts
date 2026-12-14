@@ -72,7 +72,7 @@ export async function GET(request: Request) {
       );
     }
 
-    // Sentry Crons check-in (D066): a run that fails, or no run for over an
+    // Sentry Crons check-in (D067): a run that fails, or no run for over an
     // hour, sends an alert. A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
     const tasks = await Sentry.withMonitor("cron-tick", runTasks, CRON_MONITOR);
     return jsonOk(tasks);

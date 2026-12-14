@@ -29,7 +29,7 @@ const nextConfig = {
   },
 };
 
-// Error monitoring (D066). Without NEXT_PUBLIC_SENTRY_DSN the SDK sends
+// Error monitoring (D067). Without NEXT_PUBLIC_SENTRY_DSN the SDK sends
 // nothing. Readable stack traces need SENTRY_AUTH_TOKEN, SENTRY_ORG and
 // SENTRY_PROJECT at build time; without them the build skips the upload.
 module.exports = withSentryConfig(nextConfig, {
