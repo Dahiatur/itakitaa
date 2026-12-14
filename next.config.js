@@ -18,6 +18,12 @@ const nextConfig = {
           production: isProduction,
         }),
       },
+      {
+        // Email logo (D064): mail apps load it from another origin. Next uses
+        // the last matching entry for a repeated key, so this wins.
+        source: "/api/email/logo",
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
+      },
     ];
   },
 };

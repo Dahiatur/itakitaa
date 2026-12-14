@@ -83,7 +83,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - `/admin/tutors` views and search; `/admin/tutors/[id]` adds the five-tick checklist (approve is blocked server side without it), ready-made change notes, pause and reinstate, teaching record, availability, reviews, strikes, flags and team notes.
 - `/admin/users` filters; the account page has a timeline, team notes, resend verification, reset phone and fraud watch.
 - `/admin/safety` inbox by person and `/admin/safety/[userId]` case page with the chat beside the items. Three flagged messages in 30 days put the sender on fraud watch automatically.
-- Migration `20261213000000_d063_people_safety` (additive). Run `npm run prisma:deploy` on production before or with the merge. Next: step 5 (money and insights).
+- Migration `20261213000000_d063_people_safety` (additive). Already applied to production on 2026-12-13. Next: step 5 (money and insights).
+
+### 2026-12-13 — D064 emails follow the site design
+
+- One email shell for every template: wordmark, brand-coloured buttons, the site's corners and a footer band, filled from the published Design settings at send time (`src/lib/email/theme.ts`). Logo PNG at `/api/email/logo?c=<hex>`.
+- D063 is live: production sends through Gmail SMTP (itakitaa.com@gmail.com); the first reset email arrived 2026-12-13.
+
 ### 2026-12-12 — D063 email sending fix and change password
 
 - Production reset emails never arrived: Resend can't send from `hello@itakitaa.com` without a verified domain. New `EMAIL_PROVIDER=smtp` sends through Gmail with an app password (`SMTP_USER`, `SMTP_PASS`). Production switches once Farhan provides the app password.
@@ -96,7 +102,7 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - `/admin/bookings/[id]/no-show`: join clicks and chat side by side, the rule preselected, a reason required to go against the records (checked server side). No-shows now work after the session ends (`COMPLETION_PENDING`). A started group class can refund every seat with one tutor strike.
 - `/admin/refunds`: one transfer per booking with the number to send to and one TrxID for all its rows; a TrxID used elsewhere is refused.
 - `/admin/disputes`: deadlines (24h reply, 72h decision), both sides' statements (participants write from the booking page), attendance evidence and ready-made outcomes on the case page.
-- Migration `20261212000000_d062_dispute_statements` (new table only). Run `npm run prisma:deploy` on production before or with the merge. Next: step 4 (people and safety).
+- Migration `20261212000000_d062_dispute_statements` (new table only). Already applied to production on 2026-12-13. Next: step 4 (people and safety).
 
 ### 2026-12-11 — D061 admin panel, step 2 (operations)
 

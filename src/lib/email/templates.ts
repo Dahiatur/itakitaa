@@ -1,3 +1,5 @@
+import { EMAIL_TOKENS } from "@/lib/email/theme";
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -7,27 +9,68 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+const T = EMAIL_TOKENS;
+const BODY_FONT = "'Hind Siliguri','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const DISPLAY_FONT = "'Anek Latin','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
+const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
+
+/**
+ * The shell every email shares (D064): the wordmark in the brand colour, a
+ * white card with the site's corners, and a footer band like the site footer.
+ * Colours, corners and logo are placeholders filled at send time from the
+ * published Design settings (see `applyEmailTheme`). Tables and inline styles
+ * because that is what mail apps render reliably.
+ */
 function layout(body: string): string {
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:#F5F7FE;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#141A33;">
-    <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #DDE3F6;border-radius:20px;padding:28px;">
-      <div style="font-size:22px;font-weight:800;color:#2337C6;margin-bottom:20px;">itakitaa</div>
-      ${body}
-      <p style="margin:28px 0 0;padding-top:18px;border-top:1px solid #DDE3F6;font-size:12px;color:#545A74;">
-        itakitaa — peer tutoring, made human.<br />
-        If this wasn't you, you can ignore this email.
-      </p>
-    </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@600;700&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet" />
+  </head>
+  <body style="margin:0;padding:0;background:#f5f7fe;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fe;">
+      <tr>
+        <td align="center" style="padding:28px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+            <tr>
+              <td style="padding:0 4px 18px;">
+                <a href="${T.site}" style="text-decoration:none;"><img src="${T.logo}" width="146" height="33" alt="itakitaa" style="display:block;border:0;width:146px;height:33px;" /></a>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border:1px solid #dde3f6;border-radius:${T.radius};padding:32px 28px;font-family:${BODY_FONT};font-size:16px;line-height:1.6;color:#141a33;">
+                ${body}
+              </td>
+            </tr>
+            <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
+            <tr>
+              <td style="background:${T.band};border-radius:${T.radius};padding:24px 28px;font-family:${BODY_FONT};font-size:13px;line-height:1.6;color:#c9cee0;">
+                <img src="${T.logoOnBand}" width="96" height="22" alt="itakitaa" style="display:block;border:0;width:96px;height:22px;margin:0 0 10px;" />
+                Peer tutoring from verified university students who have already passed your course.<br />
+                <span style="color:#9aa1bd;">If this wasn't you, you can ignore this email. Made in Bangladesh.</span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
 }
 
 function button(url: string, label: string): string {
-  return `<p style="margin:24px 0;">
-    <a href="${escapeHtml(url)}" style="display:inline-block;background:#2337C6;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;">${escapeHtml(label)}</a>
-  </p>
-  <p style="font-size:13px;color:#545A74;word-break:break-all;">Or paste this link: ${escapeHtml(url)}</p>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">
+    <tr>
+      <td style="background:${T.brand};border-radius:${T.radius};">
+        <a href="${escapeHtml(url)}" style="display:inline-block;padding:13px 22px;font-family:${BODY_FONT};font-size:16px;font-weight:600;color:${T.brandText};text-decoration:none;border-radius:${T.radius};">${escapeHtml(label)}</a>
+      </td>
+    </tr>
+  </table>
+  <p style="margin:0 0 16px;font-size:13px;color:#545a74;word-break:break-all;">Or paste this link: <a href="${escapeHtml(url)}" style="color:#545a74;">${escapeHtml(url)}</a></p>`;
 }
 
 export function verificationEmail(input: { name: string; url: string }): {
@@ -39,7 +82,7 @@ export function verificationEmail(input: { name: string; url: string }): {
   return {
     subject: "Verify your itakitaa email",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, one quick click.</h1>
+      <h1 style="${H1}">Hi ${name}, one quick click.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Verify your email so we know it's really you. This link works for 24 hours.</p>
       ${button(input.url, "Verify my email")}
       <p style="margin:0;line-height:1.6;">Once that's done, you can find a bhaiya or apu who actually gets the chapter.</p>
@@ -57,7 +100,7 @@ export function resetPasswordEmail(input: { name: string; url: string }): {
   return {
     subject: "Reset your itakitaa password",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, forgot your password?</h1>
+      <h1 style="${H1}">Hi ${name}, forgot your password?</h1>
       <p style="margin:0 0 8px;line-height:1.6;">It happens. Click below to set a new one. This link works for 1 hour.</p>
       ${button(input.url, "Set a new password")}
       <p style="margin:0;line-height:1.6;">If you didn't ask for this, you can safely ignore the email — your current password still works.</p>
@@ -74,7 +117,7 @@ export function tutorApprovedEmail(input: {
   return {
     subject: "You're approved — welcome to itakitaa",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">You're in, ${name}.</h1>
+      <h1 style="${H1}">You're in, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">A human from our team read your profile and approved it. Thank you for the care you put into it.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Students will be able to find you as soon as search opens. Keep your Google Meet link current — it's how you'll meet your students.</p>
       ${button(input.url, "See your profile")}
@@ -102,7 +145,7 @@ export function paymentSubmittedAdminEmail(input: {
   return {
     subject: `Payment submitted: ${input.bookingCode} (৳${input.amount})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Payment waiting for review</h1>
+      <h1 style="${H1}">Payment waiting for review</h1>
       <p style="margin:0 0 8px;line-height:1.6;">${studentName} submitted payment details for a session with ${tutorName}.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Booking <strong>${code}</strong> · ৳${input.amount}<br />
       Sender: ${senderPhone}<br />Trx ID: ${trxId}</p>
@@ -127,7 +170,7 @@ export function paymentReviewExpiredAdminEmail(input: {
   return {
     subject: `Urgent: payment review expired for ${input.bookingCode}`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Payment review expired</h1>
+      <h1 style="${H1}">Payment review expired</h1>
       <p style="margin:0 0 8px;line-height:1.6;">The 12-hour review window closed before booking <strong>${code}</strong> was checked.</p>
       <p style="margin:0 0 8px;line-height:1.6;">${studentName} · ${tutorName} · ৳${input.amount}</p>
       <p style="margin:0 0 8px;line-height:1.6;">The booking is now expired, the slot is free, and a full refund task has been created. Please send the refund today and check why the queue wasn't reached in time.</p>
@@ -157,7 +200,7 @@ export function paymentConfirmedStudentEmail(input: {
   return {
     subject: "Your itakitaa session is confirmed",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">You're confirmed, ${name}.</h1>
+      <h1 style="${H1}">You're confirmed, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">We checked your payment of ৳${input.amount}. Your session with ${tutorName} for ${courseName} is booked for ${startAtLabel} (Dhaka time).</p>
       ${meet}
       ${button(input.url, "Open your booking")}
@@ -188,7 +231,7 @@ export function paymentConfirmedTutorEmail(input: {
   return {
     subject: `New confirmed session: ${input.courseName}`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">You have a confirmed session, ${name}.</h1>
+      <h1 style="${H1}">You have a confirmed session, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">${studentName} booked ${courseName} for ${startAtLabel} (Dhaka time). Payment is confirmed and held safely by itakitaa.</p>
       ${meet}
       <p style="margin:0 0 8px;line-height:1.6;">Your payout after the session is ৳${input.tutorPayout} (the student paid ৳${input.amount}; platform commission is ৳${input.amount - input.tutorPayout}). Payouts are sent after completion.</p>
@@ -216,9 +259,9 @@ export function paymentRejectedEmail(input: {
   return {
     subject: `A note about your itakitaa payment (${input.bookingCode})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, we couldn't confirm that payment.</h1>
+      <h1 style="${H1}">Hi ${name}, we couldn't confirm that payment.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> wasn't confirmed. Here's what our team found:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
       ${refundLine}
       <p style="margin:0 0 8px;line-height:1.6;">The time has been released. You can book again whenever you're ready.</p>
       ${button(input.url, "Find another time")}
@@ -249,7 +292,7 @@ export function bookingCancelledEmail(input: {
   return {
     subject: `Booking cancelled (${input.bookingCode})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, this booking is cancelled.</h1>
+      <h1 style="${H1}">Hi ${name}, this booking is cancelled.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> was cancelled. ${reason}.</p>
       ${
         total > 0
@@ -282,7 +325,7 @@ function bookingCancelledTutorEmail(input: {
   return {
     subject: `Booking cancelled (${input.bookingCode})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, this booking is cancelled.</h1>
+      <h1 style="${H1}">Hi ${name}, this booking is cancelled.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> was cancelled. ${reason}.</p>
       <p style="margin:0 0 8px;line-height:1.6;">${money}</p>
       ${button(input.url, "Open the booking")}
@@ -311,7 +354,7 @@ export function bookingRescheduledEmail(input: {
   return {
     subject: `New time for ${input.courseName} (${input.bookingCode})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, your session has a new time.</h1>
+      <h1 style="${H1}">Hi ${name}, your session has a new time.</h1>
       <p style="margin:0 0 8px;line-height:1.6;"><strong>${escapeHtml(input.courseName)}</strong> moved from ${escapeHtml(input.oldStartLabel)} to <strong>${escapeHtml(input.newStartLabel)}</strong> (Dhaka time).</p>
       <p style="margin:0 0 8px;line-height:1.6;">${escapeHtml(input.note)}</p>
       <p style="margin:0 0 8px;line-height:1.6;">${extra}</p>
@@ -335,7 +378,7 @@ export function refundIssuedEmail(input: {
   return {
     subject: `Your ৳${input.amount} itakitaa ${kindLabel} is on its way`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Refund sent, ${name}.</h1>
+      <h1 style="${H1}">Refund sent, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">We've sent ৳${input.amount} to your bKash number for booking <strong>${escapeHtml(input.bookingCode)}</strong>.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Transaction ID: <strong>${escapeHtml(input.trxId)}</strong></p>
       <p style="margin:0;line-height:1.6;">bKash usually delivers within a few minutes. If it hasn't arrived by tomorrow, reply to this email and we'll chase it with you.</p>
@@ -355,7 +398,7 @@ export function payoutSentEmail(input: {
   return {
     subject: `Your ৳${input.amount} itakitaa payout is on its way`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Payout sent, ${name}.</h1>
+      <h1 style="${H1}">Payout sent, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">We've sent ৳${input.amount} to your bKash number for booking <strong>${escapeHtml(input.bookingCode)}</strong>.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Transaction ID: <strong>${escapeHtml(input.trxId)}</strong></p>
       <p style="margin:0;line-height:1.6;">Thank you for the care you put into teaching. If anything looks wrong, reply to this email.</p>
@@ -374,9 +417,9 @@ export function tutorRejectedEmail(input: {
   return {
     subject: "A quick note about your itakitaa profile",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, a small fix needed.</h1>
+      <h1 style="${H1}">Hi ${name}, a small fix needed.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">We reviewed your profile and can't approve it just yet. Here's what our team noticed:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is normal — most profiles need one small tweak. Update what you can and submit again whenever you're ready.</p>
       ${button(input.url, "Update my profile")}
       <p style="margin:0;line-height:1.6;">If something in this note doesn't make sense, reply and we'll explain.</p>
@@ -394,9 +437,9 @@ export function tutorSuspendedEmail(input: {
   return {
     subject: "Your itakitaa tutor profile is paused",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, your profile is paused.</h1>
+      <h1 style="${H1}">Hi ${name}, your profile is paused.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Students can't find or book you for now. Sessions already booked are handled by our team. The reason:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
       <p style="margin:0;line-height:1.6;">If you think this is a mistake, reply to this email and tell us what happened.</p>
     `),
     text: `Hi ${input.name},\n\nYour itakitaa tutor profile is paused. Students can't find or book you for now.\n\nThe reason:\n${input.reason}\n\nIf you think this is a mistake, reply to this email.\n`,
@@ -411,7 +454,7 @@ export function tutorReinstatedEmail(input: {
   return {
     subject: "Your itakitaa tutor profile is live again",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, you're back.</h1>
+      <h1 style="${H1}">Hi ${name}, you're back.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">Your tutor profile is visible again and students can book you. Check your availability so the right times show.</p>
       ${button(input.url, "Check my availability")}
     `),
@@ -436,10 +479,10 @@ export function reportAlertAdminEmail(input: {
   return {
     subject: `Safety report: ${input.bookingCode} (${input.categoryLabel})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">A booking chat was reported</h1>
+      <h1 style="${H1}">A booking chat was reported</h1>
       <p style="margin:0 0 8px;line-height:1.6;"><strong>${reporter}</strong> reported <strong>${reported}</strong> on booking <strong>${code}</strong>.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Category: ${category}</p>
-      ${details ? `<p style="margin:0 0 8px;padding:12px 14px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${details}</p>` : ""}
+      ${details ? `<p style="margin:0 0 8px;padding:12px 14px;${NOTE_BOX}">${details}</p>` : ""}
       <p style="margin:0 0 8px;line-height:1.6;">Read the full chat transcript before deciding anything. Reports are not automatic punishment.</p>
       ${button(input.url, "Open the report queue")}
     `),
@@ -460,7 +503,7 @@ export function flagAlertAdminEmail(input: {
   return {
     subject: `Chat flag: ${input.bookingCode} (${input.flagSummary})`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">A message matched a safety keyword</h1>
+      <h1 style="${H1}">A message matched a safety keyword</h1>
       <p style="margin:0 0 8px;line-height:1.6;"><strong>${sender}</strong> sent a message on booking <strong>${code}</strong> that matched: ${summary}.</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is advisory only. Read the message in context; a student may be mentioning bKash for a legitimate refund question.</p>
       ${button(input.url, "Open flagged messages")}
@@ -488,7 +531,7 @@ export function reminder24hEmail(input: {
   return {
     subject: `Tomorrow: ${input.courseName} with ${input.otherName}`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Your session is tomorrow, ${name}.</h1>
+      <h1 style="${H1}">Your session is tomorrow, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel} (Dhaka time).</p>
       ${meet}
       ${button(input.url, "Open your booking")}
@@ -517,7 +560,7 @@ export function reminder2hEmail(input: {
   return {
     subject: `In 2 hours: ${input.courseName} with ${input.otherName}`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">See you soon, ${name}.</h1>
+      <h1 style="${H1}">See you soon, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel} (Dhaka time), about two hours from now.</p>
       ${meet}
       ${button(input.url, "Open your booking")}
@@ -549,7 +592,7 @@ export function completionPromptEmail(input: {
   return {
     subject: `How did ${input.courseName} go?`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">How did it go, ${name}?</h1>
+      <h1 style="${H1}">How did it go, ${name}?</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). ${payoutLine}</p>
       <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern, and we won't share who raised it with the other person.</p>
       <p style="margin:0 0 8px;line-height:1.6;">If neither side confirms and no concern is raised, this booking completes automatically on ${autoReleaseAtLabel} (Dhaka time).</p>
@@ -572,7 +615,7 @@ export function reviewRequestEmail(input: {
   return {
     subject: `How was ${input.courseName} with ${input.tutorName}?`,
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">One small favour, ${name}?</h1>
+      <h1 style="${H1}">One small favour, ${name}?</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${tutorName} is complete. A short review helps the next student choose with confidence.</p>
       <p style="margin:0 0 8px;line-height:1.6;">Tell us what worked and what could be better. We only publish reviews from real, completed bookings, and we never write them ourselves.</p>
       ${button(input.url, "Leave a review")}
@@ -593,9 +636,9 @@ export function tutorWarningEmail(input: {
   return {
     subject: "A warning about your itakitaa account",
     html: layout(`
-      <h1 style="font-size:22px;margin:0 0 12px;">Hi ${name}, a note from our team.</h1>
+      <h1 style="${H1}">Hi ${name}, a note from our team.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">A person on our team reviewed a recent concern and recorded a warning on your account. Here is what we saw:</p>
-      <p style="margin:0 0 12px;padding:14px 16px;background:#F5F7FE;border:1px solid #DDE3F6;border-radius:12px;line-height:1.6;">${reason}</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is a warning, not a suspension. Please take it seriously: repeated issues can lead to limits on your account.</p>
       <p style="margin:0 0 8px;line-height:1.6;">If you think we've misunderstood something, reply to this email. A human will read it.</p>
       ${button(input.url, "Open your dashboard")}
