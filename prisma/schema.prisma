@@ -202,6 +202,10 @@ model User {
   bannedReason         String?
   suspendedUntil       DateTime? @db.Timestamptz(3)
   suspensionReason     String?
+  /// Fraud watch (D063): set by an admin, or automatically when chat flags
+  /// repeat. A marker for the team only; it blocks nothing by itself.
+  fraudWatchAt         DateTime? @db.Timestamptz(3)
+  fraudWatchReason     String?
   createdAt            DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -221,6 +225,8 @@ model User {
   disputesOpened    Dispute[]                @relation("DisputeOpener")
   disputeStatements DisputeStatement[]       @relation("DisputeStatements")
   emailLogs         EmailLog[]
+  adminNotesAbout   AdminNote[]              @relation("AdminNoteSubject")
+  adminNotesWritten AdminNote[]              @relation("AdminNoteAuthor")
 
   @@index([role])
 }
@@ -667,6 +673,21 @@ model EmailLog {
   booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+}
+
+/// Private notes the team keeps on an account (D063). Never shown to the
+/// person and never deleted.
+model AdminNote {
+  id        String   @id @default(cuid())
+  userId    String
+  authorId  String?
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User  @relation("AdminNoteSubject", fields: [userId], references: [id], onDelete: Restrict)
+  author User? @relation("AdminNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
 }
 
 model AuditLog {

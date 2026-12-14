@@ -428,6 +428,40 @@ export function tutorRejectedEmail(input: {
   };
 }
 
+export function tutorSuspendedEmail(input: {
+  name: string;
+  reason: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const reason = escapeHtml(input.reason);
+  return {
+    subject: "Your itakitaa tutor profile is paused",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, your profile is paused.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">Students can't find or book you for now. Sessions already booked are handled by our team. The reason:</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
+      <p style="margin:0;line-height:1.6;">If you think this is a mistake, reply to this email and tell us what happened.</p>
+    `),
+    text: `Hi ${input.name},\n\nYour itakitaa tutor profile is paused. Students can't find or book you for now.\n\nThe reason:\n${input.reason}\n\nIf you think this is a mistake, reply to this email.\n`,
+  };
+}
+
+export function tutorReinstatedEmail(input: {
+  name: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  return {
+    subject: "Your itakitaa tutor profile is live again",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, you're back.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">Your tutor profile is visible again and students can book you. Check your availability so the right times show.</p>
+      ${button(input.url, "Check my availability")}
+    `),
+    text: `Hi ${input.name},\n\nYour itakitaa tutor profile is visible again and students can book you.\n\nCheck your availability: ${input.url}\n`,
+  };
+}
+
 export function reportAlertAdminEmail(input: {
   bookingCode: string;
   categoryLabel: string;

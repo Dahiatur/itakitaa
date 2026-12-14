@@ -1,5 +1,6 @@
-import { ApiError, assertSameOrigin, handleApiError, jsonOk } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { assertSameOrigin, handleApiError, jsonOk, readJson } from "@/lib/api";
+import { requireAdminPermission } from "@/lib/admin-permissions";
+import { tutorApprovalSchema } from "@/lib/validation/tutor";
 import { approveTutor } from "@/server/services/tutor-service";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +12,10 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("tutors.review");
+    const { checks } = tutorApprovalSchema.parse(await readJson(request));
 
-    const result = await approveTutor(admin.id, id);
+    const result = await approveTutor(admin.id, id, undefined, { checks });
 
     return jsonOk({
       ...result,

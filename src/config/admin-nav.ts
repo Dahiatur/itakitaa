@@ -17,6 +17,7 @@ export type AdminNavIcon =
   | "refunds"
   | "payouts"
   | "disputes"
+  | "safety"
   | "flags"
   | "reports"
   | "reviews"
@@ -69,6 +70,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Safety",
     items: [
+      { href: "/admin/safety", label: "Safety inbox", icon: "safety", permission: "safety.manage" },
       { href: "/admin/disputes", label: "Disputes", icon: "disputes", permission: "disputes.manage", badge: "openDisputes", queueLabel: "Open disputes" },
       { href: "/admin/flags", label: "Flagged messages", icon: "flags", permission: "safety.manage", badge: "openFlags", queueLabel: "Flagged messages" },
       { href: "/admin/reports", label: "Safety reports", icon: "reports", permission: "safety.manage", badge: "openReports", queueLabel: "Safety reports" },

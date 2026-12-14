@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { missingReviewChecks } from "@/lib/people";
 import { chooseUniqueSlug, slugify } from "@/lib/slug";
 import {
   canEditTutorProfile,
@@ -369,6 +370,7 @@ export async function approveTutor(
   adminId: string,
   tutorId: string,
   client: DbClient = prisma,
+  options: { checks?: readonly string[] } = {},
 ): Promise<TutorDecisionResult> {
   const profile = await getTutorProfileById(tutorId, client);
 
@@ -395,6 +397,17 @@ export async function approveTutor(
       `This profile isn't ready to approve yet. ${blockers.join(" ")}`,
       409,
       { form: blockers.join(" ") },
+    );
+  }
+
+  // D065: the judgement checks a person makes by eye, ticked one by one.
+  const checks = options.checks ?? [];
+  const unticked = missingReviewChecks(checks);
+  if (unticked.length > 0) {
+    throw new ApiError(
+      "REVIEW_CHECKS_MISSING",
+      `Tick every check before approving. Still open: ${unticked.join("; ")}.`,
+      409,
     );
   }
 
@@ -430,6 +443,7 @@ export async function approveTutor(
             tutorUserId: profile.userId,
             tutorEmail: profile.user.email,
             slug: profile.slug,
+            checks: [...checks],
           },
         },
       });
@@ -463,6 +477,7 @@ export async function rejectTutor(
   tutorId: string,
   reason: string,
   client: DbClient = prisma,
+  options: { templateKey?: string | null } = {},
 ): Promise<TutorDecisionResult> {
   const profile = await getTutorProfileById(tutorId, client);
 
@@ -515,6 +530,7 @@ export async function rejectTutor(
             tutorEmail: profile.user.email,
             slug: profile.slug,
             reason: trimmedReason,
+            templateKey: options.templateKey ?? null,
           },
         },
       });

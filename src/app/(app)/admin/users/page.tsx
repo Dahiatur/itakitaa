@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
+import { Badge } from "@/components/kit/Badge";
+import { EmptyState } from "@/components/kit/EmptyState";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
-import { listAdminUsers } from "@/server/services/moderation-queries";
+import { USER_LIST_PAGE_SIZE, parseUserListFilters, type UserListFilters } from "@/lib/people";
+import { listKnownUniversities, listUsersForAdmin } from "@/server/services/people-queries";
 
 export const metadata: Metadata = {
   title: "Accounts",
@@ -10,132 +15,175 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-const dateTime = new Intl.DateTimeFormat("en-BD", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Dhaka",
-});
+const dateOnly = new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 
-function accountStatus(row: {
-  isBanned: boolean;
-  suspendedUntil: Date | null;
-}): { label: string; className: string } {
-  if (row.isBanned) {
-    return { label: "banned", className: "bg-danger-soft text-danger" };
-  }
-  if (row.suspendedUntil && row.suspendedUntil.getTime() > Date.now()) {
-    return { label: "suspended", className: "bg-accent-soft text-accent" };
-  }
-  return { label: "active", className: "bg-brand-soft text-brand-dark" };
+function hrefWith(f: UserListFilters, page: number): string {
+  const params = new URLSearchParams();
+  if (f.q) params.set("q", f.q);
+  if (f.role) params.set("role", f.role);
+  if (f.status) params.set("status", f.status);
+  if (f.phone) params.set("phone", f.phone);
+  if (f.university) params.set("university", f.university);
+  if (f.from) params.set("from", f.from);
+  if (f.to) params.set("to", f.to);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/admin/users?${query}` : "/admin/users";
 }
 
+const ROLE_LABEL: Record<string, string> = { STUDENT: "Student", TUTOR: "Tutor", ADMIN: "Admin" };
+
 export default async function AdminUsersPage(props: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/users");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "users.manage")) notFound();
 
-  const q = searchParams.q?.trim() ?? "";
-  const users = await listAdminUsers({ q });
+  const filters = parseUserListFilters(await props.searchParams);
+  const now = new Date();
+  const [{ rows, total }, universities] = await Promise.all([
+    listUsersForAdmin(filters, { now }),
+    listKnownUniversities(),
+  ]);
+  const pages = Math.max(1, Math.ceil(total / USER_LIST_PAGE_SIZE));
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="pill bg-brand-soft text-brand-dark">Admin</span>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-            Accounts
-          </h1>
-          <p className="mt-1 text-sm leading-6 text-muted">
-            Find a student or tutor, read their context, then warn, suspend, or
-            ban. Every change writes an audit row.
-          </p>
-        </div>
-        <Link href="/admin" className="btn-secondary min-h-10 px-3 py-2 text-sm">
-          Back to console
-        </Link>
-      </div>
+    <div className="mx-auto max-w-5xl">
+      <AdminPageHeader
+        title="Accounts"
+        description="Every student, tutor and admin. Open one for the full timeline, team notes and actions."
+      />
 
-      <form action="/admin/users" method="get" className="mt-5 flex gap-2">
-        <label htmlFor="account-search" className="sr-only">
-          Search accounts
+      <form action="/admin/users" className="card mt-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <label className="text-sm sm:col-span-2">
+          <span className="label">Search</span>
+          <input name="q" type="search" defaultValue={filters.q} className="input" placeholder="Name, email or phone" />
         </label>
-        <input
-          id="account-search"
-          name="q"
-          type="search"
-          className="field"
-          defaultValue={q}
-          placeholder="Search by name or email"
-        />
-        <button type="submit" className="btn-primary min-h-11 px-4">
-          Search
-        </button>
+        <label className="text-sm">
+          <span className="label">Role</span>
+          <select name="role" defaultValue={filters.role ?? ""} className="input">
+            <option value="">Any</option>
+            <option value="STUDENT">Students</option>
+            <option value="TUTOR">Tutors</option>
+            <option value="ADMIN">Admins</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="label">Account</span>
+          <select name="status" defaultValue={filters.status ?? ""} className="input">
+            <option value="">Any</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="banned">Banned</option>
+            <option value="fraud">On fraud watch</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="label">Phone</span>
+          <select name="phone" defaultValue={filters.phone ?? ""} className="input">
+            <option value="">Any</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Not verified</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="label">University</span>
+          <input
+            name="university"
+            defaultValue={filters.university}
+            className="input"
+            list="known-universities"
+            placeholder="Any"
+          />
+          <datalist id="known-universities">
+            {universities.map((u) => (
+              <option key={u} value={u} />
+            ))}
+          </datalist>
+        </label>
+        <label className="text-sm">
+          <span className="label">Joined from</span>
+          <input type="date" name="from" defaultValue={filters.from ?? ""} className="input" />
+        </label>
+        <label className="text-sm">
+          <span className="label">Joined to</span>
+          <input type="date" name="to" defaultValue={filters.to ?? ""} className="input" />
+        </label>
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+          <button type="submit" className="btn-primary min-h-11 flex-1 sm:flex-none">
+            Filter
+          </button>
+          <Link href="/admin/users" className="btn-secondary min-h-11 px-4">
+            Clear
+          </Link>
+        </div>
       </form>
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">
-          {q ? `Results for "${q}"` : "All accounts"}
-        </h2>
-        <span className="pill bg-cream text-muted">
-          {users.length} account{users.length === 1 ? "" : "s"}
-        </span>
-      </div>
+      <p className="mt-4 text-sm text-muted">
+        {total} account{total === 1 ? "" : "s"}
+        {pages > 1 ? ` · page ${filters.page} of ${pages}` : ""}
+      </p>
 
-      {users.length === 0 ? (
-        <div className="card mt-3 p-6 text-sm leading-6 text-muted">
-          No accounts matched. Try a different name or email.
-        </div>
+      {rows.length === 0 ? (
+        <EmptyState title="No accounts match" className="mt-3">
+          Try fewer filters or another name.
+        </EmptyState>
       ) : (
-        <ul className="mt-3 space-y-3">
-          {users.map((row) => {
-            const status = accountStatus(row);
+        <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-card border border-rule bg-paper">
+          {rows.map((row) => {
+            const suspended = !row.isBanned && row.suspendedUntil && row.suspendedUntil > now;
             return (
-              <li key={row.id} className="card p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <Link
-                      href={`/admin/users/${row.id}`}
-                      className="font-bold text-brand hover:text-brand-dark"
-                    >
-                      {row.name}
-                    </Link>
-                    <p className="mt-0.5 break-all text-xs text-muted">
-                      {row.email}
-                    </p>
-                    <p className="mt-1 text-xs text-muted">
-                      {row.role.toLowerCase()} &middot; joined{" "}
-                      {dateTime.format(row.createdAt)}
-                    </p>
-                  </div>
-                  <span className={`pill ${status.className}`}>
-                    {status.label}
-                  </span>
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                  {row.tutorProfile ? (
-                    <span>
-                      Tutor: {row.tutorProfile.status.toLowerCase()} &middot;{" "}
-                      {row.tutorProfile.ratingCount > 0
-                        ? `${row.tutorProfile.ratingAvg.toFixed(1)} / 5`
-                        : "no reviews"}{" "}
-                      &middot; {row.tutorProfile.noShowCount} no-show
-                      {row.tutorProfile.noShowCount === 1 ? "" : "s"}
+              <li key={row.id}>
+                <Link
+                  href={`/admin/users/${row.id}`}
+                  className="grid gap-2 px-4 py-3 hover:bg-panel sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4"
+                >
+                  <span className="min-w-0 text-sm">
+                    <span className="block truncate font-semibold">{row.name}</span>
+                    <span className="block truncate text-muted">{row.email}</span>
+                    <span className="block text-xs text-muted">
+                      {ROLE_LABEL[row.role] ?? row.role}
+                      {row.university ? ` · ${row.university}` : ""} · joined {dateOnly.format(row.createdAt)}
                     </span>
-                  ) : null}
-                  <span>
-                    {row.strikes.length} active strike
-                    {row.strikes.length === 1 ? "" : "s"}
                   </span>
-                </div>
+                  <span className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                    {row.isBanned ? <Badge tone="warning">Banned</Badge> : null}
+                    {suspended ? <Badge tone="highlight">Suspended</Badge> : null}
+                    {row.fraudWatchAt ? <Badge tone="warning">Fraud watch</Badge> : null}
+                    {row._count.strikes > 0 ? (
+                      <Badge tone="warning">
+                        {row._count.strikes} strike{row._count.strikes === 1 ? "" : "s"}
+                      </Badge>
+                    ) : null}
+                    <Badge tone={row.phoneVerifiedAt ? "brand" : "neutral"}>
+                      {row.phoneVerifiedAt ? "Phone verified" : "Phone not verified"}
+                    </Badge>
+                    {!row.emailVerifiedAt ? <Badge>Email not verified</Badge> : null}
+                  </span>
+                </Link>
               </li>
             );
           })}
         </ul>
       )}
+
+      {pages > 1 ? (
+        <nav aria-label="Pages" className="mt-4 flex justify-between">
+          {filters.page > 1 ? (
+            <Link href={hrefWith(filters, filters.page - 1)} className="btn-secondary min-h-10 px-3 py-2 text-sm">
+              Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          {filters.page < pages ? (
+            <Link href={hrefWith(filters, filters.page + 1)} className="btn-secondary min-h-10 px-3 py-2 text-sm">
+              Next
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }

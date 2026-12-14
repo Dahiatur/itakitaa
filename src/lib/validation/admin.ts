@@ -169,3 +169,26 @@ export const resolveReportSchema = z
   });
 
 export type ResolveReportInput = z.infer<typeof resolveReportSchema>;
+
+/* D065: people and safety */
+
+const shortReason = z
+  .string()
+  .trim()
+  .min(10, "Write a short reason (at least 10 characters).")
+  .max(600, "Keep the reason under 600 characters.");
+
+export const adminNoteSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(3, "Write the note first.")
+    .max(2000, "Keep the note under 2,000 characters."),
+});
+
+export const phoneResetSchema = z.object({ reason: shortReason });
+
+export const fraudWatchSchema = z.object({
+  on: z.boolean(),
+  reason: shortReason,
+});

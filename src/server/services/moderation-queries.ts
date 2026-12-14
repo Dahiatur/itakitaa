@@ -3,66 +3,6 @@ import { prisma } from "@/lib/db";
 
 export type DbClient = PrismaClient;
 
-const adminUserListSelect = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  isBanned: true,
-  suspendedUntil: true,
-  createdAt: true,
-  tutorProfile: {
-    select: {
-      slug: true,
-      status: true,
-      ratingAvg: true,
-      ratingCount: true,
-      noShowCount: true,
-    },
-  },
-  strikes: {
-    where: { isActive: true },
-    orderBy: { createdAt: "desc" as const },
-    take: 5,
-    select: {
-      id: true,
-      type: true,
-      reason: true,
-      createdAt: true,
-    },
-  },
-} satisfies Prisma.UserSelect;
-
-export type AdminUserListRow = Prisma.UserGetPayload<{
-  select: typeof adminUserListSelect;
-}>;
-
-export async function listAdminUsers(
-  options: { q?: string } = {},
-  client: DbClient = prisma,
-  take = 50,
-): Promise<AdminUserListRow[]> {
-  const q = options.q?.trim() ?? "";
-
-  return client.user.findMany({
-    where: q
-      ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
-          ],
-        }
-      : undefined,
-    orderBy: [
-      { isBanned: "desc" },
-      { suspendedUntil: { sort: "desc", nulls: "last" } },
-      { createdAt: "desc" },
-    ],
-    take,
-    select: adminUserListSelect,
-  });
-}
-
 const adminUserDetailSelect = {
   id: true,
   name: true,
@@ -73,6 +13,9 @@ const adminUserDetailSelect = {
   department: true,
   year: true,
   emailVerifiedAt: true,
+  phoneVerifiedAt: true,
+  fraudWatchAt: true,
+  fraudWatchReason: true,
   isBanned: true,
   bannedReason: true,
   suspendedUntil: true,
