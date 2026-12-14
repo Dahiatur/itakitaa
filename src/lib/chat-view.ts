@@ -120,7 +120,7 @@ const PART_PATTERN = new RegExp(
 
 const LINK_TEXT_MAX = 32;
 
-/** "drive.google.com/file/d/1abc…": readable on a phone, full URL in href. */
+/** "meet.google.com/abc-defg-…": readable on a phone, full URL in href. */
 export function shortLinkText(url: string): string {
   const bare = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
   return bare.length > LINK_TEXT_MAX ? `${bare.slice(0, LINK_TEXT_MAX - 1)}…` : bare;

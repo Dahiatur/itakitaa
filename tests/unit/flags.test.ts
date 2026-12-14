@@ -95,17 +95,20 @@ describe("maskContactDetails (D066)", () => {
     expect(maskContactDetails("rafi(at)yahoo.com").text).toBe("[email hidden]");
   });
 
-  it("hides outside links and keeps study links", () => {
+  it("hides every link except Google Meet and itakitaa", () => {
     const masked = maskContactDetails(
       "Join wa.me/8801712345678 or t.me/rafi. Notes: https://docs.google.com/document/d/1 and meet.google.com/abc-defg-hij.",
     );
     expect(masked.text).toBe(
-      "Join [link hidden] or [link hidden]. Notes: https://docs.google.com/document/d/1 and meet.google.com/abc-defg-hij.",
+      "Join [link hidden] or [link hidden]. Notes: [link hidden] and meet.google.com/abc-defg-hij.",
     );
     expect(masked.hidden).toEqual(["link"]);
-    expect(isAllowedLink("https://www.youtube.com/watch?v=x")).toBe(true);
+    expect(isAllowedLink("https://meet.google.com/abc-defg-hij")).toBe(true);
+    expect(isAllowedLink("https://www.itakitaa.com/tutors/x")).toBe(true);
+    expect(isAllowedLink("https://drive.google.com/file/d/abc")).toBe(false);
+    expect(isAllowedLink("https://www.youtube.com/watch?v=x")).toBe(false);
     expect(isAllowedLink("https://facebook.com/rafi")).toBe(false);
-    expect(isAllowedLink("https://notyoutube.com/x")).toBe(false);
+    expect(isAllowedLink("https://notmeet.google.com.evil.io/x")).toBe(false);
   });
 
   it("leaves ordinary coursework untouched", () => {
@@ -134,10 +137,14 @@ describe("detectChatFlags (D066 additions)", () => {
     );
   });
 
-  it("does not flag allowed study links", () => {
+  it("flags shared documents but not the session room", () => {
     expect(
-      detectChatFlags("Slides: https://drive.google.com/file/d/abc/view"),
-    ).toEqual([]);
+      detectChatFlags("Slides: https://drive.google.com/file/d/abc/view")[0]
+        ?.type,
+    ).toBe("LINK");
+    expect(detectChatFlags("Room: https://meet.google.com/abc-defg-hij")).toEqual(
+      [],
+    );
   });
 });
 

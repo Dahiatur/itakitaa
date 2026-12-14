@@ -40,18 +40,11 @@ export const CONTACT_MASK_LABEL: Record<ContactKind, string> = {
 };
 
 /**
- * Links that are part of normal tutoring: the session room, shared study
- * documents and lesson videos. Everything else is hidden.
+ * The only links that stay visible: the session room and itakitaa itself.
+ * Study files go through class materials on the booking page instead, so a
+ * shared document can't carry contact details past the chat filter.
  */
-export const ALLOWED_LINK_HOSTS = [
-  "itakitaa.com",
-  "meet.google.com",
-  "docs.google.com",
-  "drive.google.com",
-  "classroom.google.com",
-  "youtube.com",
-  "youtu.be",
-] as const;
+export const ALLOWED_LINK_HOSTS = ["itakitaa.com", "meet.google.com"] as const;
 
 // ---------------------------------------------------------------------------
 // Phone numbers

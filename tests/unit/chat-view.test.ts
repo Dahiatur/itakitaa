@@ -50,13 +50,13 @@ describe("splitMessageParts", () => {
   it("turns placeholders into chips and allowed links into links", () => {
     expect(
       splitMessageParts(
-        "Call [phone number hidden] or see https://docs.google.com/d/1. Thanks",
+        "Call [phone number hidden] or see https://meet.google.com/abc-defg-hij. Thanks",
       ),
     ).toEqual([
       { kind: "text", text: "Call " },
       { kind: "hidden", text: "phone number hidden" },
       { kind: "text", text: " or see " },
-      { kind: "link", href: "https://docs.google.com/d/1", text: "docs.google.com/d/1" },
+      { kind: "link", href: "https://meet.google.com/abc-defg-hij", text: "meet.google.com/abc-defg-hij" },
       { kind: "text", text: ". Thanks" },
     ]);
   });
