@@ -675,6 +675,26 @@ model EmailLog {
   @@index([status, createdAt])
 }
 
+/// One row per SMS the app sends (D066). `dedupeKey` is unique so a cron
+/// run twice never texts anyone twice; a failed send is retried a few times
+/// while the message is still useful.
+model SmsLog {
+  id        String      @id @default(cuid())
+  dedupeKey String      @unique
+  kind      String
+  status    EmailStatus @default(PENDING)
+  to        String
+  userId    String?
+  bookingId String?
+  text      String
+  attempts  Int         @default(0)
+  lastError String?
+  sentAt    DateTime?   @db.Timestamptz(3)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
 /// Private notes the team keeps on an account (D063). Never shown to the
 /// person and never deleted.
 model AdminNote {

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,13 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-14 — D066 class reminders, scheduler and review prompts
+
+- Production had no scheduler: no `vercel.json`, so `/api/cron/tick` never ran (no reminders, review requests, hold expiry or auto-release). `.github/workflows/cron-tick.yml` now calls it every 10 minutes; it needs the `CRON_SECRET` repository secret to match Vercel.
+- Reminders moved to `src/server/services/reminder-service.ts`: group-class tutors get one email per class, not per seat. Optional SMS at the 2-hour mark behind the "SMS class reminders" admin setting (`SMS_REMINDERS`), logged in the new `SmsLog` table with dedupe and three tries.
+- Student dashboard "How did it go?" list of unrated sessions; tutor dashboard "Your reviews" card. `/bookings/<id>#review` anchors the review form.
+- Migration `20261214000000_d066_sms_log` (additive, new table only). Also removed leftover merge-conflict markers from `docs/DECISIONS.md`.
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 

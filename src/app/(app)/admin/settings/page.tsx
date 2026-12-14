@@ -98,6 +98,7 @@ export default async function AdminSettingsPage() {
     "cohort.maxSeats": settings.cohortMaxSeats,
     "features.sampleContent": settings.sampleContent,
     "features.phoneVerification": settings.phoneVerification,
+    "features.smsReminders": settings.smsReminders,
   };
 
   return (

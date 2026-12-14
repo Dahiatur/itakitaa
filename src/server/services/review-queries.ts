@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { LOW_RATING_THRESHOLD } from "@/config/reviews";
+import { LOW_RATING_THRESHOLD, REVIEW_REQUEST_WINDOW_DAYS } from "@/config/reviews";
 import { prisma } from "@/lib/db";
+import { reviewerDisplayName } from "@/lib/reviews";
 
 export type DbClient = PrismaClient;
 
@@ -80,4 +81,95 @@ export async function getAdminReviewQueue(
   ]);
 
   return { lowRatings, hidden, recent };
+}
+
+export type AwaitingReviewRow = {
+  id: string;
+  courseName: string;
+  startAt: Date;
+  cohort: { title: string } | null;
+  tutor: { user: { name: string } };
+};
+
+/**
+ * Completed sessions the student can still rate (D066): no review yet and
+ * finished within the review-request window. Newest first.
+ */
+export async function listBookingsAwaitingReview(
+  studentId: string,
+  options: { now?: Date; take?: number } = {},
+  client: DbClient = prisma,
+): Promise<AwaitingReviewRow[]> {
+  const now = options.now ?? new Date();
+  const since = new Date(now.getTime() - REVIEW_REQUEST_WINDOW_DAYS * 86_400_000);
+  return client.booking.findMany({
+    where: {
+      studentId,
+      status: "COMPLETED",
+      completedAt: { gte: since },
+      review: { is: null },
+    },
+    select: {
+      id: true,
+      courseName: true,
+      startAt: true,
+      cohort: { select: { title: true } },
+      tutor: { select: { user: { select: { name: true } } } },
+    },
+    orderBy: { completedAt: "desc" },
+    take: options.take ?? 3,
+  });
+}
+
+export type TutorRatingSummary = {
+  ratingAvg: number;
+  ratingCount: number;
+  latest: Array<{
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: Date;
+    courseName: string;
+    studentName: string;
+  }>;
+};
+
+/** What a tutor sees about their own reviews: visible ones only (D066). */
+export async function getTutorRatingSummary(
+  tutorUserId: string,
+  client: DbClient = prisma,
+): Promise<TutorRatingSummary | null> {
+  const profile = await client.tutorProfile.findUnique({
+    where: { userId: tutorUserId },
+    select: {
+      ratingAvg: true,
+      ratingCount: true,
+      reviews: {
+        where: { isHidden: false },
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          createdAt: true,
+          booking: { select: { courseName: true, cohort: { select: { title: true } } } },
+          student: { select: { name: true } },
+        },
+      },
+    },
+  });
+  if (!profile) return null;
+  return {
+    ratingAvg: profile.ratingAvg,
+    ratingCount: profile.ratingCount,
+    latest: profile.reviews.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt,
+      courseName: review.booking.cohort?.title ?? review.booking.courseName,
+      studentName: reviewerDisplayName(review.student.name),
+    })),
+  };
 }

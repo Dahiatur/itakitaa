@@ -1,0 +1,45 @@
+name: Cron tick
+
+# The app's scheduled work (D066): class reminders, review requests, expired
+# holds, lapsed payment reviews, auto-release and email retries all run from
+# /api/cron/tick. Vercel Hobby only allows a daily cron, so GitHub Actions
+# calls the endpoint instead. Every task in it is safe to run twice.
+#
+# Needs one repository secret: CRON_SECRET (the same value as in Vercel).
+# GitHub may start a scheduled run a few minutes late; the reminder windows
+# allow for that.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: cron-tick
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      APP_URL: ${{ vars.APP_URL || 'https://itakitaa.vercel.app' }}
+    steps:
+      - name: Call /api/cron/tick
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET repository secret is not set; skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o response.json -w "%{http_code}" \
+            --max-time 120 --retry 2 --retry-delay 10 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/tick")
+          cat response.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Cron tick returned HTTP $status"
+            exit 1
+          fi
