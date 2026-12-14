@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "crypto";
+import * as Sentry from "@sentry/nextjs";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import { expireHolds } from "@/server/services/booking-service";
@@ -12,6 +13,19 @@ import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * The scheduler calls this about every 10 minutes. GitHub Actions schedules
+ * can run late, so Sentry only alerts after an hour with no check-in.
+ */
+const CRON_MONITOR = {
+  schedule: { type: "crontab" as const, value: "*/10 * * * *" },
+  checkinMargin: 60,
+  maxRuntime: 5,
+  timezone: "UTC",
+  failureIssueThreshold: 1,
+  recoveryThreshold: 1,
+};
 
 /**
  * Single cron entry point (see docs/HANDOFF.md for the Vercel schedule).
@@ -58,37 +72,44 @@ export async function GET(request: Request) {
       );
     }
 
-    const now = new Date();
-    const holds = await expireHolds({ now });
-    const reviews = await expirePaymentReviews({ now });
-    // Auto-release first so a very old booking completes without also sending
-    // a "how did it go?" prompt in the same tick.
-    const autoReleased = await autoCompleteDueBookings({ now });
-    const completionPrompts = await markCompletionPending({ now });
-    const reminders = await sendDueReminders({ now });
-    const reviewRequests = await sendDueReviewRequests({ now });
-    const emailRetries = await retryFailedEmails({ now });
-
-    return jsonOk({
-      ranAt: now.toISOString(),
-      tasks: {
-        expiredHolds: holds.expired,
-        expiredPaymentReviews: reviews.expired,
-        autoCompletedBookings: autoReleased.completed,
-        autoCompleteErrors: autoReleased.errors,
-        completionPromptsSent: completionPrompts.prompted,
-        completionsMoved: completionPrompts.moved,
-        remindersSent: reminders.reminders,
-        reminders24h: reminders.sent24h,
-        reminders2h: reminders.sent2h,
-        reviewRequestsSent: reviewRequests.sent,
-        reviewRequestsDuplicate: reviewRequests.duplicate,
-        reviewRequestsFailed: reviewRequests.failed,
-        emailsRetried: emailRetries.sent,
-        emailRetryErrors: emailRetries.failed,
-      },
-    });
+    // Sentry Crons check-in (D066): a run that fails, or no run for over an
+    // hour, sends an alert. A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
+    const tasks = await Sentry.withMonitor("cron-tick", runTasks, CRON_MONITOR);
+    return jsonOk(tasks);
   } catch (error) {
     return handleApiError(error);
   }
+}
+
+async function runTasks() {
+  const now = new Date();
+  const holds = await expireHolds({ now });
+  const reviews = await expirePaymentReviews({ now });
+  // Auto-release first so a very old booking completes without also sending
+  // a "how did it go?" prompt in the same tick.
+  const autoReleased = await autoCompleteDueBookings({ now });
+  const completionPrompts = await markCompletionPending({ now });
+  const reminders = await sendDueReminders({ now });
+  const reviewRequests = await sendDueReviewRequests({ now });
+  const emailRetries = await retryFailedEmails({ now });
+
+  return {
+    ranAt: now.toISOString(),
+    tasks: {
+      expiredHolds: holds.expired,
+      expiredPaymentReviews: reviews.expired,
+      autoCompletedBookings: autoReleased.completed,
+      autoCompleteErrors: autoReleased.errors,
+      completionPromptsSent: completionPrompts.prompted,
+      completionsMoved: completionPrompts.moved,
+      remindersSent: reminders.reminders,
+      reminders24h: reminders.sent24h,
+      reminders2h: reminders.sent2h,
+      reviewRequestsSent: reviewRequests.sent,
+      reviewRequestsDuplicate: reviewRequests.duplicate,
+      reviewRequestsFailed: reviewRequests.failed,
+      emailsRetried: emailRetries.sent,
+      emailRetryErrors: emailRetries.failed,
+    },
+  };
 }

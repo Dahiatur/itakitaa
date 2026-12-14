@@ -265,6 +265,13 @@ export function evaluateLaunchReadiness(
     "Set SUPPORT_WHATSAPP and/or NEXT_PUBLIC_SUPPORT_EMAIL so people can reach a human.",
   );
 
+  recommended(
+    "error-monitoring",
+    "Error monitoring (Sentry) is on",
+    /^https:\/\/[^\s@]+@[^\s]+\/\d+$/.test(value(env, "NEXT_PUBLIC_SENTRY_DSN")),
+    "Set NEXT_PUBLIC_SENTRY_DSN to the project's DSN so crashes email an alert instead of waiting for a user report (D066).",
+  );
+
   const failures = checks.filter((check) => check.status === "fail").length;
   const warnings = checks.filter((check) => check.status === "warn").length;
 

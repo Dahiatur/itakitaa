@@ -205,6 +205,26 @@ depends on the plan. Commit the one you choose.
 
 ---
 
+### Monitoring and alerts (D066)
+
+Alerts go to itakitaa.com@gmail.com.
+
+1. **Sentry (errors and the cron heartbeat).** Sign up free at sentry.io with
+   that address, create a project of type **Next.js**, and copy its DSN. In
+   Vercel set `NEXT_PUBLIC_SENTRY_DSN` (production and preview), then redeploy.
+   For readable stack traces also set `SENTRY_ORG`, `SENTRY_PROJECT` and an
+   organization auth token in `SENTRY_AUTH_TOKEN`. Errors email the owner by
+   default (Settings > Account > Notifications > Issue alerts). Filter alerts to
+   `environment:production` so preview deploys don't page anyone. The
+   `cron-tick` monitor appears after the first scheduled run.
+2. **UptimeRobot (is the site up).** Sign up free at uptimerobot.com with the
+   same address. Add an HTTP(s) monitor for
+   `https://<domain>/api/health`, every 5 minutes, alert contact = that email.
+   Optionally a second monitor for the home page. A 503 from `/api/health`
+   means the database is unreachable.
+3. **Test it.** Use each service's test-notification option and confirm the
+   email arrives (check spam the first time).
+
 ## 6. Security headers
 
 `next.config.js` sends these on every response:

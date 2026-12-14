@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 type LogMeta = Record<string, unknown>;
 
 const REDACTED_KEYS = new Set([
@@ -41,14 +43,26 @@ export const logger = {
     );
   },
   error(message: string, error?: unknown, meta?: LogMeta) {
+    const safeMeta = redact(meta);
     console.error(
       JSON.stringify({
         level: "error",
         message,
         time: new Date().toISOString(),
         error: error instanceof Error ? error.message : String(error ?? ""),
-        ...redact(meta),
+        ...safeMeta,
       }),
     );
+    // Handled errors never reach Next's onRequestError, so report them here
+    // (D066). A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
+    const context = { extra: { logMessage: message, ...safeMeta } };
+    if (error instanceof Error) {
+      Sentry.captureException(error, context);
+    } else {
+      Sentry.captureMessage(
+        error ? `${message}: ${String(error)}` : message,
+        { level: "error", ...context },
+      );
+    }
   },
 };

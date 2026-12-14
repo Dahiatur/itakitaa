@@ -1,3 +1,4 @@
+const { withSentryConfig } = require("@sentry/nextjs/config");
 const { buildSecurityHeaders } = require("./config/security-headers");
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -28,4 +29,18 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// Error monitoring (D066). Without NEXT_PUBLIC_SENTRY_DSN the SDK sends
+// nothing. Readable stack traces need SENTRY_AUTH_TOKEN, SENTRY_ORG and
+// SENTRY_PROJECT at build time; without them the build skips the upload.
+module.exports = withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: {
+    // Upload maps to Sentry, then remove them from the public build.
+    deleteSourcemapsAfterUpload: true,
+  },
+});

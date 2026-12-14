@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,13 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-14 — D066 error and uptime alerts
+
+- Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.
+- Browser reports go through `/sentry-tunnel` on our own domain (CSP unchanged).
+- `/api/cron/tick` checks in to Sentry Crons as `cron-tick`; `/api/health` is `no-store` for UptimeRobot.
+- Setup steps for Farhan: `docs/LAUNCH.md` > Monitoring and alerts.
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 
