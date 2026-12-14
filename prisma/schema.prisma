@@ -555,13 +555,17 @@ model DisputeStatement {
 }
 
 model Message {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   bookingId  String
   senderId   String
-  content    String   @db.Text
-  flagged    Boolean  @default(false)
+  content    String    @db.Text
+  flagged    Boolean   @default(false)
   flagReason String?
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  /// D068: a message with contact details is held from the other person
+  /// until an admin releases it. The sender is never told.
+  heldAt     DateTime? @db.Timestamptz(3)
+  releasedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   booking Booking     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   sender  User        @relation(fields: [senderId], references: [id], onDelete: Restrict)
@@ -738,6 +742,10 @@ model ClassMaterial {
   scanSummary  String
   status       MaterialStatus @default(ACTIVE)
   removedAt    DateTime?      @db.Timestamptz(3)
+  /// D068: a file with contact details stays hidden from students until an
+  /// admin releases it. The tutor sees it as shared.
+  heldAt       DateTime?      @db.Timestamptz(3)
+  releasedAt   DateTime?      @db.Timestamptz(3)
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
 
   booking    Booking?     @relation(fields: [bookingId], references: [id], onDelete: Restrict)

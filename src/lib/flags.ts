@@ -1,10 +1,9 @@
 /**
- * Chat safety (M6, D066). Two jobs, both pure so the chat composer can run
- * them in the browser before sending:
+ * Chat safety (M6, D066, D068). Two jobs, both pure:
  *
- * 1. `maskContactDetails` hides phone numbers, email addresses and outside
- *    links from the other participant. The stored message keeps the original
- *    text so an admin can read it; masking happens when a participant reads.
+ * 1. `findContactSpans` finds phone numbers, email addresses and outside
+ *    links. A message with any is held from the other participant until an
+ *    admin releases it (D068). Nobody is warned or told.
  * 2. `detectChatFlags` records advisory flags for the admin queue. Flags never
  *    punish anyone on their own; D065 fraud watch only marks a pattern.
  */
@@ -30,13 +29,6 @@ export type ContactSpan = {
   start: number;
   end: number;
   text: string;
-};
-
-/** What the other person sees in place of a hidden detail. */
-export const CONTACT_MASK_LABEL: Record<ContactKind, string> = {
-  phone: "[phone number hidden]",
-  email: "[email hidden]",
-  link: "[link hidden]",
 };
 
 /**
@@ -250,28 +242,6 @@ export function findContactSpans(content: string): ContactSpan[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
-export type MaskedContent = {
-  text: string;
-  hidden: ContactKind[];
-};
-
-/** The participant-facing version of a message. */
-export function maskContactDetails(content: string): MaskedContent {
-  const spans = findContactSpans(content);
-  if (spans.length === 0) return { text: content, hidden: [] };
-
-  let text = "";
-  let cursor = 0;
-  for (const span of spans) {
-    text += content.slice(cursor, span.start) + CONTACT_MASK_LABEL[span.kind];
-    cursor = span.end;
-  }
-  text += content.slice(cursor);
-
-  const hidden = [...new Set(spans.map((span) => span.kind))];
-  return { text, hidden };
-}
-
 // ---------------------------------------------------------------------------
 // Advisory keyword flags
 // ---------------------------------------------------------------------------
@@ -353,42 +323,12 @@ export function flagReasonFor(flags: DetectedFlag[]): string | null {
 }
 
 /**
- * The note the composer shows before sending, or null when the message is
- * fine. A plain bKash mention is left alone: students ask about paying the
- * platform by bKash all the time.
+ * D068: a message carrying a phone number, email or outside link is held
+ * from the other person until an admin releases it. Keyword-only flags
+ * (bKash, WhatsApp, other apps) are delivered and only alert the admins.
  */
-export function chatSendNudge(
-  content: string,
-  otherName: string,
-): { title: string; body: string } | null {
-  const flags = detectChatFlags(content).filter(
-    (flag) => flag.type !== "BKASH",
-  );
-  if (flags.length === 0) return null;
-
-  const hidden = maskContactDetails(content).hidden;
-  const kinds = hidden.map((kind) =>
-    kind === "phone" ? "phone number" : kind === "email" ? "email" : "link",
-  );
-
-  const protection =
-    "Sessions and payments outside itakitaa aren't covered by refunds or support.";
-
-  if (kinds.length > 0) {
-    const list =
-      kinds.length === 1
-        ? kinds[0]
-        : `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}`;
-    return {
-      title: `${otherName} won't see the ${list} in this message`,
-      body: `Contact details are hidden in chat to keep you both safe. ${protection}`,
-    };
-  }
-
-  return {
-    title: "Please keep the conversation on itakitaa",
-    body: protection,
-  };
+export function shouldHoldMessage(content: string): boolean {
+  return findContactSpans(content).length > 0;
 }
 
 /**

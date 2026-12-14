@@ -16,7 +16,7 @@ export type MaterialScan =
   | {
       status: "scanned";
       /** Phone numbers and emails block the upload. */
-      blocking: DetectedFlag[];
+      hold: DetectedFlag[];
       /** Links and app names are allowed but flagged for the team. */
       flags: DetectedFlag[];
     };
@@ -98,7 +98,10 @@ export async function pdfText(data: Uint8Array): Promise<string> {
   return `${text}\n${links.join("\n")}`;
 }
 
-/** Splits flags into ones that stop the upload and ones the team reviews. */
+/**
+ * Splits flags into ones that hold the file from students until an admin
+ * releases it (phone, email) and ones the team only reviews (D068).
+ */
 export function judgeMaterialText(text: string): MaterialScan {
   const flags = detectChatFlags(text);
   const hasPhoneOrEmail = findContactSpans(text).some(
@@ -106,7 +109,7 @@ export function judgeMaterialText(text: string): MaterialScan {
   );
   return {
     status: "scanned",
-    blocking: hasPhoneOrEmail
+    hold: hasPhoneOrEmail
       ? flags.filter((flag) => flag.type === "PHONE_NUMBER" || flag.type === "EMAIL")
       : [],
     flags: flags.filter(
@@ -135,11 +138,12 @@ export async function scanMaterial(
 export function scanSummary(scan: MaterialScan): string {
   if (scan.status === "unreadable") {
     return scan.reason === "image"
-      ? "Image: not scanned, tutor confirmed no contact details"
+      ? "Image: not scanned, check it by eye"
       : "Not scanned: the file couldn't be read";
   }
-  if (scan.flags.length === 0) return "Scanned: nothing found";
-  return `Scanned: ${scan.flags
+  const found = [...scan.hold, ...scan.flags];
+  if (found.length === 0) return "Scanned: nothing found";
+  return `Scanned: ${found
     .map((flag) => `${flag.type.toLowerCase().replace("_", " ")} "${flag.matchedText.slice(0, 60)}"`)
     .join(", ")}`;
 }

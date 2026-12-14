@@ -6,6 +6,7 @@ import {
   getAdminChatData,
   getChatBookingForParticipant,
   listChatMessages,
+  releaseHeldMessage,
   sendChatMessage,
 } from "@/server/services/chat-service";
 import { countRecentFlagsBySender } from "@/server/services/chat-queries";
@@ -144,7 +145,7 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
     expect(first.message.content).toBe("Salam, can we cover chapter 4?");
     expect(first.flags).toBe(0);
 
-    const messages = await listChatMessages(booking.id, prisma);
+    const messages = await listChatMessages(booking.id, tutor.id, prisma);
     expect(messages.map((message) => message.id)).toEqual([
       first.message.id,
       second.message.id,
@@ -176,11 +177,8 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
     });
 
     expect(result.flags).toBe(3);
-    // D066: the participant copy hides the number; the stored copy keeps it.
-    expect(result.message.content).toBe(
-      "bkash [phone number hidden] or WhatsApp me",
-    );
-    expect(result.message.hidden).toEqual(["phone"]);
+    // D068: the sender sees their message as sent, with no hint it is held.
+    expect(result.message.content).toBe("bkash 01712-345678 or WhatsApp me");
 
     const message = await prisma.message.findUniqueOrThrow({
       where: { id: result.message.id },
@@ -208,9 +206,33 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
       "bkash 01712-345678 or WhatsApp me",
     );
 
-    const participantView = await listChatMessages(booking.id, prisma);
-    expect(participantView[0]?.content).not.toContain("01712");
     expect(adminChat.messages[0]?.flags).toHaveLength(3);
+    expect(message.heldAt).not.toBeNull();
+
+    // Held: the sender sees it, the tutor does not, until an admin releases it.
+    expect(
+      (await listChatMessages(booking.id, student.id, prisma)).map((m) => m.id),
+    ).toEqual([message.id]);
+    expect(await listChatMessages(booking.id, tutor.id, prisma)).toEqual([]);
+
+    expect(await releaseHeldMessage(message.id, new Date(), prisma)).toBe(true);
+    expect(await releaseHeldMessage(message.id, new Date(), prisma)).toBe(false);
+    expect(
+      (await listChatMessages(booking.id, tutor.id, prisma))[0]?.content,
+    ).toBe("bkash 01712-345678 or WhatsApp me");
+  });
+
+  it("delivers keyword-only flags and alerts admins quietly", async () => {
+    const booking = await seedBooking({ status: "CONFIRMED" });
+    const result = await sendChatMessage({
+      bookingId: booking.id,
+      senderId: student.id,
+      content: "can we talk on telegram instead?",
+      client: prisma,
+    });
+    expect(result.flags).toBe(1);
+    const visible = await listChatMessages(booking.id, tutor.id, prisma);
+    expect(visible.map((m) => m.id)).toEqual([result.message.id]);
   });
 
   it("counts flagged messages per sender, not keywords", async () => {
@@ -285,7 +307,7 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
       }),
     ).rejects.toMatchObject({ code: "CHAT_READ_ONLY" });
 
-    expect(await listChatMessages(completed.id, prisma)).toEqual([]);
+    expect(await listChatMessages(completed.id, student.id, prisma)).toEqual([]);
 
     const old = await seedBooking({
       status: "CANCELLED",

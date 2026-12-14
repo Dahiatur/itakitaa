@@ -61,7 +61,6 @@ export function MaterialsPanel(props: {
 }) {
   const [materials, setMaterials] = useState(props.initialMaterials);
   const [file, setFile] = useState<File | null>(null);
-  const [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState<"uploading" | "checking" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -80,9 +79,6 @@ export function MaterialsPanel(props: {
     if (!file || busy) return;
     const problem = validateMaterial(file);
     if (problem) return setError(problem);
-    if (!attested) {
-      return setError("Please confirm the file has no contact details.");
-    }
 
     setBusy("uploading");
     setError(null);
@@ -93,7 +89,6 @@ export function MaterialsPanel(props: {
       fileName,
       contentType: materialContentType(file) ?? file.type,
       size: file.size,
-      attested,
     });
     if (!start.ok) {
       setBusy(null);
@@ -119,14 +114,12 @@ export function MaterialsPanel(props: {
       step: "finish",
       key: start.data.key,
       fileName,
-      attested,
     });
     setBusy(null);
     if (!finish.ok) return setError(finish.error.message);
 
     setMaterials((current) => [finish.data.material, ...current]);
     setFile(null);
-    setAttested(false);
     if (inputRef.current) inputRef.current.value = "";
     setNotice(
       props.isGroupClass
@@ -232,22 +225,6 @@ export function MaterialsPanel(props: {
                 onChange={(event) => pick(event.target.files?.[0] ?? null)}
               />
 
-              <label className="mt-3 flex cursor-pointer items-start gap-3 text-small leading-relaxed">
-                <input
-                  type="checkbox"
-                  checked={attested}
-                  onChange={(event) => setAttested(event.target.checked)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-ballpoint"
-                />
-                <span>
-                  This file has no phone numbers, emails, links to social media or
-                  other ways to contact me outside itakitaa.
-                  <span className="block text-[12px] text-muted">
-                    We check the text of PDFs and Office files. Breaking this rule can lead to a strike.
-                  </span>
-                </span>
-              </label>
-
               {error ? (
                 <p className="mt-3 text-small text-margin-text" role="alert">{error}</p>
               ) : null}
@@ -258,13 +235,13 @@ export function MaterialsPanel(props: {
               <button
                 type="button"
                 onClick={() => void upload()}
-                disabled={!file || !attested || Boolean(busy) || Boolean(error && file && validateMaterial(file))}
+                disabled={!file || Boolean(busy) || Boolean(error && file && validateMaterial(file))}
                 className="btn-primary mt-3 w-full sm:w-auto"
               >
                 {busy === "uploading"
                   ? "Uploading…"
                   : busy === "checking"
-                    ? "Checking the file…"
+                    ? "Sharing…"
                     : "Share file"}
               </button>
             </>

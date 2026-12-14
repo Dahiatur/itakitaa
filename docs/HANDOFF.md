@@ -78,6 +78,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D068 quiet enforcement
+
+- Messages with a phone number, email or outside link are held from the other person (sender sees them as sent); files with a phone or email are hidden from students. No warnings, labels, safety line or upload refusal anymore.
+- Admins deliver held items from `/admin/flags` ("Deliver" tick on resolve/dismiss); the Flags badge is red; recent tutor images are listed there for a look.
+- Migration `20261214020000_d068_quiet_safety_holds` (additive columns).
+
 ### 2026-12-14 — D067 class materials
 
 - Tutors share PDF, PowerPoint, Word and image files on the booking page (`MaterialsPanel`); group-class files reach every seat. Downloads go through a checked route to a 5-minute signed R2 link.

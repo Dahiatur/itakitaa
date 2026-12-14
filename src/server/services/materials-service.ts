@@ -3,7 +3,6 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { sendMaterialsAddedEmail } from "@/lib/email/materials-emails";
-import { FLAG_TYPE_LABEL } from "@/lib/flags";
 import { logger } from "@/lib/logger";
 import {
   MATERIAL_BOOKING_STATUSES,
@@ -90,6 +89,8 @@ const materialSelect = {
   status: true,
   createdAt: true,
   removedAt: true,
+  heldAt: true,
+  releasedAt: true,
 } satisfies Prisma.ClassMaterialSelect;
 
 export type MaterialRow = Prisma.ClassMaterialGetPayload<{
@@ -114,6 +115,20 @@ export function toMaterialDto(row: MaterialRow): MaterialDto {
   };
 }
 
+/**
+ * D068: a held file is shared as far as the tutor can tell, and invisible to
+ * students until an admin releases it.
+ */
+const notHeld: Prisma.ClassMaterialWhereInput = {
+  OR: [{ heldAt: null }, { releasedAt: { not: null } }],
+};
+
+function visibleTo(role: MaterialRole): Prisma.ClassMaterialWhereInput {
+  if (role === "admin") return {};
+  if (role === "tutor") return { status: "ACTIVE" };
+  return { status: "ACTIVE", ...notHeld };
+}
+
 /** What a participant sees. Admins also see removed files and scan notes. */
 export async function listMaterials(
   bookingId: string,
@@ -131,7 +146,7 @@ export async function listMaterials(
     ? await client.classMaterial.findMany({
         where: {
           ...scopeWhere(booking),
-          ...(role === "admin" ? {} : { status: "ACTIVE" }),
+          ...visibleTo(role),
         },
         select: materialSelect,
         orderBy: { createdAt: "desc" },
@@ -177,28 +192,15 @@ async function assertTutorCanUpload(
   }
 }
 
-function requireAttestation(attested: unknown) {
-  if (attested !== true) {
-    throw new ApiError(
-      "ATTESTATION_REQUIRED",
-      "Please confirm the file has no phone numbers, emails or social media details.",
-      400,
-      { attested: "Please confirm before uploading." },
-    );
-  }
-}
-
 export async function createMaterialUpload(input: {
   bookingId: string;
   userId: string;
   fileName: string;
   contentType: string;
   size: number;
-  attested: unknown;
   client?: DbClient;
 }): Promise<MaterialUploadTicket> {
   const client = input.client ?? prisma;
-  requireAttestation(input.attested);
   const booking = await loadContext(input.bookingId, client);
   await assertTutorCanUpload(booking, input.userId, client);
 
@@ -230,13 +232,11 @@ export async function confirmMaterialUpload(input: {
   userId: string;
   key: string;
   fileName: string;
-  attested: unknown;
   now?: Date;
   client?: DbClient;
 }): Promise<MaterialRow> {
   const client = input.client ?? prisma;
   const now = input.now ?? new Date();
-  requireAttestation(input.attested);
   const booking = await loadContext(input.bookingId, client);
   await assertTutorCanUpload(booking, input.userId, client);
 
@@ -270,15 +270,8 @@ export async function confirmMaterialUpload(input: {
   }
 
   const scan = await scanMaterial(contentType, data);
-  if (scan.status === "scanned" && scan.blocking.length > 0) {
-    const found = scan.blocking.map((flag) => FLAG_TYPE_LABEL[flag.type]).join(" and ");
-    throw new ApiError(
-      "CONTACT_DETAILS_IN_FILE",
-      `This file contains a ${found} ("${scan.blocking[0].matchedText.slice(0, 40)}"). Please remove it and upload the file again.`,
-      422,
-      { file: `Remove the ${found} from the file.` },
-    );
-  }
+  // D068: contact details hold the file from students. The tutor isn't told.
+  const held = scan.status === "scanned" && scan.hold.length > 0;
 
   const material = await client.classMaterial.create({
     data: {
@@ -291,10 +284,11 @@ export async function confirmMaterialUpload(input: {
       contentType,
       sizeBytes: data.length,
       scanSummary: scanSummary(scan),
+      heldAt: held ? now : null,
       flags:
-        scan.status === "scanned" && scan.flags.length > 0
+        scan.status === "scanned" && scan.hold.length + scan.flags.length > 0
           ? {
-              create: scan.flags.map((flag) => ({
+              create: [...scan.hold, ...scan.flags].map((flag) => ({
                 bookingId: booking.id,
                 senderId: input.userId,
                 type: flag.type,
@@ -306,8 +300,37 @@ export async function confirmMaterialUpload(input: {
     select: materialSelect,
   });
 
-  await notifyStudents(booking, material, now, client);
+  if (!held) await notifyStudents(booking, material, now, client);
   return material;
+}
+
+/** D068: an admin lets students see a held file, and they get the email. */
+export async function releaseHeldMaterial(
+  materialId: string,
+  bookingId: string,
+  now: Date,
+  client: DbClient = prisma,
+): Promise<boolean> {
+  const booking = await loadContext(bookingId, client);
+  const released = await client.classMaterial.updateMany({
+    where: {
+      id: materialId,
+      ...scopeWhere(booking),
+      heldAt: { not: null },
+      releasedAt: null,
+    },
+    data: { releasedAt: now },
+  });
+  if (released.count === 0) return false;
+
+  const material = await client.classMaterial.findUnique({
+    where: { id: materialId },
+    select: materialSelect,
+  });
+  if (material?.status === "ACTIVE") {
+    await notifyStudents(booking, material, now, client);
+  }
+  return true;
 }
 
 async function notifyStudents(
@@ -389,7 +412,7 @@ export async function getMaterialForDownload(input: {
     where: {
       id: input.materialId,
       ...scopeWhere(booking),
-      ...(role === "admin" ? {} : { status: "ACTIVE" }),
+      ...visibleTo(role),
     },
     select: { key: true, fileName: true, contentType: true },
   });

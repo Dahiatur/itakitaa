@@ -8,7 +8,6 @@ import {
   Flag,
   LockSimple,
   PaperPlaneRight,
-  ShieldCheck,
   X,
 } from "@phosphor-icons/react";
 import {
@@ -31,7 +30,6 @@ import {
 } from "@/config/chat";
 import { buildChatRows, splitMessageParts } from "@/lib/chat-view";
 import { postJson } from "@/lib/client-api";
-import { chatSendNudge } from "@/lib/flags";
 import type { ChatMessageDto } from "@/types/chat";
 
 type MessagesResponse = {
@@ -95,21 +93,6 @@ function MessageText({ content, own }: { content: string; own: boolean }) {
   return (
     <>
       {splitMessageParts(content).map((part, index) => {
-        if (part.kind === "hidden") {
-          return (
-            <span
-              key={index}
-              className={`mx-0.5 inline-flex items-center gap-1 rounded-full px-2 py-px align-baseline text-[13px] font-medium ${
-                own
-                  ? "bg-paper/20 text-paper"
-                  : "bg-ballpoint-soft text-ballpoint-dark"
-              }`}
-            >
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" weight="fill" />
-              {part.text}
-            </span>
-          );
-        }
         if (part.kind === "link") {
           return (
             <a
@@ -152,7 +135,6 @@ export function ChatPanel(props: {
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nudgeFor, setNudgeFor] = useState<string | null>(null);
   const [liveState, setLiveState] = useState<"connecting" | "live" | "polling">(
     props.pusher ? "connecting" : "polling",
   );
@@ -379,20 +361,8 @@ export function ChatPanel(props: {
     const text = content.trim();
     if (!text) return;
 
-    // D066: say what will be hidden before it goes, like Airbnb and Upwork do.
-    if (chatSendNudge(text, otherFirstName)) {
-      setNudgeFor(text);
-      return;
-    }
-
-    await deliver(text);
-  }
-
-  async function deliver(text: string) {
-    if (!writable || sending) return;
     setSending(true);
     setError(null);
-    setNudgeFor(null);
 
     // Show the message at once; the saved copy replaces it.
     const tempId = `pending-${Date.now()}`;
@@ -402,7 +372,6 @@ export function ChatPanel(props: {
         {
           id: tempId,
           content: text,
-          hidden: [],
           createdAt: new Date().toISOString(),
           sender: { id: props.currentUserId, name: "You" },
           pending: true,
@@ -474,7 +443,6 @@ export function ChatPanel(props: {
   }
 
   const remaining = CHAT_MESSAGE_MAX_LENGTH - content.length;
-  const nudge = nudgeFor ? chatSendNudge(nudgeFor, otherFirstName) : null;
   const canSend = writable && !sending && content.trim().length > 0;
 
   return (
@@ -540,31 +508,10 @@ export function ChatPanel(props: {
                 <Flag aria-hidden="true" className="h-4 w-4" />
                 Report a problem
               </button>
-              <Link
-                role="menuitem"
-                href="/policies/terms"
-                className="flex min-h-11 w-full items-center gap-2.5 px-4 text-small text-ink hover:bg-panel"
-              >
-                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-muted" />
-                Chat safety rules
-              </Link>
             </div>
           ) : null}
         </div>
       </header>
-
-      {/* Safety note, always visible but quiet. */}
-      <div className="flex items-center gap-2 border-b border-rule bg-panel px-4 py-2 text-small leading-snug text-muted sm:px-5">
-        <ShieldCheck
-          aria-hidden="true"
-          className="h-4 w-4 shrink-0 text-ballpoint"
-          weight="fill"
-        />
-        <p>
-          Keep chat and payments on itakitaa. Phone numbers, emails and outside
-          links are hidden for safety.
-        </p>
-      </div>
 
       {/* Conversation */}
       <div className="relative min-h-0 flex-1">
@@ -671,11 +618,6 @@ export function ChatPanel(props: {
                           {message.pending
                             ? "Sending…"
                             : messageTime.format(new Date(message.createdAt))}
-                          {!message.pending && message.hidden.length > 0
-                            ? own
-                              ? ` · Contact details hidden from ${otherFirstName}`
-                              : " · Contact details hidden"
-                            : ""}
                         </p>
                       ) : null}
                     </div>
@@ -728,36 +670,6 @@ export function ChatPanel(props: {
           </div>
         ) : (
           <form onSubmit={sendMessage}>
-            {nudge ? (
-              <div
-                role="alert"
-                className="mb-2.5 rounded-card border border-highlighter-ink/25 bg-highlighter-soft px-3.5 py-3 text-small leading-relaxed"
-              >
-                <p className="font-semibold text-ink">{nudge.title}</p>
-                <p className="mt-0.5 text-muted">{nudge.body}</p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNudgeFor(null);
-                      composerRef.current?.focus();
-                    }}
-                    className="btn-primary min-h-11 px-4 py-2 text-small"
-                  >
-                    Edit message
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void deliver(nudgeFor as string)}
-                    disabled={sending}
-                    className="btn-secondary min-h-11 px-4 py-2 text-small"
-                  >
-                    Send anyway
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
             {error ? (
               <p className="mb-2 text-small text-margin-text" role="alert">
                 {error}
@@ -775,7 +687,6 @@ export function ChatPanel(props: {
                 onChange={(event) => {
                   setContent(event.target.value);
                   if (error) setError(null);
-                  if (nudgeFor) setNudgeFor(null);
                 }}
                 onKeyDown={onComposerKeyDown}
                 rows={1}
