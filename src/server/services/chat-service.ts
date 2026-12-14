@@ -10,7 +10,11 @@ import {
 import { ApiError } from "@/lib/api";
 import { getChatAccess, type ChatAccess } from "@/lib/chat";
 import { prisma } from "@/lib/db";
-import { detectChatFlags, flagReasonFor } from "@/lib/flags";
+import {
+  detectChatFlags,
+  flagReasonFor,
+  maskContactDetails,
+} from "@/lib/flags";
 import { triggerNewMessage } from "@/lib/realtime/pusher-server";
 import {
   sendFlagAdminAlert,
@@ -68,10 +72,16 @@ type ParticipantMessage = Prisma.MessageGetPayload<{
   select: typeof participantMessageSelect;
 }>;
 
-function toChatMessageDto(message: ParticipantMessage): ChatMessageDto {
+/**
+ * D066: participants only ever see the masked text. The original stays in
+ * `Message.content` for the admin transcript and flag queue.
+ */
+export function toChatMessageDto(message: ParticipantMessage): ChatMessageDto {
+  const masked = maskContactDetails(message.content);
   return {
     id: message.id,
-    content: message.content,
+    content: masked.text,
+    hidden: masked.hidden,
     createdAt: message.createdAt.toISOString(),
     sender: message.sender,
   };

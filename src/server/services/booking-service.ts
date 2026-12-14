@@ -66,11 +66,11 @@ export const bookingViewSelect = {
   university: true,
   createdAt: true,
   cohort: { select: { code: true, title: true, status: true } },
-  student: { select: { id: true, name: true } },
+  student: { select: { id: true, name: true, avatarKey: true } },
   tutor: {
     select: {
       slug: true,
-      user: { select: { name: true } },
+      user: { select: { name: true, avatarKey: true } },
     },
   },
   payment: {

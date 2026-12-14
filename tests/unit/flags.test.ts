@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { detectChatFlags, flagReasonFor } from "@/lib/flags";
+import {
+  chatSendNudge,
+  detectChatFlags,
+  flagReasonFor,
+  isAllowedLink,
+  maskContactDetails,
+} from "@/lib/flags";
 
 describe("detectChatFlags", () => {
   it("detects a local BD number with a dash", () => {
@@ -15,7 +21,9 @@ describe("detectChatFlags", () => {
   });
 
   it("detects bKash and WhatsApp in any case", () => {
-    expect(flagReasonFor(detectChatFlags("Send it by Bkash"))).toBe("bKash");
+    expect(flagReasonFor(detectChatFlags("Send it by Bkash"))).toBe(
+      "bKash or Nagad",
+    );
     expect(flagReasonFor(detectChatFlags("Message me on Whats App"))).toBe(
       "WhatsApp",
     );
@@ -47,6 +55,115 @@ describe("detectChatFlags", () => {
 
   it("does not match a phone number inside a longer digit string", () => {
     expect(detectChatFlags("Reference 9017123456789")).toEqual([]);
+  });
+});
+
+describe("maskContactDetails (D066)", () => {
+  it("hides BD numbers however they are written", () => {
+    const hidden = "[phone number hidden]";
+    expect(maskContactDetails("Call 01712-345678 tonight").text).toBe(
+      `Call ${hidden} tonight`,
+    );
+    expect(maskContactDetails("+880 1712 345 678").text).toBe(hidden);
+    expect(maskContactDetails("017.1234.5678").text).toBe(hidden);
+    expect(maskContactDetails("নম্বর ০১৭১২৩৪৫৬৭৮ দিন").text).toBe(
+      `নম্বর ${hidden} দিন`,
+    );
+    expect(
+      maskContactDetails(
+        "it's zero one seven one two three four five six seven eight",
+      ).text,
+    ).toBe(`it's ${hidden}`);
+    expect(
+      maskContactDetails("শূন্য এক সাত এক দুই তিন চার পাঁচ ছয় সাত আট").text,
+    ).toBe(hidden);
+  });
+
+  it("hides international numbers written with a plus", () => {
+    expect(maskContactDetails("UK: +44 7911 123456").text).toBe(
+      "UK: [phone number hidden]",
+    );
+  });
+
+  it("hides plain and spelled-out email addresses", () => {
+    expect(maskContactDetails("mail rafi.k@gmail.com please").text).toBe(
+      "mail [email hidden] please",
+    );
+    expect(maskContactDetails("rafi at gmail dot com").text).toBe(
+      "[email hidden]",
+    );
+    expect(maskContactDetails("rafi(at)yahoo.com").text).toBe("[email hidden]");
+  });
+
+  it("hides every link except Google Meet and itakitaa", () => {
+    const masked = maskContactDetails(
+      "Join wa.me/8801712345678 or t.me/rafi. Notes: https://docs.google.com/document/d/1 and meet.google.com/abc-defg-hij.",
+    );
+    expect(masked.text).toBe(
+      "Join [link hidden] or [link hidden]. Notes: [link hidden] and meet.google.com/abc-defg-hij.",
+    );
+    expect(masked.hidden).toEqual(["link"]);
+    expect(isAllowedLink("https://meet.google.com/abc-defg-hij")).toBe(true);
+    expect(isAllowedLink("https://www.itakitaa.com/tutors/x")).toBe(true);
+    expect(isAllowedLink("https://drive.google.com/file/d/abc")).toBe(false);
+    expect(isAllowedLink("https://www.youtube.com/watch?v=x")).toBe(false);
+    expect(isAllowedLink("https://facebook.com/rafi")).toBe(false);
+    expect(isAllowedLink("https://notmeet.google.com.evil.io/x")).toBe(false);
+  });
+
+  it("leaves ordinary coursework untouched", () => {
+    for (const text of [
+      "We will cover chapter 5 at 10:30 on 2026-12-14. Pay ৳500.",
+      "Reference 9017123456789",
+      "My booking is ITK-7F3K-9Q2M.",
+      "Use node.js, e.g. chapter 3. The answer is 0.5",
+      "আমি এক ঘণ্টা পড়ব, এটা ঠিক নয়",
+    ]) {
+      expect(maskContactDetails(text)).toEqual({ text, hidden: [] });
+    }
+  });
+});
+
+describe("detectChatFlags (D066 additions)", () => {
+  it("flags email, links, other apps and paying outside", () => {
+    const types = detectChatFlags(
+      "mail me at rafi@gmail.com, add me on Telegram, let's pay directly outside the app",
+    ).map((flag) => flag.type);
+    expect(types).toEqual(["EMAIL", "SOCIAL_APP", "OFF_PLATFORM"]);
+    expect(detectChatFlags("see bit.ly/abc")[0]?.type).toBe("LINK");
+    expect(detectChatFlags("IMO the second method is easier")).toEqual([]);
+    expect(detectChatFlags("we can talk on imo app")[0]?.type).toBe(
+      "SOCIAL_APP",
+    );
+  });
+
+  it("flags shared documents but not the session room", () => {
+    expect(
+      detectChatFlags("Slides: https://drive.google.com/file/d/abc/view")[0]
+        ?.type,
+    ).toBe("LINK");
+    expect(detectChatFlags("Room: https://meet.google.com/abc-defg-hij")).toEqual(
+      [],
+    );
+  });
+});
+
+describe("chatSendNudge", () => {
+  it("names what will be hidden", () => {
+    expect(
+      chatSendNudge("call 01712345678 or rafi@gmail.com", "Nadia")?.title,
+    ).toBe("Nadia won't see the phone number and email in this message");
+  });
+
+  it("warns about outside apps without hiding anything", () => {
+    expect(chatSendNudge("add me on facebook", "Nadia")?.title).toBe(
+      "Please keep the conversation on itakitaa",
+    );
+  });
+
+  it("stays quiet for normal messages and plain bKash questions", () => {
+    expect(chatSendNudge("See you at 7, bring chapter 4", "Nadia")).toBeNull();
+    expect(chatSendNudge("I paid the booking by bKash", "Nadia")).toBeNull();
   });
 });
 

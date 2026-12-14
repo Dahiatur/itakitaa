@@ -176,13 +176,18 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
     });
 
     expect(result.flags).toBe(3);
+    // D066: the participant copy hides the number; the stored copy keeps it.
+    expect(result.message.content).toBe(
+      "bkash [phone number hidden] or WhatsApp me",
+    );
+    expect(result.message.hidden).toEqual(["phone"]);
 
     const message = await prisma.message.findUniqueOrThrow({
       where: { id: result.message.id },
       include: { flags: { orderBy: { type: "asc" } } },
     });
     expect(message.flagged).toBe(true);
-    expect(message.flagReason).toBe("phone number, bKash, WhatsApp");
+    expect(message.flagReason).toBe("phone number, bKash or Nagad, WhatsApp");
     expect(message.flags.map((flag) => flag.type).sort()).toEqual([
       "BKASH",
       "PHONE_NUMBER",
@@ -199,7 +204,12 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
 
     const adminChat = await getAdminChatData(booking.id, prisma);
     expect(adminChat.messages).toHaveLength(1);
-    expect(adminChat.messages[0]?.content).toContain("bkash");
+    expect(adminChat.messages[0]?.content).toBe(
+      "bkash 01712-345678 or WhatsApp me",
+    );
+
+    const participantView = await listChatMessages(booking.id, prisma);
+    expect(participantView[0]?.content).not.toContain("01712");
     expect(adminChat.messages[0]?.flags).toHaveLength(3);
   });
 

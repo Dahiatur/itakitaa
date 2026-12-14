@@ -82,6 +82,10 @@ enum FlagType {
   PHONE_NUMBER
   BKASH
   WHATSAPP
+  EMAIL
+  LINK
+  SOCIAL_APP
+  OFF_PLATFORM
 }
 
 enum FlagStatus {

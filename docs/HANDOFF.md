@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Claude Code skills (D057, D058)
 
@@ -77,6 +77,13 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-14 — D066 contact details hidden in chat
+
+- Participants see phone numbers, emails and outside links as `[... hidden]`; the stored message and the admin transcript keep the original (`maskContactDetails` in `src/lib/flags.ts`, applied in `toChatMessageDto`).
+- New flag types `EMAIL`, `LINK`, `SOCIAL_APP`, `OFF_PLATFORM`; spelled-out and Bangla-digit numbers are caught. The composer warns before sending.
+- Migration `20261214000000_d066_chat_contact_masking` (additive enum values). Run it in production before or with the deploy: a flag of a new type can't be saved without it, and the message save would fail.
+- Known gap: `tests/integration/admin.test.ts` has 7 failures on `main` already ("That area is only for the itakitaa team"); not caused by this change.
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 
