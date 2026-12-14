@@ -375,11 +375,11 @@ export function chatSendNudge(
 
   const hidden = maskContactDetails(content).hidden;
   const kinds = hidden.map((kind) =>
-    kind === "phone" ? "phone numbers" : kind === "email" ? "emails" : "links",
+    kind === "phone" ? "phone number" : kind === "email" ? "email" : "link",
   );
 
   const protection =
-    "Sessions and payments made outside itakitaa aren't covered by refunds, disputes or support, and repeated attempts can pause an account.";
+    "Sessions and payments outside itakitaa aren't covered by refunds or support.";
 
   if (kinds.length > 0) {
     const list =
@@ -387,13 +387,13 @@ export function chatSendNudge(
         ? kinds[0]
         : `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}`;
     return {
-      title: `We'll hide ${list} before ${otherName} sees this`,
-      body: `To keep you both safe, contact details stay hidden in chat. ${protection}`,
+      title: `${otherName} won't see the ${list} in this message`,
+      body: `Contact details are hidden in chat to keep you both safe. ${protection}`,
     };
   }
 
   return {
-    title: "Keep the conversation on itakitaa",
+    title: "Please keep the conversation on itakitaa",
     body: protection,
   };
 }

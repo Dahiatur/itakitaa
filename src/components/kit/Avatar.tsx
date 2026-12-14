@@ -11,7 +11,8 @@ const TONES = [
 export function initialsOf(name: string): string {
   return name
     .split(/\s+/)
-    .filter(Boolean)
+    // Skip labels like "(dev seed)" so they don't become an initial.
+    .filter((part) => /^\p{L}/u.test(part))
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");

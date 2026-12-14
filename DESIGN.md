@@ -115,6 +115,6 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 0. Tailwind v4, fonts, tokens, this file. **(done)**
 1. Component kit and a dev-only gallery page. **(done)**
 2. Home, search, tutor profile, cohort page, course page. Funnel events, share cards. **(done, plus D051 navbar, motion and carousels)**
-3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat. **(done except chat restyle)**
+3. Booking and bKash pay, sign-up with SMS code, student dashboard, chat. **(done; chat restyled in D066)**
 4. Bangla switch, For tutors and For parents pages, dark mode, motion pass.
 5. Tutor dashboard polish, admin re-skin via tokens, remove legacy aliases, final audit.

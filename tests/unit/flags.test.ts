@@ -145,12 +145,12 @@ describe("chatSendNudge", () => {
   it("names what will be hidden", () => {
     expect(
       chatSendNudge("call 01712345678 or rafi@gmail.com", "Nadia")?.title,
-    ).toBe("We'll hide phone numbers and emails before Nadia sees this");
+    ).toBe("Nadia won't see the phone number and email in this message");
   });
 
   it("warns about outside apps without hiding anything", () => {
     expect(chatSendNudge("add me on facebook", "Nadia")?.title).toBe(
-      "Keep the conversation on itakitaa",
+      "Please keep the conversation on itakitaa",
     );
   });
 

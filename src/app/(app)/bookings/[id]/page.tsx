@@ -5,6 +5,7 @@ import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
 import { BookingReviewCard } from "@/components/booking/BookingReviewCard";
 import { ChatPanel } from "@/components/booking/ChatPanel";
+import { getMediaUrl } from "@/server/storage";
 import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
@@ -46,6 +47,16 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 export const dynamic = "force-dynamic";
+
+const shortDateTime = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Dhaka",
+});
 
 const fullDateTime = new Intl.DateTimeFormat("en-BD", {
   dateStyle: "full",
@@ -609,9 +620,16 @@ export default async function BookingDetailPage({
             bookingId={booking.id}
             channelName={chatChannelName(booking.id)}
             currentUserId={user.id}
+            viewerRole={isStudent ? "student" : "tutor"}
             otherName={
               isStudent ? booking.tutor.user.name : booking.student.name
             }
+            otherPhotoUrl={getMediaUrl(
+              isStudent
+                ? booking.tutor.user.avatarKey
+                : booking.student.avatarKey,
+            )}
+            contextLine={`${isStudent ? "Tutor" : "Student"} · ${booking.courseName} · ${shortDateTime.format(booking.startAt).replace(/\b(am|pm)\b/, (half) => half.toUpperCase())}`}
             initialMessages={chatMessages}
             initialWritable={chatAccess.writable}
             closedAtIso={chatAccess.closedAt?.toISOString() ?? null}
