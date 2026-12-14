@@ -145,6 +145,19 @@ export default async function AdminFlagsPage() {
                       Sent {dateTime.format(flag.message.createdAt)} (Dhaka)
                     </p>
                   </div>
+                ) : flag.material && flag.booking ? (
+                  <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm">
+                    Found in a class file:{" "}
+                    <a
+                      href={`/api/bookings/${flag.booking.id}/materials/${flag.material.id}`}
+                      className="font-semibold text-brand hover:text-brand-dark"
+                    >
+                      {flag.material.fileName}
+                    </a>
+                    <p className="mt-1 text-xs text-muted">
+                      Shared {dateTime.format(flag.material.createdAt)} (Dhaka)
+                    </p>
+                  </div>
                 ) : null}
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">

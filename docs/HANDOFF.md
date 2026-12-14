@@ -78,6 +78,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D067 class materials
+
+- Tutors share PDF, PowerPoint, Word and image files on the booking page (`MaterialsPanel`); group-class files reach every seat. Downloads go through a checked route to a 5-minute signed R2 link.
+- Uploads are scanned: phone numbers and emails block the file, links are flagged. Chat now shows only Google Meet and itakitaa links.
+- Migration `20261214010000_d067_class_materials` (additive). New dependencies: `unpdf`, `fflate`.
+
 ### 2026-12-14 — D066 contact details hidden in chat
 
 - Participants see phone numbers, emails and outside links as `[... hidden]`; the stored message and the admin transcript keep the original (`maskContactDetails` in `src/lib/flags.ts`, applied in `toChatMessageDto`).
