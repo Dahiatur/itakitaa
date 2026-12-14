@@ -329,7 +329,7 @@ function BookAction({
   );
 }
 
-/** Links to the subject and university pages this tutor appears on (D066). */
+/** Links to the subject and university pages this tutor appears on (D069). */
 function MoreTutorsLinks({ tutor }: { tutor: PublicTutorProfile }) {
   const university = findUniversityByName(tutor.university);
   const links = [

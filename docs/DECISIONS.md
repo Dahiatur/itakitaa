@@ -443,7 +443,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Follows the Design section.** Templates contain placeholders (`src/lib/email/theme.ts`); `sendEmail` fills them from the published Design settings (brand and band colour, corner style) at send time, so a published design change reaches every email, retried ones too. If settings can't be read, the default look is used. Button text switches to ink on a light brand colour.
 - **Logo.** Mail apps don't show SVG, so `/api/email/logo?c=<hex>` renders the wordmark path (`src/lib/wordmark.ts`, shared with the site logo) as a PNG with `next/og`, cached for a year per colour.
 
-## D066 — Subject and university landing pages for search engines
+## D069 — Subject and university landing pages for search engines
 
 **Decision (2026-12-14, Farhan asked for the suggested SEO upgrade, built after looking at how Preply, Superprof and Wyzant do category pages and at Google's spam and structured data rules):** public landing pages per subject and per university, built from real tutor data, with strict rules on what search engines may index.
 

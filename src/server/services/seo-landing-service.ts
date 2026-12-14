@@ -1,5 +1,5 @@
 /**
- * Data for the subject and university landing pages (D066). Reads the same
+ * Data for the subject and university landing pages (D069). Reads the same
  * eligible-tutor list as search, so a page can never show a tutor that search
  * would hide, then groups it with the pure rules in `@/lib/seo-landing`.
  */

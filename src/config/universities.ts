@@ -2,7 +2,7 @@ export type University = {
   name: string;
   shortName: string;
   domains: string[];
-  /** URL segment for its public landing page (D066). */
+  /** URL segment for its public landing page (D069). */
   slug: string;
   /** Where the campus is, shown on its landing page. */
   city: string;

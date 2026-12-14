@@ -78,7 +78,7 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-14 — D066 subject and university landing pages
+### 2026-12-14 — D069 subject and university landing pages
 
 - New public pages: `/subjects`, `/subjects/[subject]`, `/subjects/[subject]/[university]`, `/universities`, `/universities/[university]`. Taxonomy in `src/config/seo-subjects.ts`, university slugs and cities in `src/config/universities.ts`, rules in `src/lib/seo-landing.ts` (unit-tested in `tests/unit/seo-landing.test.ts`), data in `src/server/services/seo-landing-service.ts`.
 - Indexed only with 2+ real tutors and never while sample content is on; the sitemap follows the same rule. Filtered search is `noindex, follow`; sample tutor profiles are `noindex`.
