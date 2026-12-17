@@ -95,6 +95,11 @@ export default async function AdminPaymentDetailPage({
               <div>
                 <dt className="text-xs text-muted">Amount due</dt>
                 <dd className="font-semibold">৳{payment.amountDue}</dd>
+                {payment.amountDue < payment.amount ? (
+                  <dd className="text-xs text-muted">
+                    ৳{payment.amount - payment.amountDue} referral discount, paid by itakitaa
+                  </dd>
+                ) : null}
               </div>
               <div>
                 <dt className="text-xs text-muted">Commission now</dt>

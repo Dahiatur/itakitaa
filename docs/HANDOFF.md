@@ -78,6 +78,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D069 session notes and D070 invite a friend
+
+- Tutors write notes after each session from the booking page (what was covered, how it went, homework, next time); group class notes copy to every seat. Students see them on the booking and dashboard and get them by email; a parent added at `/account/parent` gets a copy after confirming from their inbox (`/parent-updates`).
+- Students share a code from `/account/invite`; friends use it at signup (`/register?ref=CODE`) or within 14 days. Friend gets ৳50 off the first session, inviter ৳50 off the next once the friend finishes a paid one (defaults, settings centre). itakitaa funds it: `Payment.amountDue` drops, the tutor is paid on the full fee. The cron tick qualifies rewards and holds suspicious ones for `/admin/referrals`.
+- Migration `20261214020000_d069_notes_referrals` (additive). Apply to production before merging. No new env vars.
+
 ### 2026-12-14 — D068 quiet enforcement
 
 - Messages with a phone number, email or outside link are held from the other person (sender sees them as sent); files with a phone or email are hidden from students. No warnings, labels, safety line or upload refusal anymore.

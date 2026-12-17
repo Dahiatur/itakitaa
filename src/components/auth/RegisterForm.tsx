@@ -19,9 +19,12 @@ type RegisterResponse = {
 export function RegisterForm({
   initialRole,
   googleEnabled = false,
+  initialReferralCode,
 }: {
   initialRole: Role;
   googleEnabled?: boolean;
+  /** From an invite link, /register?ref=CODE (D070). */
+  initialReferralCode?: string;
 }) {
   const router = useRouter();
   const [role, setRole] = useState<Role>(initialRole);
@@ -32,6 +35,8 @@ export function RegisterForm({
   const [gender, setGender] = useState<Gender | "">("");
   const [department, setDepartment] = useState("");
   const [year, setYear] = useState("");
+  const [referralCode, setReferralCode] = useState(initialReferralCode ?? "");
+  const [showReferral, setShowReferral] = useState(Boolean(initialReferralCode));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -51,6 +56,7 @@ export function RegisterForm({
       gender: role === "TUTOR" ? gender || undefined : undefined,
       department: role === "TUTOR" ? department : undefined,
       year: role === "TUTOR" && year ? Number(year) : undefined,
+      referralCode: role === "STUDENT" && referralCode ? referralCode : undefined,
     });
 
     if (!result.ok) {
@@ -218,6 +224,42 @@ export function RegisterForm({
             <p className="mt-1 text-sm text-danger">{fieldErrors.password}</p>
           ) : null}
         </div>
+
+        {role === "STUDENT" ? (
+          showReferral ? (
+            <div>
+              <label htmlFor="referralCode" className="label">
+                Friend&apos;s invite code
+              </label>
+              <input
+                id="referralCode"
+                className="field uppercase"
+                value={referralCode}
+                onChange={(event) => setReferralCode(event.target.value)}
+                autoComplete="off"
+                autoCapitalize="characters"
+                placeholder="e.g. RAFIQ-7K2Q"
+              />
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Takes money off your first session. Your friend gets the same
+                once you&apos;ve had it.
+              </p>
+              {fieldErrors.referralCode ? (
+                <p className="mt-1 text-sm text-danger">
+                  {fieldErrors.referralCode}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="text-sm font-semibold text-brand hover:text-brand-dark"
+              onClick={() => setShowReferral(true)}
+            >
+              Have a friend&apos;s invite code?
+            </button>
+          )
+        ) : null}
 
         {role === "TUTOR" ? (
           <div className="space-y-4 rounded-xl border border-line bg-cream/70 p-4">

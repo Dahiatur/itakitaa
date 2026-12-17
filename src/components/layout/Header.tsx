@@ -25,7 +25,11 @@ export async function Header() {
 
   let accountLinks: NavLink[] = [];
   if (user?.role === "STUDENT") {
-    accountLinks = [{ href: "/dashboard", label: "Dashboard" }];
+    accountLinks = [
+      { href: "/dashboard", label: "Dashboard" },
+      { href: "/account/invite", label: "Invite friends" },
+      { href: "/account/parent", label: "Parent updates" },
+    ];
   } else if (user?.role === "ADMIN") {
     accountLinks = [
       { href: "/admin", label: "Admin console" },
