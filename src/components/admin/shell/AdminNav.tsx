@@ -10,6 +10,7 @@ import {
   Flag,
   IdentificationCard,
   GearSix,
+  Gift,
   Money,
   PaintBrush,
   Scales,
@@ -45,6 +46,7 @@ const ICONS: Record<AdminNavIcon, Icon> = {
   audit: ClockCounterClockwise,
   settings: GearSix,
   design: PaintBrush,
+  referrals: Gift,
 };
 
 export type AdminNavBadges = Partial<Record<string, number>>;

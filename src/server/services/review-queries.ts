@@ -92,7 +92,7 @@ export type AwaitingReviewRow = {
 };
 
 /**
- * Completed sessions the student can still rate (D066): no review yet and
+ * Completed sessions the student can still rate (D071): no review yet and
  * finished within the review-request window. Newest first.
  */
 export async function listBookingsAwaitingReview(
@@ -134,7 +134,7 @@ export type TutorRatingSummary = {
   }>;
 };
 
-/** What a tutor sees about their own reviews: visible ones only (D066). */
+/** What a tutor sees about their own reviews: visible ones only (D071). */
 export async function getTutorRatingSummary(
   tutorUserId: string,
   client: DbClient = prisma,

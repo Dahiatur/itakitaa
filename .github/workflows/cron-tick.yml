@@ -1,6 +1,6 @@
 name: Cron tick
 
-# The app's scheduled work (D066): class reminders, review requests, expired
+# The app's scheduled work (D071): class reminders, review requests, expired
 # holds, lapsed payment reviews, auto-release and email retries all run from
 # /api/cron/tick. Vercel Hobby only allows a daily cron, so GitHub Actions
 # calls the endpoint instead. Every task in it is safe to run twice.

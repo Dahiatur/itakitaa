@@ -65,7 +65,7 @@ function firstName(name: string): string {
 }
 
 /**
- * Cron task (D066): reminders about 24 hours and 2 hours before every
+ * Cron task (D071): reminders about 24 hours and 2 hours before every
  * confirmed 1-on-1 session and group-class seat.
  *
  * - Students get one email per booking.

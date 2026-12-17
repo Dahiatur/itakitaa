@@ -4,7 +4,7 @@ import { SETTING_SMS_REMINDERS } from "@/config/settings";
 import { reminderSmsText } from "@/server/services/reminder-service";
 import { smsNumber } from "@/lib/sms/tracked";
 
-describe("SMS class reminders (D066)", () => {
+describe("SMS class reminders (D071)", () => {
   it("writes one short plain-ASCII text in Dhaka time", () => {
     const text = reminderSmsText({
       courseName: "Physics 1 — exam sprint",

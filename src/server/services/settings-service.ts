@@ -8,6 +8,9 @@ import {
   SETTING_DEFINITIONS,
   SETTING_HISTORY_LIMIT,
   SETTING_PHONE_VERIFICATION,
+  SETTING_REFERRALS_ON,
+  SETTING_REFERRAL_FRIEND_DISCOUNT,
+  SETTING_REFERRAL_REWARD,
   SETTING_REASON_MAX_LENGTH,
   SETTING_REASON_MIN_LENGTH,
   SETTING_SAMPLE_CONTENT,
@@ -63,6 +66,9 @@ export type PlatformSettings = {
   sampleContent: boolean;
   phoneVerification: boolean;
   smsReminders: boolean;
+  referralsOn: boolean;
+  referralFriendDiscount: number;
+  referralReward: number;
   design: DesignSettings;
 };
 
@@ -147,6 +153,9 @@ export function resolvePlatformSettings(
     sampleContent: resolve(SETTING_SAMPLE_CONTENT) as boolean,
     phoneVerification: resolve(SETTING_PHONE_VERIFICATION) as boolean,
     smsReminders: resolve(SETTING_SMS_REMINDERS) as boolean,
+    referralsOn: resolve(SETTING_REFERRALS_ON) as boolean,
+    referralFriendDiscount: resolve(SETTING_REFERRAL_FRIEND_DISCOUNT) as number,
+    referralReward: resolve(SETTING_REFERRAL_REWARD) as number,
     design: Object.fromEntries(
       (Object.keys(DESIGN_KEYS) as DesignField[]).map((field) => [
         field,

@@ -1,6 +1,6 @@
 import { EMAIL_TOKENS } from "@/lib/email/theme";
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -12,8 +12,8 @@ function escapeHtml(value: string): string {
 const T = EMAIL_TOKENS;
 const BODY_FONT = "'Hind Siliguri','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const DISPLAY_FONT = "'Anek Latin','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
-const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
+export const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
+export const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
 
 /**
  * The shell every email shares (D064): the wordmark in the brand colour, a
@@ -22,7 +22,7 @@ const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.
  * published Design settings (see `applyEmailTheme`). Tables and inline styles
  * because that is what mail apps render reliably.
  */
-function layout(body: string): string {
+export function layout(body: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -62,7 +62,7 @@ function layout(body: string): string {
 </html>`;
 }
 
-function button(url: string, label: string): string {
+export function button(url: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">
     <tr>
       <td style="background:${T.brand};border-radius:${T.radius};">
@@ -648,5 +648,33 @@ export function tutorWarningEmail(input: {
       ${button(input.url, "Open your dashboard")}
     `),
     text: `Hi ${input.name},\n\nA person on our team reviewed a recent concern and recorded a warning on your itakitaa account.\n\nWhat we saw:\n${input.reason}\n\nThis is a warning, not a suspension. Repeated issues can lead to limits on your account.\n\nIf you think we've misunderstood something, reply to this email.\n\n${input.url}\n`,
+  };
+}
+
+export function materialsAddedEmail(input: {
+  name: string;
+  tutorName: string;
+  courseName: string;
+  fileNames: string[];
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const tutorName = escapeHtml(input.tutorName);
+  const courseName = escapeHtml(input.courseName);
+  const files = input.fileNames.slice(0, 10);
+  const list = files
+    .map((file) => `<li style="margin:0 0 4px;">${escapeHtml(file)}</li>`)
+    .join("");
+
+  return {
+    subject: `New class materials for ${input.courseName}`,
+    html: layout(`
+      <h1 style="${H1}">New materials from ${tutorName}</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Hi ${name}, your tutor shared ${files.length === 1 ? "a file" : "files"} for your ${courseName} session:</p>
+      <ul style="margin:0 0 8px;padding-left:20px;line-height:1.6;">${list}</ul>
+      <p style="margin:0 0 8px;line-height:1.6;">You can open them any time from your booking page.</p>
+      ${button(input.url, "View materials")}
+    `),
+    text: `New materials from ${input.tutorName}\n\nYour tutor shared files for your ${input.courseName} session:\n${files.map((file) => `- ${file}`).join("\n")}\n\nOpen them from your booking page: ${input.url}\n`,
   };
 }

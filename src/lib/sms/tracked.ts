@@ -22,7 +22,7 @@ export function smsNumber(phone: string | null | undefined): string | null {
 }
 
 /**
- * Sends one SMS per dedupeKey (D066). `SmsLog.dedupeKey` is unique, so a cron
+ * Sends one SMS per dedupeKey (D071). `SmsLog.dedupeKey` is unique, so a cron
  * run twice never texts anyone twice. A failed send stays FAILED and is
  * claimed again by a later call with the same key, up to SMS_MAX_ATTEMPTS.
  * Never throws: an SMS problem must not stop the email or the cron run.

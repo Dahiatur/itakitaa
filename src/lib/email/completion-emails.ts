@@ -62,7 +62,7 @@ export function reminderKeyPart(window: ReminderWindowType, startAt: Date): stri
 }
 
 /**
- * One reminder email to one person (D066). The caller owns the dedupe key:
+ * One reminder email to one person (D071). The caller owns the dedupe key:
  * a 1-on-1 tutor gets one per booking, a group-class tutor one per class.
  */
 export async function sendReminderEmail(input: {

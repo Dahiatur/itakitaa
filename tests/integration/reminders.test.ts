@@ -22,7 +22,7 @@ const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
 
 const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-describeWithDatabase("class reminders by email and SMS (D066)", () => {
+describeWithDatabase("class reminders by email and SMS (D071)", () => {
   const prisma = new PrismaClient({ datasources: { db: { url: testDatabaseUrl } } });
 
   // A quiet hour far from other suites' bookings, so the global scan only
@@ -42,7 +42,7 @@ describeWithDatabase("class reminders by email and SMS (D066)", () => {
       data: {
         email: `d066-${key}-${suffix}@example.test`,
         passwordHash: "not-used",
-        name: `D066 ${key}`,
+        name: `D071 ${key}`,
         role,
         phone,
         emailVerifiedAt: new Date(),
@@ -60,7 +60,7 @@ describeWithDatabase("class reminders by email and SMS (D066)", () => {
     sequence += 1;
     const booking = await prisma.booking.create({
       data: {
-        code: `ITK-D066-${sequence}-${suffix.slice(0, 4).toUpperCase()}`,
+        code: `ITK-D071-${sequence}-${suffix.slice(0, 4).toUpperCase()}`,
         studentId: options.studentId,
         tutorId: tutorProfileId,
         cohortId: options.cohortId ?? null,
@@ -105,7 +105,7 @@ describeWithDatabase("class reminders by email and SMS (D066)", () => {
     tutorProfileId = profile.id;
     const cohort = await prisma.cohort.create({
       data: {
-        code: `D066-${suffix}`,
+        code: `D071-${suffix}`,
         tutorId: profile.id,
         courseName: "Physics 1",
         title: "Physics 1 exam sprint",

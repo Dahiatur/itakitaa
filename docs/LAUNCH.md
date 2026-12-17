@@ -177,7 +177,7 @@ is a fallback, not the launch configuration.
 
 `/api/cron/tick` is the single entry point.
 
-**Current setup (D066):** `.github/workflows/cron-tick.yml` calls it every 10
+**Current setup (D071):** `.github/workflows/cron-tick.yml` calls it every 10
 minutes from GitHub Actions. Set the repository secret `CRON_SECRET` to the same
 value as in Vercel (and optionally the repository variable `APP_URL`; the default
 is `https://itakitaa.vercel.app`). Run the workflow by hand once from the Actions
