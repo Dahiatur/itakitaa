@@ -5,8 +5,8 @@ import { expireHolds } from "@/server/services/booking-service";
 import {
   autoCompleteDueBookings,
   markCompletionPending,
-  sendDueReminders,
 } from "@/server/services/completion-service";
+import { sendDueReminders } from "@/server/services/reminder-service";
 import { retryFailedEmails } from "@/server/services/email-retry-service";
 import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
@@ -83,6 +83,7 @@ export async function GET(request: Request) {
         remindersSent: reminders.reminders,
         reminders24h: reminders.sent24h,
         reminders2h: reminders.sent2h,
+        reminderSms: reminders.sms,
         reviewRequestsSent: reviewRequests.sent,
         reviewRequestsDuplicate: reviewRequests.duplicate,
         reviewRequestsFailed: reviewRequests.failed,

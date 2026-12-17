@@ -660,11 +660,13 @@ export default async function BookingDetailPage({
         ) : null}
 
         {booking.status === "COMPLETED" && isStudent ? (
-          booking.review ? (
-            <BookingReviewCard review={booking.review} />
-          ) : (
-            <ReviewForm bookingId={booking.id} />
-          )
+          <div id="review" className="scroll-mt-24">
+            {booking.review ? (
+              <BookingReviewCard review={booking.review} />
+            ) : (
+              <ReviewForm bookingId={booking.id} />
+            )}
+          </div>
         ) : null}
 
         {booking.status === "DISPUTED" && booking.dispute ? (

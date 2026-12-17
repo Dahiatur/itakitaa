@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { CaretRight } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, Star } from "@phosphor-icons/react/dist/ssr";
 import { getCurrentUser } from "@/lib/current-user";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
@@ -25,6 +25,13 @@ import {
   listStudentBookings,
   listTutorBookings,
 } from "@/server/services/booking-service";
+import {
+  getTutorRatingSummary,
+  listBookingsAwaitingReview,
+  type AwaitingReviewRow,
+  type TutorRatingSummary,
+} from "@/server/services/review-queries";
+import { shouldShowRating } from "@/lib/format";
 import {
   getParentContact,
   listNotesDueForTutor,
@@ -190,8 +197,14 @@ export default async function DashboardPage() {
     user.role === "STUDENT"
       ? await listStudentBookings(user.id, undefined, 20)
       : [];
+  const awaitingReview =
+    user.role === "STUDENT"
+      ? await listBookingsAwaitingReview(user.id, { now })
+      : [];
   const tutorBookings =
     user.role === "TUTOR" ? await listTutorBookings(user.id, undefined, 8) : [];
+  const tutorRating =
+    user.role === "TUTOR" ? await getTutorRatingSummary(user.id) : null;
   const { upcoming, past } = splitStudentBookings(studentRows, now);
   const toRow = (b: (typeof studentRows)[number]): ListRow => ({
     ...b,
@@ -268,6 +281,9 @@ export default async function DashboardPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
+              {awaitingReview.length > 0 ? (
+                <RateRecentPanel rows={awaitingReview} />
+              ) : null}
               <Panel
                 id="upcoming-heading"
                 title="Upcoming sessions"
@@ -450,6 +466,7 @@ export default async function DashboardPage() {
           </Panel>
           </div>
           <div className="space-y-6">
+            {tutorRating ? <TutorRatingCard summary={tutorRating} /> : null}
             <AccountCard user={user} />
             <HelpCard />
           </div>
@@ -567,6 +584,114 @@ function HelpCard() {
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+const reviewDate = new Intl.DateTimeFormat("en-BD", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+function Stars({ rating, className = "size-3.5" }: { rating: number; className?: string }) {
+  return (
+    <span className="inline-flex" aria-label={`${rating} out of 5`} role="img">
+      {[1, 2, 3, 4, 5].map((value) => (
+        <Star
+          key={value}
+          aria-hidden
+          weight="fill"
+          className={`${className} ${value <= rating ? "text-ink" : "text-rule"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Completed sessions the student hasn't rated yet (D071). */
+function RateRecentPanel({ rows }: { rows: AwaitingReviewRow[] }) {
+  return (
+    <Panel id="rate-heading" title="How did it go?">
+      <p className="px-4 pt-3 text-small text-muted sm:px-5">
+        A quick rating helps the next student choose. It takes ten seconds.
+      </p>
+      <ul className="mt-2 divide-y divide-rule border-t border-rule">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link
+              href={`/bookings/${row.id}#review`}
+              className="group flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-panel sm:px-5"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">
+                  {row.cohort ? row.cohort.title : row.courseName}
+                </span>
+                <span className="block truncate text-small text-muted">
+                  {row.cohort ? "Group class · " : ""}
+                  {row.tutor.user.name} · {reviewDate.format(row.startAt)}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rule px-3 py-1.5 text-small font-semibold text-ballpoint group-hover:border-ballpoint/40">
+                <Star aria-hidden className="size-4" />
+                Rate
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+/** A tutor's own rating and latest visible reviews (D071). */
+function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
+  const showAverage = shouldShowRating(summary.ratingCount);
+  return (
+    <Panel id="rating-heading" title="Your reviews">
+      <div className="px-4 py-4 sm:px-5">
+        {summary.ratingCount === 0 ? (
+          <p className="text-small text-muted">
+            No reviews yet. Students are asked to rate each session after it
+            is complete.
+          </p>
+        ) : (
+          <div className="flex items-end gap-3">
+            <span className="font-display text-[2rem] font-bold leading-none">
+              {showAverage ? summary.ratingAvg.toFixed(1) : "—"}
+            </span>
+            <span className="pb-0.5 text-small text-muted">
+              {showAverage ? <Stars rating={Math.round(summary.ratingAvg)} /> : null}
+              <span className="block">
+                {summary.ratingCount} review{summary.ratingCount === 1 ? "" : "s"}
+                {showAverage ? "" : " · your average shows publicly from 3"}
+              </span>
+            </span>
+          </div>
+        )}
+      </div>
+      {summary.latest.length > 0 ? (
+        <ul className="divide-y divide-rule border-t border-rule">
+          {summary.latest.map((review) => (
+            <li key={review.id} className="px-4 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-2">
+                <Stars rating={review.rating} />
+                <span className="text-small text-muted">
+                  {reviewDate.format(review.createdAt)}
+                </span>
+              </div>
+              {review.comment ? (
+                <p className="mt-1 line-clamp-3 text-small leading-6">
+                  {review.comment}
+                </p>
+              ) : null}
+              <p className="mt-1 truncate text-small text-muted">
+                {review.studentName} · {review.courseName}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </Panel>
   );
 }

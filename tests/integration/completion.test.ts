@@ -10,8 +10,8 @@ import {
   confirmBookingCompletion,
   markCompletionPending,
   openBookingDispute,
-  sendDueReminders,
 } from "@/server/services/completion-service";
+import { sendDueReminders } from "@/server/services/reminder-service";
 import { retryFailedEmails } from "@/server/services/email-retry-service";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

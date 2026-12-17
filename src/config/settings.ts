@@ -20,6 +20,7 @@ export const SETTING_COMMISSION_ONE_ON_ONE = "commission.oneOnOnePercent";
 export const SETTING_COMMISSION_COHORT = "commission.cohortPercent";
 export const SETTING_SAMPLE_CONTENT = "features.sampleContent";
 export const SETTING_PHONE_VERIFICATION = "features.phoneVerification";
+export const SETTING_SMS_REMINDERS = "features.smsReminders";
 /** Referral programme (D070). */
 export const SETTING_REFERRALS_ON = "referral.on";
 export const SETTING_REFERRAL_FRIEND_DISCOUNT = "referral.friendDiscount";
@@ -58,6 +59,7 @@ export type SettingKey =
   | typeof SETTING_COMMISSION_COHORT
   | typeof SETTING_SAMPLE_CONTENT
   | typeof SETTING_PHONE_VERIFICATION
+  | typeof SETTING_SMS_REMINDERS
   | typeof SETTING_REFERRALS_ON
   | typeof SETTING_REFERRAL_FRIEND_DISCOUNT
   | typeof SETTING_REFERRAL_REWARD
@@ -184,6 +186,17 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     help: "Students confirm their phone with an SMS code at signup and each login. Needs a real SMS provider.",
     defaultValue: (env) =>
       (env.PHONE_VERIFICATION || "off").toLowerCase() === "signup_and_login",
+    onLabel: "On",
+    offLabel: "Off",
+    sensitive: true,
+  },
+  {
+    key: SETTING_SMS_REMINDERS,
+    group: "features",
+    kind: "bool",
+    label: "SMS class reminders",
+    help: "Texts students and tutors about two hours before each class, on top of the email reminders. Needs a real SMS provider; each text costs about ৳0.35.",
+    defaultValue: (env) => (env.SMS_REMINDERS || "off").toLowerCase() === "on",
     onLabel: "On",
     offLabel: "Off",
     sensitive: true,

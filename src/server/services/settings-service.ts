@@ -14,6 +14,7 @@ import {
   SETTING_REASON_MAX_LENGTH,
   SETTING_REASON_MIN_LENGTH,
   SETTING_SAMPLE_CONTENT,
+  SETTING_SMS_REMINDERS,
   definitionsForPage,
   getSettingDefinition,
   type SettingDefinition,
@@ -64,6 +65,7 @@ export type PlatformSettings = {
   cohortMaxSeats: number;
   sampleContent: boolean;
   phoneVerification: boolean;
+  smsReminders: boolean;
   referralsOn: boolean;
   referralFriendDiscount: number;
   referralReward: number;
@@ -150,6 +152,7 @@ export function resolvePlatformSettings(
     cohortMaxSeats: resolve(SETTING_COHORT_MAX_SEATS) as number,
     sampleContent: resolve(SETTING_SAMPLE_CONTENT) as boolean,
     phoneVerification: resolve(SETTING_PHONE_VERIFICATION) as boolean,
+    smsReminders: resolve(SETTING_SMS_REMINDERS) as boolean,
     referralsOn: resolve(SETTING_REFERRALS_ON) as boolean,
     referralFriendDiscount: resolve(SETTING_REFERRAL_FRIEND_DISCOUNT) as number,
     referralReward: resolve(SETTING_REFERRAL_REWARD) as number,
@@ -251,6 +254,14 @@ export function settingGuardMessage(
     (context.smsProvider === "" || context.smsProvider === "console")
   ) {
     return "SMS login codes need a real SMS provider first. Set up the BulkSMSBD account, then try again; otherwise students could not log in.";
+  }
+  if (
+    key === SETTING_SMS_REMINDERS &&
+    value === true &&
+    context.production &&
+    (context.smsProvider === "" || context.smsProvider === "console")
+  ) {
+    return "SMS reminders need a real SMS provider first. Set up the BulkSMSBD account, then turn this on.";
   }
   if (typeof value === "string") {
     if (key === DESIGN_KEYS.brandColor && contrast(value, WHITE) < AA) {

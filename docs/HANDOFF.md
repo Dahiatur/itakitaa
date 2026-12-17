@@ -78,6 +78,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D071 class reminders, scheduler and review prompts
+
+- Production had no scheduler: no `vercel.json`, so `/api/cron/tick` never ran (no reminders, review requests, hold expiry or auto-release). `.github/workflows/cron-tick.yml` now calls it every 10 minutes; it needs the `CRON_SECRET` repository secret to match Vercel.
+- Reminders moved to `src/server/services/reminder-service.ts`: group-class tutors get one email per class, not per seat. Optional SMS at the 2-hour mark behind the "SMS class reminders" admin setting (`SMS_REMINDERS`), logged in the new `SmsLog` table with dedupe and three tries.
+- Student dashboard "How did it go?" list of unrated sessions; tutor dashboard "Your reviews" card. `/bookings/<id>#review` anchors the review form.
+- Migration `20261217000000_d071_sms_log` (additive, new table only). Also removed leftover merge-conflict markers from `docs/DECISIONS.md`.
+
 ### 2026-12-14 — D069 session notes and D070 invite a friend
 
 - Tutors write notes after each session from the booking page (what was covered, how it went, homework, next time); group class notes copy to every seat. Students see them on the booking and dashboard and get them by email; a parent added at `/account/parent` gets a copy after confirming from their inbox (`/parent-updates`).

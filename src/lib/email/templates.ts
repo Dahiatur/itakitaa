@@ -519,6 +519,8 @@ export function reminder24hEmail(input: {
   startAtLabel: string;
   meetLink: string | null;
   url: string;
+  /** A group-class tutor: no single person to message, link to their classes. */
+  groupTutor?: boolean;
 }): { subject: string; html: string; text: string } {
   const name = escapeHtml(input.name.split(" ")[0] || "there");
   const otherName = escapeHtml(input.otherName);
@@ -526,7 +528,7 @@ export function reminder24hEmail(input: {
   const startAtLabel = escapeHtml(input.startAtLabel);
   const meet = input.meetLink
     ? `<p style="margin:0 0 8px;line-height:1.6;">Join here: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
-    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page or message ${otherName} in the chat.</p>`;
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page${input.groupTutor ? "" : ` or message ${otherName} in the chat`}.</p>`;
 
   return {
     subject: `Tomorrow: ${input.courseName} with ${input.otherName}`,
@@ -534,10 +536,10 @@ export function reminder24hEmail(input: {
       <h1 style="${H1}">Your session is tomorrow, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel} (Dhaka time).</p>
       ${meet}
-      ${button(input.url, "Open your booking")}
+      ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
       <p style="margin:0;line-height:1.6;">Join a minute early so you can settle in. If plans change, open the booking page so the time can be handled properly.</p>
     `),
-    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
+    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
   };
 }
 
@@ -548,6 +550,8 @@ export function reminder2hEmail(input: {
   startAtLabel: string;
   meetLink: string | null;
   url: string;
+  /** A group-class tutor: no single person to message, link to their classes. */
+  groupTutor?: boolean;
 }): { subject: string; html: string; text: string } {
   const name = escapeHtml(input.name.split(" ")[0] || "there");
   const otherName = escapeHtml(input.otherName);
@@ -563,10 +567,10 @@ export function reminder2hEmail(input: {
       <h1 style="${H1}">See you soon, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel} (Dhaka time), about two hours from now.</p>
       ${meet}
-      ${button(input.url, "Open your booking")}
-      <p style="margin:0;line-height:1.6;">Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.</p>
+      ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
+      <p style="margin:0;line-height:1.6;">${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : `Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.`}</p>
     `),
-    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If you can't make it, message them in the booking chat.\n`,
+    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\n${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : "Join a minute early. If you can't make it, message them in the booking chat."}\n`,
   };
 }
 
