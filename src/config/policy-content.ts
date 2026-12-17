@@ -264,6 +264,7 @@ function termsFor(rates: CommissionRates): PolicySection[] {
           items: [
             "Do not harass, threaten, or discriminate against anyone.",
             "Do not send sexual content, spam, or unsolicited contact requests.",
+            "Keep chat and payments on itakitaa. Phone numbers, emails and outside links are hidden in chat automatically, and repeated attempts to move a session or payment elsewhere can lead to an account being paused.",
             "Do not ask for or share passwords, one-time codes, or bank details.",
             "Do not attempt to access another person's account or our admin tools.",
             "Do not use the platform to break your university's academic rules.",

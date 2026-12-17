@@ -113,6 +113,8 @@ export const resolveFlagSchema = z
       error: "Choose resolve or dismiss.",
     }),
     resolutionNote: resolutionNote,
+    /** D068: deliver the held message or file to the other side. */
+    releaseHeld: z.boolean().optional(),
     ...optionalStrike,
   })
   .superRefine(checkStrike);

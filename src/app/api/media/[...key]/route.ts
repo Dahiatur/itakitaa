@@ -1,4 +1,5 @@
 import { getStorageDriverName } from "@/lib/env";
+import { MATERIAL_ROOT } from "@/lib/materials";
 import { isSafeMediaKey } from "@/lib/upload-rules";
 import { readLocalObject } from "@/server/storage/local";
 import { contentTypeForKey } from "@/server/storage";
@@ -20,7 +21,8 @@ export async function GET(
   }
 
   const key = (keyParts || []).join("/");
-  if (!isSafeMediaKey(key)) {
+  // Class materials are private and go through their own checked route.
+  if (!isSafeMediaKey(key) || key.startsWith(`${MATERIAL_ROOT}/`)) {
     return new Response("Not found", { status: 404 });
   }
 

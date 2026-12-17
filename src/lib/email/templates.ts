@@ -646,3 +646,31 @@ export function tutorWarningEmail(input: {
     text: `Hi ${input.name},\n\nA person on our team reviewed a recent concern and recorded a warning on your itakitaa account.\n\nWhat we saw:\n${input.reason}\n\nThis is a warning, not a suspension. Repeated issues can lead to limits on your account.\n\nIf you think we've misunderstood something, reply to this email.\n\n${input.url}\n`,
   };
 }
+
+export function materialsAddedEmail(input: {
+  name: string;
+  tutorName: string;
+  courseName: string;
+  fileNames: string[];
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const tutorName = escapeHtml(input.tutorName);
+  const courseName = escapeHtml(input.courseName);
+  const files = input.fileNames.slice(0, 10);
+  const list = files
+    .map((file) => `<li style="margin:0 0 4px;">${escapeHtml(file)}</li>`)
+    .join("");
+
+  return {
+    subject: `New class materials for ${input.courseName}`,
+    html: layout(`
+      <h1 style="${H1}">New materials from ${tutorName}</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Hi ${name}, your tutor shared ${files.length === 1 ? "a file" : "files"} for your ${courseName} session:</p>
+      <ul style="margin:0 0 8px;padding-left:20px;line-height:1.6;">${list}</ul>
+      <p style="margin:0 0 8px;line-height:1.6;">You can open them any time from your booking page.</p>
+      ${button(input.url, "View materials")}
+    `),
+    text: `New materials from ${input.tutorName}\n\nYour tutor shared files for your ${input.courseName} session:\n${files.map((file) => `- ${file}`).join("\n")}\n\nOpen them from your booking page: ${input.url}\n`,
+  };
+}

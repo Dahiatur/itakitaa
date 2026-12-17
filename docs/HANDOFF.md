@@ -84,6 +84,25 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 - Students share a code from `/account/invite`; friends use it at signup (`/register?ref=CODE`) or within 14 days. Friend gets ৳50 off the first session, inviter ৳50 off the next once the friend finishes a paid one (defaults, settings centre). itakitaa funds it: `Payment.amountDue` drops, the tutor is paid on the full fee. The cron tick qualifies rewards and holds suspicious ones for `/admin/referrals`.
 - Migration `20261214020000_d069_notes_referrals` (additive). Apply to production before merging. No new env vars.
 
+### 2026-12-14 — D068 quiet enforcement
+
+- Messages with a phone number, email or outside link are held from the other person (sender sees them as sent); files with a phone or email are hidden from students. No warnings, labels, safety line or upload refusal anymore.
+- Admins deliver held items from `/admin/flags` ("Deliver" tick on resolve/dismiss); the Flags badge is red; recent tutor images are listed there for a look.
+- Migration `20261214020000_d068_quiet_safety_holds` (additive columns).
+
+### 2026-12-14 — D067 class materials
+
+- Tutors share PDF, PowerPoint, Word and image files on the booking page (`MaterialsPanel`); group-class files reach every seat. Downloads go through a checked route to a 5-minute signed R2 link.
+- Uploads are scanned: phone numbers and emails block the file, links are flagged. Chat now shows only Google Meet and itakitaa links.
+- Migration `20261214010000_d067_class_materials` (additive). New dependencies: `unpdf`, `fflate`.
+
+### 2026-12-14 — D066 contact details hidden in chat
+
+- Participants see phone numbers, emails and outside links as `[... hidden]`; the stored message and the admin transcript keep the original (`maskContactDetails` in `src/lib/flags.ts`, applied in `toChatMessageDto`).
+- New flag types `EMAIL`, `LINK`, `SOCIAL_APP`, `OFF_PLATFORM`; spelled-out and Bangla-digit numbers are caught. The composer warns before sending.
+- Migration `20261214000000_d066_chat_contact_masking` (additive enum values). Run it in production before or with the deploy: a flag of a new type can't be saved without it, and the message save would fail.
+- Known gap: `tests/integration/admin.test.ts` has 7 failures on `main` already ("That area is only for the itakitaa team"); not caused by this change.
+
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 
 - `/admin/tutors` views and search; `/admin/tutors/[id]` adds the five-tick checklist (approve is blocked server side without it), ready-made change notes, pause and reinstate, teaching record, availability, reviews, strikes, flags and team notes.

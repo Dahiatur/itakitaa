@@ -5,6 +5,9 @@ import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
 import { BookingReviewCard } from "@/components/booking/BookingReviewCard";
 import { ChatPanel } from "@/components/booking/ChatPanel";
+import { MaterialsPanel } from "@/components/booking/MaterialsPanel";
+import { bookingAllowsMaterials } from "@/lib/materials";
+import { getMediaUrl } from "@/server/storage";
 import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
@@ -47,12 +50,26 @@ import {
   getParentContact,
   getSessionNote,
 } from "@/server/services/session-note-service";
+import {
+  listMaterials,
+  toMaterialDto,
+} from "@/server/services/materials-service";
 
 export const metadata: Metadata = {
   title: "Your booking",
   robots: { index: false },
 };
 export const dynamic = "force-dynamic";
+
+const shortDateTime = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Dhaka",
+});
 
 const fullDateTime = new Intl.DateTimeFormat("en-BD", {
   dateStyle: "full",
@@ -192,8 +209,11 @@ export default async function BookingDetailPage({
     now,
   );
   const chatMessages = chatAccess.readable
-    ? await listChatMessages(booking.id)
+    ? await listChatMessages(booking.id, user.id)
     : [];
+  const materials = bookingAllowsMaterials(booking.status)
+    ? await listMaterials(booking.id, user)
+    : null;
   const pusherClientConfig = getPusherClientConfig();
   const [note, parent] = await Promise.all([
     getSessionNote(booking.id),
@@ -684,14 +704,30 @@ export default async function BookingDetailPage({
           </section>
         ) : null}
 
+        {materials ? (
+          <MaterialsPanel
+            bookingId={booking.id}
+            canUpload={materials.canUpload}
+            isGroupClass={Boolean(booking.cohort)}
+            initialMaterials={materials.rows.map(toMaterialDto)}
+          />
+        ) : null}
+
         {chatAccess.readable ? (
           <ChatPanel
             bookingId={booking.id}
             channelName={chatChannelName(booking.id)}
             currentUserId={user.id}
+            viewerRole={isStudent ? "student" : "tutor"}
             otherName={
               isStudent ? booking.tutor.user.name : booking.student.name
             }
+            otherPhotoUrl={getMediaUrl(
+              isStudent
+                ? booking.tutor.user.avatarKey
+                : booking.student.avatarKey,
+            )}
+            contextLine={`${isStudent ? "Tutor" : "Student"} · ${booking.courseName} · ${shortDateTime.format(booking.startAt).replace(/\b(am|pm)\b/, (half) => half.toUpperCase())}`}
             initialMessages={chatMessages}
             initialWritable={chatAccess.writable}
             closedAtIso={chatAccess.closedAt?.toISOString() ?? null}

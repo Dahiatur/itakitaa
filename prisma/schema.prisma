@@ -82,6 +82,10 @@ enum FlagType {
   PHONE_NUMBER
   BKASH
   WHATSAPP
+  EMAIL
+  LINK
+  SOCIAL_APP
+  OFF_PLATFORM
 }
 
 enum FlagStatus {
@@ -164,6 +168,7 @@ enum EmailType {
   SESSION_NOTES
   PARENT_CONFIRM
   REFERRAL_REWARD
+  MATERIALS_ADDED
 }
 
 /// Where a booking's discount came from (D070).
@@ -257,6 +262,7 @@ model User {
   sessionNotes      SessionNote[]            @relation("SessionNoteStudent")
   referralsMade     Referral[]               @relation("Referrer")
   referredBy        Referral?                @relation("Referee")
+  materialsUploaded ClassMaterial[]          @relation("MaterialUploader")
 
   @@index([role])
 }
@@ -327,6 +333,7 @@ model TutorProfile {
   sessionNotes SessionNote[]
   payouts      Payout[]
   cohorts      Cohort[]
+  materials    ClassMaterial[]
 
   @@index([status])
   @@index([hourlyRate])
@@ -416,6 +423,7 @@ model Booking {
   reports   ChatReport[]
   strikes   Strike[]
   note      SessionNote?
+  materials ClassMaterial[]
 
   @@index([studentId, startAt])
   @@index([tutorId, startAt])
@@ -456,9 +464,10 @@ model Cohort {
   createdAt         DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
 
-  tutor    TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
-  course   TutorCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  bookings Booking[]
+  tutor     TutorProfile    @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  course    TutorCourse?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  bookings  Booking[]
+  materials ClassMaterial[]
 
   @@index([status, startAt])
   @@index([tutorId, startAt])
@@ -584,13 +593,17 @@ model DisputeStatement {
 }
 
 model Message {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   bookingId  String
   senderId   String
-  content    String   @db.Text
-  flagged    Boolean  @default(false)
+  content    String    @db.Text
+  flagged    Boolean   @default(false)
   flagReason String?
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  /// D068: a message with contact details is held from the other person
+  /// until an admin releases it. The sender is never told.
+  heldAt     DateTime? @db.Timestamptz(3)
+  releasedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   booking Booking     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   sender  User        @relation(fields: [senderId], references: [id], onDelete: Restrict)
@@ -602,6 +615,8 @@ model Message {
 model FraudFlag {
   id             String     @id @default(cuid())
   messageId      String?
+  /// D067: a flag raised by a class material's text instead of a message.
+  materialId     String?
   bookingId      String?
   senderId       String
   type           FlagType
@@ -612,9 +627,10 @@ model FraudFlag {
   resolutionNote String?
   createdAt      DateTime   @default(now()) @db.Timestamptz(3)
 
-  message Message? @relation(fields: [messageId], references: [id], onDelete: Restrict)
-  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
-  sender  User     @relation("FlagSender", fields: [senderId], references: [id], onDelete: Restrict)
+  message  Message?       @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  material ClassMaterial? @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  booking  Booking?       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  sender   User           @relation("FlagSender", fields: [senderId], references: [id], onDelete: Restrict)
 
   @@index([status, createdAt])
 }
@@ -796,4 +812,41 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+enum MaterialStatus {
+  ACTIVE
+  REMOVED
+}
+
+/// D067: a file a tutor shares with one booking, or with every seat of a
+/// group class (cohortId set, bookingId empty). Files are never deleted from
+/// the record; a tutor can remove one from view.
+model ClassMaterial {
+  id           String         @id @default(cuid())
+  bookingId    String?
+  cohortId     String?
+  tutorId      String
+  uploadedById String
+  key          String         @unique
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  scanSummary  String
+  status       MaterialStatus @default(ACTIVE)
+  removedAt    DateTime?      @db.Timestamptz(3)
+  /// D068: a file with contact details stays hidden from students until an
+  /// admin releases it. The tutor sees it as shared.
+  heldAt       DateTime?      @db.Timestamptz(3)
+  releasedAt   DateTime?      @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  booking    Booking?     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  cohort     Cohort?      @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  tutor      TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  uploadedBy User         @relation("MaterialUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  flags      FraudFlag[]
+
+  @@index([bookingId, status, createdAt])
+  @@index([cohortId, status, createdAt])
 }
