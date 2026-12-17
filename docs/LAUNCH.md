@@ -177,11 +177,15 @@ is a fallback, not the launch configuration.
 
 `/api/cron/tick` is the single entry point.
 
-**Current setup (D071):** `.github/workflows/cron-tick.yml` calls it every 10
-minutes from GitHub Actions. Set the repository secret `CRON_SECRET` to the same
-value as in Vercel (and optionally the repository variable `APP_URL`; the default
-is `https://itakitaa.vercel.app`). Run the workflow by hand once from the Actions
-tab and check the JSON it prints. The options below are alternatives.
+**Current setup (2026-12-17):** a Supabase `pg_cron` job named `cron-tick`
+(`*/10 * * * *`) calls `https://itakitaa.vercel.app/api/cron/tick` through
+`pg_net`, with the bearer token read from the Supabase Vault secret `cron_secret`.
+That value equals Vercel's `CRON_SECRET`; to rotate, update both. Check runs with
+`select * from cron.job_run_details order by start_time desc limit 5;` and
+`select status_code, content from net._http_response order by created desc limit 5;`.
+The GitHub Actions workflow `.github/workflows/cron-tick.yml` (D071) is a backup:
+it skips until the repository secret `CRON_SECRET` is set, and every task is safe
+to run twice if both run. The options below are alternatives.
 
 Other options:
 
