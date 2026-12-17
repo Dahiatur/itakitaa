@@ -78,6 +78,12 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D073 subject and university landing pages
+
+- New public pages: `/subjects`, `/subjects/[subject]`, `/subjects/[subject]/[university]`, `/universities`, `/universities/[university]`. Taxonomy in `src/config/seo-subjects.ts`, university slugs and cities in `src/config/universities.ts`, rules in `src/lib/seo-landing.ts` (unit-tested in `tests/unit/seo-landing.test.ts`), data in `src/server/services/seo-landing-service.ts`.
+- Indexed only with 2+ real tutors and never while sample content is on; the sitemap follows the same rule. Filtered search is `noindex, follow`; sample tutor profiles are `noindex`.
+- After merge: submit `/sitemap.xml` in Google Search Console once sample content is off. Production shows sample tutors today, so none of these pages are indexed yet, by design.
+
 ### 2026-12-14 — D072 error and uptime alerts
 
 - Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.

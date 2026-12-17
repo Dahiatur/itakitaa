@@ -434,6 +434,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Safety inbox** (`/admin/safety`): one row per person with open flags, open reports against them, or low ratings (≤3) from the last 30 days, plus anyone on fraud watch. Order: fraud watch, repeat flaggers, then reports, low ratings, flags and strikes (`safetyCaseScore`). The case page shows every open item with its existing action (resolve or dismiss a flag or report, hide a review) and the chat of the booking with the most open items beside them, plus fraud watch and the warn, strike, suspend and ban actions. The single-type queues stay.
 - **Not covered:** student ID or grade documents, a badge count on the Safety inbox nav item, emails to students on account actions.
 
+
 ## D064 — Emails follow the site's design
 
 **Decision (2026-12-13, Farhan: the reset email doesn't follow the site design and logo):** every email now uses one shell that matches the site. No schema change, no new environment variables.
@@ -522,3 +523,16 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Uptime: UptimeRobot** (free plan: 50 monitors, 5-minute checks, email alerts; its terms allow commercial use). Monitor `GET /api/health`, which already checks the database and answers 503 when it is down; it now sends `Cache-Control: no-store`. Better Stack and StatusCake were skipped because their free plans are for personal use only. The pings also keep the Supabase free project from pausing for inactivity.
 - **Launch check.** `error-monitoring` warns (does not block) when the DSN is missing.
 - **Not added (yet):** session replay, performance tracing, a public status page, SMS or WhatsApp alerts. Each is a setting away if wanted later.
+
+## D073 — Subject and university landing pages for search engines
+
+**Decision (2026-12-14, Farhan asked for the suggested SEO upgrade, built after looking at how Preply, Superprof and Wyzant do category pages and at Google's spam and structured data rules):** public landing pages per subject and per university, built from real tutor data, with strict rules on what search engines may index.
+
+- **Why universities, not neighbourhoods.** Every session is online over Google Meet, so a page per Dhaka area ("Physics tutor Dhanmondi") would promise something we don't offer and reads as a doorway page. Our real "where" is the tutor's university: a SUST student wants a SUST senior. Each university has a slug and city in `src/config/universities.ts`.
+- **Pages.** `/subjects` and `/universities` (hubs), `/subjects/[subject]`, `/subjects/[subject]/[university]` and `/universities/[university]`. Each shows breadcrumbs, our own intro, live facts (tutor count, rate range, review-weighted rating once 3+ reviews exist, sessions taught), up to 24 ranked tutor cards, the courses taught, links to related subjects or universities, open group classes, and four FAQs answered from the page's numbers. Unknown slugs 404.
+- **Curated subjects.** Twelve subjects in `src/config/seo-subjects.ts`, each with keywords and course-code prefixes. A course belongs to a subject by whole-word keyword or exact code prefix (`EEE 101` → EEE); one course can sit in several subjects. We never generate pages from search phrases.
+- **Index rules.** A landing page is indexed only with at least 2 real tutors (`MIN_TUTORS_TO_INDEX`); fewer gives `noindex, follow`. While sample content (D052) is on, every landing page, hub and sample tutor profile is `noindex` and the sitemap lists none of them. Filtered `/search` URLs are now `noindex, follow` (Google asks sites not to index internal search results); plain `/search` stays indexed.
+- **Sitemap.** Adds the hubs and every indexable landing page, plus `/classes`.
+- **Structured data.** `BreadcrumbList` on every landing page, `ItemList` of tutor profile URLs, and `ProfilePage` with a `Person` on real tutor profiles. No `aggregateRating` and no `FAQPage`: review markup about our own listings is self-serving, and FAQ rich results have been limited to government and health sites since 2023.
+- **Internal links.** Footer links to both hubs, a "by subject / by university" line on `/courses`, and "More EEE tutors · More tutors from SUST" links under a tutor's courses.
+- **Not yet.** Bangla versions with `hreflang` come with the language switch. City pages, and subject pages for school levels (SSC, HSC, O/A Level), wait until tutors teach them. No schema change and no new environment variables.

@@ -2,6 +2,10 @@ export type University = {
   name: string;
   shortName: string;
   domains: string[];
+  /** URL segment for its public landing page (D073). */
+  slug: string;
+  /** Where the campus is, shown on its landing page. */
+  city: string;
 };
 
 /**
@@ -12,56 +16,78 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Shahjalal University of Science and Technology",
     shortName: "SUST",
+    slug: "sust",
+    city: "Sylhet",
     domains: ["sust.edu", "student.sust.edu"],
   },
   {
     name: "Bangladesh University of Engineering and Technology",
     shortName: "BUET",
+    slug: "buet",
+    city: "Dhaka",
     domains: ["buet.ac.bd", "student.buet.ac.bd"],
   },
   {
     name: "University of Dhaka",
     shortName: "DU",
+    slug: "du",
+    city: "Dhaka",
     domains: ["du.ac.bd", "student.du.ac.bd"],
   },
   {
     name: "Chittagong University of Engineering and Technology",
     shortName: "CUET",
+    slug: "cuet",
+    city: "Chattogram",
     domains: ["cuet.ac.bd", "student.cuet.ac.bd"],
   },
   {
     name: "Rajshahi University of Engineering and Technology",
     shortName: "RUET",
+    slug: "ruet",
+    city: "Rajshahi",
     domains: ["ruet.ac.bd", "student.ruet.ac.bd"],
   },
   {
     name: "Khulna University of Engineering and Technology",
     shortName: "KUET",
+    slug: "kuet",
+    city: "Khulna",
     domains: ["kuet.ac.bd", "student.kuet.ac.bd"],
   },
   {
     name: "Jahangirnagar University",
     shortName: "JU",
+    slug: "ju",
+    city: "Savar, Dhaka",
     domains: ["juniv.edu"],
   },
   {
     name: "Islamic University of Technology",
     shortName: "IUT",
+    slug: "iut",
+    city: "Gazipur",
     domains: ["iut-dhaka.edu"],
   },
   {
     name: "BRAC University",
     shortName: "BRACU",
+    slug: "bracu",
+    city: "Dhaka",
     domains: ["bracu.ac.bd", "g.bracu.ac.bd"],
   },
   {
     name: "North South University",
     shortName: "NSU",
+    slug: "nsu",
+    city: "Dhaka",
     domains: ["northsouth.edu"],
   },
   {
     name: "American International University-Bangladesh",
     shortName: "AIUB",
+    slug: "aiub",
+    city: "Dhaka",
     domains: ["aiub.edu"],
   },
 ];
@@ -93,6 +119,20 @@ export function findUniversityByDomain(domain: string): University | undefined {
     university.domains.some(
       (candidate) => domain === candidate || domain.endsWith(`.${candidate}`),
     ),
+  );
+}
+
+export function findUniversityBySlug(slug: string): University | undefined {
+  return UNIVERSITIES.find((university) => university.slug === slug);
+}
+
+/** Profiles store the full name; older rows or fixtures may use the short name. */
+export function findUniversityByName(name: string | null | undefined): University | undefined {
+  const clean = name?.trim().toLowerCase();
+  if (!clean) return undefined;
+  return UNIVERSITIES.find(
+    (university) =>
+      university.name.toLowerCase() === clean || university.shortName.toLowerCase() === clean,
   );
 }
 
