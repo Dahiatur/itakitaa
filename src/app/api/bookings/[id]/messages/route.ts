@@ -40,7 +40,7 @@ export async function GET(
       );
     }
 
-    const messages = await listChatMessages(view.booking.id);
+    const messages = await listChatMessages(view.booking.id, user.id);
 
     return jsonOk({
       messages,

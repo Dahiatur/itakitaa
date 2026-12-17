@@ -47,15 +47,13 @@ describe("buildChatRows", () => {
 });
 
 describe("splitMessageParts", () => {
-  it("turns placeholders into chips and allowed links into links", () => {
+  it("turns allowed links into links and leaves the rest as text", () => {
     expect(
       splitMessageParts(
         "Call [phone number hidden] or see https://meet.google.com/abc-defg-hij. Thanks",
       ),
     ).toEqual([
-      { kind: "text", text: "Call " },
-      { kind: "hidden", text: "phone number hidden" },
-      { kind: "text", text: " or see " },
+      { kind: "text", text: "Call [phone number hidden] or see " },
       { kind: "link", href: "https://meet.google.com/abc-defg-hij", text: "meet.google.com/abc-defg-hij" },
       { kind: "text", text: ". Thanks" },
     ]);

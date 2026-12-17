@@ -1,5 +1,5 @@
 import { chatReportCategoryLabels } from "@/config/chat";
-import { FLAG_TYPE_LABEL, maskContactDetails } from "@/lib/flags";
+import { FLAG_TYPE_LABEL } from "@/lib/flags";
 import type {
   AdminChatMessage,
   AdminChatReport,
@@ -72,7 +72,7 @@ export function AdminChatTranscript({
       ) : (
         <ol className="mt-4 space-y-3">
           {messages.map((message) => {
-            const masked = maskContactDetails(message.content);
+            const held = message.heldAt !== null && message.releasedAt === null;
             return (
               <li
                 key={message.id}
@@ -92,10 +92,15 @@ export function AdminChatTranscript({
                 <p className="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6">
                   {message.content}
                 </p>
-                {masked.hidden.length > 0 ? (
+                {held ? (
                   <p className="mt-1.5 rounded-lg bg-paper px-2.5 py-1.5 text-xs leading-5 text-muted">
-                    <span className="font-semibold">Participants saw:</span>{" "}
-                    {masked.text}
+                    <span className="font-semibold text-danger">Held.</span>{" "}
+                    Only the sender can see this message. Release it from
+                    Flagged messages if it is fine.
+                  </p>
+                ) : message.releasedAt ? (
+                  <p className="mt-1.5 text-xs text-muted">
+                    Held, then released by an admin.
                   </p>
                 ) : null}
                 {message.flags.length > 0 ? (

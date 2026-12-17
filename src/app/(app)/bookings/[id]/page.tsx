@@ -202,7 +202,7 @@ export default async function BookingDetailPage({
     now,
   );
   const chatMessages = chatAccess.readable
-    ? await listChatMessages(booking.id)
+    ? await listChatMessages(booking.id, user.id)
     : [];
   const materials = bookingAllowsMaterials(booking.status)
     ? await listMaterials(booking.id, user)

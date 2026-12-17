@@ -11,10 +11,18 @@ import { postJson } from "@/lib/client-api";
 
 type ResolveResult = { message: string };
 
-export function AdminFlagActions({ flagId }: { flagId: string }) {
+export function AdminFlagActions({
+  flagId,
+  heldItem,
+}: {
+  flagId: string;
+  /** D068: "message" or "file" while it is hidden from the other side. */
+  heldItem?: "message" | "file";
+}) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [withStrike, setWithStrike] = useState(false);
+  const [release, setRelease] = useState(false);
   const [strikeType, setStrikeType] = useState<StrikeTypeValue>("WARNING");
   const [strikeReason, setStrikeReason] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -31,6 +39,7 @@ export function AdminFlagActions({ flagId }: { flagId: string }) {
       {
         status,
         resolutionNote: note,
+        ...(heldItem && release ? { releaseHeld: true } : {}),
         ...(withStrike
           ? { strikeType, strikeReason }
           : {}),
@@ -61,6 +70,22 @@ export function AdminFlagActions({ flagId }: { flagId: string }) {
           className="input mt-1 w-full"
         />
       </label>
+
+      {heldItem ? (
+        <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted">
+          <input
+            type="checkbox"
+            checked={release}
+            onChange={(event) => setRelease(event.target.checked)}
+            className="mt-0.5"
+          />
+          <span>
+            {heldItem === "message"
+              ? "Deliver this message to the other person. Leave unticked to keep it held; the sender is never told either way."
+              : "Show this file to the students and email them. Leave unticked to keep it hidden; the tutor is never told either way."}
+          </span>
+        </label>
+      ) : null}
 
       <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted">
         <input

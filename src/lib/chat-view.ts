@@ -1,9 +1,8 @@
 /**
  * Pure helpers for laying out the booking chat (D066 restyle): day dividers,
- * sender runs, and splitting a message into text, links and hidden-detail
- * placeholders. No React here so the rules can be unit tested.
+ * sender runs, and splitting a message into text and links. No React here so the rules can be unit tested.
  */
-import { CONTACT_MASK_LABEL, isAllowedLink } from "@/lib/flags";
+import { isAllowedLink } from "@/lib/flags";
 
 export type ChatViewMessage = {
   id: string;
@@ -106,17 +105,9 @@ export function buildChatRows<T extends ChatViewMessage>(
 
 export type MessagePart =
   | { kind: "text"; text: string }
-  | { kind: "link"; href: string; text: string }
-  | { kind: "hidden"; text: string };
+  | { kind: "link"; href: string; text: string };
 
-const HIDDEN_LABELS = Object.values(CONTACT_MASK_LABEL);
-const PART_PATTERN = new RegExp(
-  [
-    ...HIDDEN_LABELS.map((label) => label.replace(/[[\]]/g, "\\$&")),
-    "https?:\\/\\/[^\\s<>\"']+",
-  ].join("|"),
-  "g",
-);
+const LINK_PATTERN = /https?:\/\/[^\s<>"']+/g;
 
 const LINK_TEXT_MAX = 32;
 
@@ -127,26 +118,19 @@ export function shortLinkText(url: string): string {
 }
 
 /**
- * Splits already-masked text so placeholders can be drawn as chips and
- * allowed links can be tapped. Anything else stays plain text.
+ * Splits a message so allowed links (Meet, itakitaa) can be tapped. Any other
+ * link stays plain text.
  */
 export function splitMessageParts(content: string): MessagePart[] {
   const parts: MessagePart[] = [];
   let cursor = 0;
 
-  for (const match of content.matchAll(PART_PATTERN)) {
+  for (const match of content.matchAll(LINK_PATTERN)) {
     const start = match.index ?? 0;
-    let token = match[0];
-    if (token.startsWith("http")) {
-      token = token.replace(/[.,!?;:)\]}'"]+$/, "");
-      if (!isAllowedLink(token)) continue;
-    }
+    const token = match[0].replace(/[.,!?;:)\]}'"]+$/, "");
+    if (!isAllowedLink(token)) continue;
     if (start > cursor) parts.push({ kind: "text", text: content.slice(cursor, start) });
-    if (HIDDEN_LABELS.includes(token)) {
-      parts.push({ kind: "hidden", text: token.slice(1, -1) });
-    } else {
-      parts.push({ kind: "link", href: token, text: shortLinkText(token) });
-    }
+    parts.push({ kind: "link", href: token, text: shortLinkText(token) });
     cursor = start + token.length;
   }
 

@@ -2,6 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { sendTutorWarningEmail } from "@/lib/email/review-emails";
+import { releaseHeldMessage } from "@/server/services/chat-service";
+import { releaseHeldMaterial } from "@/server/services/materials-service";
 import type {
   ResolveFlagInput,
   ResolveReportInput,
@@ -405,6 +407,7 @@ export type ResolveFlagResult = {
   flagId: string;
   status: ResolveFlagInput["status"];
   strikeId: string | null;
+  released: boolean;
   message: string;
 };
 
@@ -431,6 +434,8 @@ export async function resolveFlag(
       matchedText: true,
       senderId: true,
       bookingId: true,
+      messageId: true,
+      materialId: true,
     },
   });
 
@@ -534,16 +539,45 @@ export async function resolveFlag(
     { maxWait: 5_000, timeout: 20_000 },
   );
 
+  // D068: releasing is separate from the verdict, and safe to repeat.
+  let released = false;
+  if (input.releaseHeld) {
+    if (flag.messageId) {
+      released = await releaseHeldMessage(flag.messageId, now, client);
+    } else if (flag.materialId && flag.bookingId) {
+      released = await releaseHeldMaterial(
+        flag.materialId,
+        flag.bookingId,
+        now,
+        client,
+      );
+    }
+    if (released) {
+      await client.auditLog.create({
+        data: {
+          actorId: adminId,
+          action: flag.messageId ? "MESSAGE_RELEASED" : "MATERIAL_RELEASED",
+          entityType: flag.messageId ? "Message" : "ClassMaterial",
+          entityId: flag.messageId ?? flag.materialId,
+          metadata: { flagId: flag.id, bookingId: flag.bookingId },
+        },
+      });
+    }
+  }
+
+  const verdict =
+    input.status === "RESOLVED"
+      ? result.strikeId
+        ? "Flag resolved and a strike was recorded."
+        : "Flag resolved and closed."
+      : "Flag dismissed. No strike was recorded.";
+
   return {
     flagId: flag.id,
     status: input.status,
     strikeId: result.strikeId,
-    message:
-      input.status === "RESOLVED"
-        ? result.strikeId
-          ? "Flag resolved and a strike was recorded."
-          : "Flag resolved and closed."
-        : "Flag dismissed. No strike was recorded.",
+    released,
+    message: released ? `${verdict} The held item was delivered.` : verdict,
   };
 }
 
