@@ -1,6 +1,9 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- global-error renders outside the root layout, so recovery uses a full page navigation. */
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
+import { useEffect } from "react";
+
 /**
  * Last-resort boundary for an error thrown by the root layout itself. Globals
  * may not be available here, so the styles are inline and self-contained.
@@ -12,6 +15,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body

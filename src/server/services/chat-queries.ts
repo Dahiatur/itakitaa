@@ -12,7 +12,22 @@ const flagQueueSelect = {
   resolvedAt: true,
   resolutionNote: true,
   message: {
-    select: { id: true, content: true, createdAt: true },
+    select: {
+      id: true,
+      content: true,
+      createdAt: true,
+      heldAt: true,
+      releasedAt: true,
+    },
+  },
+  material: {
+    select: {
+      id: true,
+      fileName: true,
+      createdAt: true,
+      heldAt: true,
+      releasedAt: true,
+    },
   },
   booking: { select: { id: true, code: true, status: true } },
   sender: { select: { id: true, name: true, email: true, role: true } },
@@ -21,6 +36,51 @@ const flagQueueSelect = {
 export type AdminFlagRow = Prisma.FraudFlagGetPayload<{
   select: typeof flagQueueSelect;
 }>;
+
+/** D068: true while the flagged message or file is hidden from the other side. */
+export function isFlagItemHeld(flag: AdminFlagRow): boolean {
+  const item = flag.message ?? flag.material;
+  return Boolean(item?.heldAt && !item.releasedAt);
+}
+
+/**
+ * D068: images can't be scanned, so the team glances through recent ones.
+ * A group-class file is opened through any seat's booking.
+ */
+export async function listRecentImageMaterials(
+  client: DbClient = prisma,
+  take = 30,
+) {
+  const rows = await client.classMaterial.findMany({
+    where: { contentType: { startsWith: "image/" }, status: "ACTIVE" },
+    select: {
+      id: true,
+      fileName: true,
+      createdAt: true,
+      bookingId: true,
+      uploadedBy: { select: { id: true, name: true } },
+      booking: { select: { code: true } },
+      cohort: { select: { bookings: { select: { id: true, code: true }, take: 1 } } },
+    },
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.flatMap((row) => {
+    const seat = row.cohort?.bookings[0];
+    const bookingId = row.bookingId ?? seat?.id;
+    if (!bookingId) return [];
+    return [
+      {
+        id: row.id,
+        fileName: row.fileName,
+        createdAt: row.createdAt,
+        bookingId,
+        bookingCode: row.booking?.code ?? seat?.code ?? "",
+        tutor: row.uploadedBy,
+      },
+    ];
+  });
+}
 
 export async function listOpenFlags(
   client: DbClient = prisma,

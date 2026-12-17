@@ -288,7 +288,7 @@ export function sampleFeaturedTutors(limit: number): PublicTutorSearchResult[] {
   return [...SAMPLE_TUTORS].sort(byQuality).slice(0, limit).map(toSearchResult);
 }
 
-/** Every sample tutor, best first, for the subject and university pages (D069). */
+/** Every sample tutor, best first, for the subject and university pages (D073). */
 export function sampleDiscoverableTutors(): PublicTutorSearchResult[] {
   return [...SAMPLE_TUTORS].sort(byQuality).map(toSearchResult);
 }

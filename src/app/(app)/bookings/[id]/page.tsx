@@ -5,6 +5,9 @@ import { CancelBookingButton } from "@/components/booking/CancelBookingButton";
 import { CancelConfirmedBooking } from "@/components/booking/CancelConfirmedBooking";
 import { BookingReviewCard } from "@/components/booking/BookingReviewCard";
 import { ChatPanel } from "@/components/booking/ChatPanel";
+import { MaterialsPanel } from "@/components/booking/MaterialsPanel";
+import { bookingAllowsMaterials } from "@/lib/materials";
+import { getMediaUrl } from "@/server/storage";
 import { CompletionPanel } from "@/components/booking/CompletionPanel";
 import { HoldCountdown } from "@/components/booking/HoldCountdown";
 import { PaymentInstructions } from "@/components/booking/PaymentInstructions";
@@ -40,12 +43,33 @@ import {
 import { getManualPaymentInstructions } from "@/server/payments/provider";
 import { getBookingForParticipant } from "@/server/services/booking-service";
 import { listChatMessages } from "@/server/services/chat-service";
+import { SessionNoteCard } from "@/components/notes/SessionNoteCard";
+import { SessionNoteForm } from "@/components/notes/SessionNoteForm";
+import { noteWindow } from "@/lib/session-notes";
+import {
+  getParentContact,
+  getSessionNote,
+} from "@/server/services/session-note-service";
+import {
+  listMaterials,
+  toMaterialDto,
+} from "@/server/services/materials-service";
 
 export const metadata: Metadata = {
   title: "Your booking",
   robots: { index: false },
 };
 export const dynamic = "force-dynamic";
+
+const shortDateTime = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Dhaka",
+});
 
 const fullDateTime = new Intl.DateTimeFormat("en-BD", {
   dateStyle: "full",
@@ -185,9 +209,17 @@ export default async function BookingDetailPage({
     now,
   );
   const chatMessages = chatAccess.readable
-    ? await listChatMessages(booking.id)
+    ? await listChatMessages(booking.id, user.id)
     : [];
+  const materials = bookingAllowsMaterials(booking.status)
+    ? await listMaterials(booking.id, user)
+    : null;
   const pusherClientConfig = getPusherClientConfig();
+  const [note, parent] = await Promise.all([
+    getSessionNote(booking.id),
+    isStudent ? getParentContact(user.id) : Promise.resolve(null),
+  ]);
+  const notesWindow = noteWindow({ status: booking.status, endAt: booking.endAt, now });
   const progressStep =
     holdActive || booking.status !== "PENDING_PAYMENT"
       ? bookingProgressStep(booking.status)
@@ -319,6 +351,33 @@ export default async function BookingDetailPage({
                   <Price amount={booking.sessionFee} />
                 </dd>
               </div>
+              {booking.discountAmount > 0 ? (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted">
+                      {booking.discountSource === "REFERRAL_REWARD"
+                        ? "Invite reward"
+                        : "Friend's invite discount"}
+                    </dt>
+                    <dd className="text-right font-medium text-ballpoint">
+                      −৳{booking.discountAmount}
+                      {!isStudent ? (
+                        <span className="block text-xs font-normal text-muted">
+                          Paid by itakitaa. You&apos;re paid on the full fee.
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  {isStudent ? (
+                    <div className="flex justify-between gap-4">
+                      <dt className="font-semibold">You pay</dt>
+                      <dd className="text-right">
+                        <Price amount={amountDue} />
+                      </dd>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">Length</dt>
                 <dd className="text-right font-medium">
@@ -559,12 +618,55 @@ export default async function BookingDetailPage({
           />
         ) : null}
 
+        {!isStudent && notesWindow.open ? (
+          <SessionNoteForm
+            bookingId={booking.id}
+            studentFirstName={studentFirstName}
+            isGroupClass={Boolean(booking.cohortId)}
+            closesAtLabel={fullDateTime.format(notesWindow.closesAt)}
+            initial={
+              note
+                ? {
+                    topics: note.topics,
+                    progress: note.progress ?? "",
+                    homework: note.homework ?? "",
+                    nextSteps: note.nextSteps ?? "",
+                  }
+                : null
+            }
+          />
+        ) : note ? (
+          <SessionNoteCard
+            note={note}
+            tutorName={booking.tutor.user.name}
+            parentLink={
+              isStudent
+                ? parent?.confirmedAt
+                  ? "on"
+                  : parent?.email
+                    ? null
+                    : "add"
+                : null
+            }
+          />
+        ) : isStudent && notesWindow.open ? (
+          <p
+            id="notes"
+            className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted"
+          >
+            {tutorFirstName}&apos;s notes on this session will appear here,
+            and we&apos;ll email them to you.
+          </p>
+        ) : null}
+
         {booking.status === "COMPLETED" && isStudent ? (
-          booking.review ? (
-            <BookingReviewCard review={booking.review} />
-          ) : (
-            <ReviewForm bookingId={booking.id} />
-          )
+          <div id="review" className="scroll-mt-24">
+            {booking.review ? (
+              <BookingReviewCard review={booking.review} />
+            ) : (
+              <ReviewForm bookingId={booking.id} />
+            )}
+          </div>
         ) : null}
 
         {booking.status === "DISPUTED" && booking.dispute ? (
@@ -604,14 +706,30 @@ export default async function BookingDetailPage({
           </section>
         ) : null}
 
+        {materials ? (
+          <MaterialsPanel
+            bookingId={booking.id}
+            canUpload={materials.canUpload}
+            isGroupClass={Boolean(booking.cohort)}
+            initialMaterials={materials.rows.map(toMaterialDto)}
+          />
+        ) : null}
+
         {chatAccess.readable ? (
           <ChatPanel
             bookingId={booking.id}
             channelName={chatChannelName(booking.id)}
             currentUserId={user.id}
+            viewerRole={isStudent ? "student" : "tutor"}
             otherName={
               isStudent ? booking.tutor.user.name : booking.student.name
             }
+            otherPhotoUrl={getMediaUrl(
+              isStudent
+                ? booking.tutor.user.avatarKey
+                : booking.student.avatarKey,
+            )}
+            contextLine={`${isStudent ? "Tutor" : "Student"} · ${booking.courseName} · ${shortDateTime.format(booking.startAt).replace(/\b(am|pm)\b/, (half) => half.toUpperCase())}`}
             initialMessages={chatMessages}
             initialWritable={chatAccess.writable}
             closedAtIso={chatAccess.closedAt?.toISOString() ?? null}

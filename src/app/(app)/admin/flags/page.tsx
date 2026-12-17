@@ -4,12 +4,15 @@ import type { Metadata } from "next";
 import { AdminFlagActions } from "@/components/admin/AdminFlagActions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
+  FLAG_TYPE_LABEL,
   REPEAT_FLAG_WINDOW_DAYS,
   isRepeatFlagSender,
 } from "@/lib/flags";
 import {
   countRecentFlagsBySender,
+  isFlagItemHeld,
   listOpenFlags,
+  listRecentImageMaterials,
   listRecentResolvedFlags,
 } from "@/server/services/chat-queries";
 
@@ -25,11 +28,12 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-const flagLabel: Record<string, string> = {
-  PHONE_NUMBER: "Phone number",
-  BKASH: "bKash",
-  WHATSAPP: "WhatsApp",
-};
+const flagLabel: Record<string, string> = Object.fromEntries(
+  Object.entries(FLAG_TYPE_LABEL).map(([type, label]) => [
+    type,
+    label.charAt(0).toUpperCase() + label.slice(1),
+  ]),
+);
 
 const statusStyle: Record<string, string> = {
   OPEN: "bg-accent-soft text-accent",
@@ -42,9 +46,10 @@ export default async function AdminFlagsPage() {
   if (!user) redirect("/login?callbackUrl=/admin/flags");
   if (user.role !== "ADMIN") notFound();
 
-  const [openFlags, recentFlags] = await Promise.all([
+  const [openFlags, recentFlags, recentImages] = await Promise.all([
     listOpenFlags(),
     listRecentResolvedFlags(),
+    listRecentImageMaterials(),
   ]);
   const senderFlagCounts = await countRecentFlagsBySender(
     openFlags.map((flag) => flag.sender.id),
@@ -65,8 +70,9 @@ export default async function AdminFlagsPage() {
             Flagged messages
           </h1>
           <p className="mt-1 text-sm leading-6 text-muted">
-            Keyword flags are advisory only. Read the message and the full chat
-            before deciding anything.
+            Users are never warned or told when they are flagged. Messages and
+            files with phone numbers, emails or outside links are held from the
+            other person until you deliver them here.
           </p>
         </div>
         <Link
@@ -109,6 +115,11 @@ export default async function AdminFlagsPage() {
                       <span className="pill bg-danger-soft text-danger">
                         {flagLabel[flag.type] ?? flag.type}
                       </span>
+                      {isFlagItemHeld(flag) ? (
+                        <span className="pill bg-ink text-paper">
+                          Held from the other person
+                        </span>
+                      ) : null}
                       {repeatSenders.has(flag.sender.id) ? (
                         <span className="pill bg-danger text-paper">
                           Repeat: {repeatCount(flag.sender.id)} flagged messages in{" "}
@@ -143,6 +154,19 @@ export default async function AdminFlagsPage() {
                       Sent {dateTime.format(flag.message.createdAt)} (Dhaka)
                     </p>
                   </div>
+                ) : flag.material && flag.booking ? (
+                  <div className="mt-3 rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm">
+                    Found in a class file:{" "}
+                    <a
+                      href={`/api/bookings/${flag.booking.id}/materials/${flag.material.id}`}
+                      className="font-semibold text-brand hover:text-brand-dark"
+                    >
+                      {flag.material.fileName}
+                    </a>
+                    <p className="mt-1 text-xs text-muted">
+                      Shared {dateTime.format(flag.material.createdAt)} (Dhaka)
+                    </p>
+                  </div>
                 ) : null}
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -166,7 +190,47 @@ export default async function AdminFlagsPage() {
                   ) : null}
                 </div>
 
-                <AdminFlagActions flagId={flag.id} />
+                <AdminFlagActions
+                  flagId={flag.id}
+                  heldItem={
+                    isFlagItemHeld(flag)
+                      ? flag.message
+                        ? "message"
+                        : "file"
+                      : undefined
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-lg font-bold">Images shared by tutors</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">
+          Text inside images can&apos;t be scanned. Glance through new ones for
+          numbers or QR codes.
+        </p>
+        {recentImages.length === 0 ? (
+          <p className="card mt-3 p-4 text-sm text-muted">No images yet.</p>
+        ) : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {recentImages.map((image) => (
+              <li
+                key={image.id}
+                className="rounded-xl border border-line bg-paper px-4 py-3 text-sm"
+              >
+                <a
+                  href={`/api/bookings/${image.bookingId}/materials/${image.id}`}
+                  className="font-semibold text-brand hover:text-brand-dark"
+                >
+                  {image.fileName}
+                </a>
+                <p className="mt-1 text-xs text-muted">
+                  {image.tutor.name} · {image.bookingCode} ·{" "}
+                  {dateTime.format(image.createdAt)}
+                </p>
               </li>
             ))}
           </ul>

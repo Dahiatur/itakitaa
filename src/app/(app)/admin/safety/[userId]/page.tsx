@@ -15,7 +15,11 @@ import { chatReportCategoryLabels } from "@/config/chat";
 import { strikeTypeLabels, type StrikeTypeValue } from "@/config/reviews";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
-import { REPEAT_FLAG_THRESHOLD, REPEAT_FLAG_WINDOW_DAYS } from "@/lib/flags";
+import {
+  FLAG_TYPE_LABEL,
+  REPEAT_FLAG_THRESHOLD,
+  REPEAT_FLAG_WINDOW_DAYS,
+} from "@/lib/flags";
 import { getAdminChatData } from "@/server/services/chat-service";
 import { getSafetyCase } from "@/server/services/people-queries";
 
@@ -31,11 +35,12 @@ const dateTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-const FLAG_LABEL: Record<string, string> = {
-  PHONE_NUMBER: "Phone number",
-  BKASH: "bKash",
-  WHATSAPP: "WhatsApp",
-};
+const FLAG_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(FLAG_TYPE_LABEL).map(([type, label]) => [
+    type,
+    label.charAt(0).toUpperCase() + label.slice(1),
+  ]),
+);
 
 export default async function AdminSafetyCasePage(props: {
   params: Promise<{ userId: string }>;

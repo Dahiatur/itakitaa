@@ -37,7 +37,7 @@ const searchMetadata: Metadata = {
 
 /**
  * Filtered results are internal search pages, which Google asks sites to keep
- * out of its index (D069). The subject and university pages are the indexed
+ * out of its index (D073). The subject and university pages are the indexed
  * versions; links on these pages are still followed.
  */
 export async function generateMetadata(props: {

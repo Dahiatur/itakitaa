@@ -69,7 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       isSampleContentOn(),
     ]);
 
-    // Subject and university pages (D069). Hubs are left out while sample
+    // Subject and university pages (D073). Hubs are left out while sample
     // content is on, because their counts would come from sample tutors.
     const hubs = sample ? [] : ["/subjects", "/universities"];
 

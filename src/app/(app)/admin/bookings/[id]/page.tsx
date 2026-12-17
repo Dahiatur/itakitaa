@@ -3,12 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminBookingActions } from "@/components/admin/AdminBookingActions";
 import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
+import { AdminMaterials } from "@/components/admin/AdminMaterials";
 import { AdminRescheduleForm } from "@/components/admin/AdminRescheduleForm";
 import { DateTime } from "luxon";
 import { TIMEZONE } from "@/config/booking";
 import { disputeReasonLabel } from "@/config/completion";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
+import { listMaterials } from "@/server/services/materials-service";
 import {
   getAdminBookingDetail,
   type AdminBookingDetail,
@@ -174,6 +176,7 @@ export default async function AdminBookingDetailPage({
   if (!booking) notFound();
 
   const chat = await getAdminChatData(booking.id);
+  const materials = await listMaterials(booking.id, user);
   const timeline = bookingTimeline(booking);
 
   return (
@@ -460,6 +463,8 @@ export default async function AdminBookingDetailPage({
             messages={chat.messages}
             reports={chat.reports}
           />
+
+          <AdminMaterials bookingId={booking.id} rows={materials.rows} />
 
           {booking.strikes.length > 0 ? (
             <section className="card p-5">

@@ -104,7 +104,7 @@ export default async function TutorProfilePage({
     : null;
 
   const canonical = `${getAppUrl()}/tutors/${tutor.slug}`;
-  // ProfilePage markup (D069). No ratings: Google ignores review markup that a
+  // ProfilePage markup (D073). No ratings: Google ignores review markup that a
   // site writes about the people it lists, and it risks a manual action.
   const profileJsonLd = sample
     ? null

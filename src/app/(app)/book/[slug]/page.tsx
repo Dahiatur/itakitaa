@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { MAX_BOOKABLE_SLOTS_SHOWN, SESSION_MINUTES } from "@/config/booking";
 import { getCurrentUser } from "@/lib/current-user";
+import { sessionFeeFor } from "@/lib/booking";
+import { previewDiscount } from "@/server/services/referral-service";
 import { groupSlotsForDisplay } from "@/lib/slots";
 import {
   getBookableTutorBySlug,
@@ -93,7 +95,10 @@ export default async function BookTutorPage({
     );
   }
 
-  const slots = await getTutorSlots(tutor.id);
+  const [slots, discount] = await Promise.all([
+    getTutorSlots(tutor.id),
+    previewDiscount(user.id, sessionFeeFor(tutor.hourlyRate, SESSION_MINUTES)),
+  ]);
   const shown = slots.slice(0, MAX_BOOKABLE_SLOTS_SHOWN);
   const slotGroups = groupSlotsForDisplay(shown);
 
@@ -105,6 +110,17 @@ export default async function BookTutorPage({
       >
         ← Back to {tutor.name.split(/\s+/)[0] || tutor.name}
       </Link>
+
+      {discount ? (
+        <p className="mt-4 rounded-card border border-highlighter-ink/20 bg-highlighter-soft px-4 py-3 text-sm leading-6">
+          <strong>
+            ৳{discount.amount} off this session.
+          </strong>{" "}
+          {discount.source === "REFERRAL_WELCOME"
+            ? "Your friend's invite discount comes off automatically when you book."
+            : "Your invite reward comes off automatically when you book."}
+        </p>
+      ) : null}
 
       <div className="mt-4">
         <BookingForm

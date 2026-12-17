@@ -175,7 +175,19 @@ is a fallback, not the launch configuration.
 
 ### Cron
 
-`/api/cron/tick` is the single entry point. Pick one option:
+`/api/cron/tick` is the single entry point.
+
+**Current setup (2026-12-17):** a Supabase `pg_cron` job named `cron-tick`
+(`*/10 * * * *`) calls `https://itakitaa.vercel.app/api/cron/tick` through
+`pg_net`, with the bearer token read from the Supabase Vault secret `cron_secret`.
+That value equals Vercel's `CRON_SECRET`; to rotate, update both. Check runs with
+`select * from cron.job_run_details order by start_time desc limit 5;` and
+`select status_code, content from net._http_response order by created desc limit 5;`.
+The GitHub Actions workflow `.github/workflows/cron-tick.yml` (D071) is a backup:
+it skips until the repository secret `CRON_SECRET` is set, and every task is safe
+to run twice if both run. The options below are alternatives.
+
+Other options:
 
 **Vercel Pro** — copy the example into the repo root before deploying:
 
@@ -204,6 +216,26 @@ schedule.
 depends on the plan. Commit the one you choose.
 
 ---
+
+### Monitoring and alerts (D072)
+
+Alerts go to itakitaa.com@gmail.com.
+
+1. **Sentry (errors and the cron heartbeat).** Sign up free at sentry.io with
+   that address, create a project of type **Next.js**, and copy its DSN. In
+   Vercel set `NEXT_PUBLIC_SENTRY_DSN` (production and preview), then redeploy.
+   For readable stack traces also set `SENTRY_ORG`, `SENTRY_PROJECT` and an
+   organization auth token in `SENTRY_AUTH_TOKEN`. Errors email the owner by
+   default (Settings > Account > Notifications > Issue alerts). Filter alerts to
+   `environment:production` so preview deploys don't page anyone. The
+   `cron-tick` monitor appears after the first scheduled run.
+2. **UptimeRobot (is the site up).** Sign up free at uptimerobot.com with the
+   same address. Add an HTTP(s) monitor for
+   `https://<domain>/api/health`, every 5 minutes, alert contact = that email.
+   Optionally a second monitor for the home page. A 503 from `/api/health`
+   means the database is unreachable.
+3. **Test it.** Use each service's test-notification option and confirm the
+   email arrives (check spam the first time).
 
 ## 6. Security headers
 

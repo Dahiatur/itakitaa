@@ -1,5 +1,5 @@
 /**
- * Pure rules for the subject and university landing pages (D069): which
+ * Pure rules for the subject and university landing pages (D073): which
  * courses belong to a subject, the facts each page shows, whether a page may
  * be indexed, and its structured data. No database access, so it is unit-tested.
  */

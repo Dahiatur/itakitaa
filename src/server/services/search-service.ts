@@ -302,7 +302,7 @@ export type DiscoverableTutors = {
 
 /**
  * Every tutor eligible for public discovery, ranked like search. The subject
- * and university landing pages (D069) group these in memory; at launch scale
+ * and university landing pages (D073) group these in memory; at launch scale
  * that is one query instead of one per page.
  */
 export async function listDiscoverableTutors(
