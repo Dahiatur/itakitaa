@@ -1,6 +1,6 @@
 /**
  * Error-monitoring settings shared by the browser, server and edge Sentry
- * setups (D067). Everything is off until NEXT_PUBLIC_SENTRY_DSN is set, so
+ * setups (D072). Everything is off until NEXT_PUBLIC_SENTRY_DSN is set, so
  * local dev, CI and tests send nothing.
  *
  * Privacy: no IP addresses, cookies or request bodies (sendDefaultPii off),

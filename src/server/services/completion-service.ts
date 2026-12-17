@@ -5,11 +5,10 @@ import type {
 } from "@prisma/client";
 import { AUTO_RELEASE_HOURS } from "@/config/completion";
 import { ApiError } from "@/lib/api";
-import { autoReleaseAt, canConfirmCompletion, reminderWindow } from "@/lib/completion";
+import { autoReleaseAt, canConfirmCompletion } from "@/lib/completion";
 import { prisma } from "@/lib/db";
 import {
   sendCompletionPromptEmails,
-  sendReminderEmails,
   type CompletionEmailBooking,
 } from "@/lib/email/completion-emails";
 import { logger } from "@/lib/logger";
@@ -741,56 +740,6 @@ export async function autoCompleteDueBookings(
   }
 
   return { completed, payoutIds, errors };
-}
-
-export type ReminderResult = {
-  reminders: number;
-  sent24h: number;
-  sent2h: number;
-};
-
-/**
- * Cron task: send the T-24h and T-2h reminders once per participant.
- * `reminderWindow` owns the boundaries; `EmailLog.dedupeKey` owns idempotency.
- */
-export async function sendDueReminders(
-  options: { now?: Date } = {},
-  client: DbClient = prisma,
-): Promise<ReminderResult> {
-  const now = options.now ?? new Date();
-  const windowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-  const due = await client.booking.findMany({
-    where: {
-      status: "CONFIRMED",
-      startAt: { gt: now, lte: windowEnd },
-      disputedAt: null,
-    },
-    select: completionBookingSelect,
-    orderBy: { startAt: "asc" },
-    take: 200,
-  });
-
-  let reminders = 0;
-  let sent24h = 0;
-  let sent2h = 0;
-
-  for (const booking of due) {
-    const window = reminderWindow(booking.startAt, now);
-    if (!window) continue;
-
-    const emails = await sendReminderEmails({
-      booking: toEmailBooking(booking),
-      window,
-      client,
-    });
-
-    reminders += emails.sent;
-    if (window === "REMINDER_24H") sent24h += emails.sent;
-    else sent2h += emails.sent;
-  }
-
-  return { reminders, sent24h, sent2h };
 }
 
 export function completionDeadline(endAt: Date): Date {

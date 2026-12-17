@@ -46,6 +46,13 @@ export const registerSchema = z
     university: z.string().trim().max(140).optional(),
     department: z.string().trim().max(120).optional(),
     year: z.coerce.number().int().min(1).max(6).optional(),
+    /** A friend's invite code (D070), students only. */
+    referralCode: z
+      .string()
+      .trim()
+      .max(20, "That code is too long.")
+      .optional()
+      .transform((value) => (value ? value : undefined)),
   })
   .superRefine((value, ctx) => {
     if (value.role !== "TUTOR") return;

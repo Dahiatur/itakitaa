@@ -10,7 +10,11 @@ import {
 import { ApiError } from "@/lib/api";
 import { getChatAccess, type ChatAccess } from "@/lib/chat";
 import { prisma } from "@/lib/db";
-import { detectChatFlags, flagReasonFor } from "@/lib/flags";
+import {
+  detectChatFlags,
+  flagReasonFor,
+  shouldHoldMessage,
+} from "@/lib/flags";
 import { triggerNewMessage } from "@/lib/realtime/pusher-server";
 import {
   sendFlagAdminAlert,
@@ -68,7 +72,7 @@ type ParticipantMessage = Prisma.MessageGetPayload<{
   select: typeof participantMessageSelect;
 }>;
 
-function toChatMessageDto(message: ParticipantMessage): ChatMessageDto {
+export function toChatMessageDto(message: ParticipantMessage): ChatMessageDto {
   return {
     id: message.id,
     content: message.content,
@@ -77,13 +81,32 @@ function toChatMessageDto(message: ParticipantMessage): ChatMessageDto {
   };
 }
 
+/**
+ * D068: a held message is visible to its sender as if it were delivered, and
+ * to nobody else until an admin releases it.
+ */
+export function visibleMessagesWhere(
+  bookingId: string,
+  viewerId: string,
+): Prisma.MessageWhereInput {
+  return {
+    bookingId,
+    OR: [
+      { heldAt: null },
+      { releasedAt: { not: null } },
+      { senderId: viewerId },
+    ],
+  };
+}
+
 export async function listChatMessages(
   bookingId: string,
+  viewerId: string,
   client: DbClient = prisma,
   take = CHAT_MESSAGE_LIMIT,
 ): Promise<ChatMessageDto[]> {
   const rows = await client.message.findMany({
-    where: { bookingId },
+    where: visibleMessagesWhere(bookingId, viewerId),
     select: participantMessageSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
@@ -166,6 +189,7 @@ export async function sendChatMessage(
 
   const detected = detectChatFlags(content);
   const flagReason = flagReasonFor(detected);
+  const held = shouldHoldMessage(content);
 
   // Nested create keeps the message and its flags atomic without an
   // interactive transaction, which can time out against a remote pooler.
@@ -176,6 +200,7 @@ export async function sendChatMessage(
       content,
       flagged: detected.length > 0,
       flagReason,
+      heldAt: held ? now : null,
       flags:
         detected.length > 0
           ? {
@@ -193,8 +218,9 @@ export async function sendChatMessage(
 
   const dto = toChatMessageDto(message);
 
-  // Persisted first. Triggering and admin alerting are best-effort.
-  await triggerNewMessage(booking.id, { message: dto });
+  // Persisted first. Triggering and admin alerting are best-effort. A held
+  // message is never broadcast: the sender already has it from this response.
+  if (!held) await triggerNewMessage(booking.id, { message: dto });
 
   if (detected.length > 0) {
     // D065: three flagged messages in 30 days put the sender on fraud watch.
@@ -209,7 +235,35 @@ export async function sendChatMessage(
     });
   }
 
+  // The sender is never told a message was flagged or held (D068).
   return { message: dto, flags: detected.length };
+}
+
+/**
+ * D068: an admin delivers a held message. It appears for the other person at
+ * its original time, through the same realtime channel as a new message.
+ */
+export async function releaseHeldMessage(
+  messageId: string,
+  now: Date,
+  client: DbClient = prisma,
+): Promise<boolean> {
+  const released = await client.message.updateMany({
+    where: { id: messageId, heldAt: { not: null }, releasedAt: null },
+    data: { releasedAt: now },
+  });
+  if (released.count === 0) return false;
+
+  const message = await client.message.findUnique({
+    where: { id: messageId },
+    select: { ...participantMessageSelect, bookingId: true },
+  });
+  if (message) {
+    await triggerNewMessage(message.bookingId, {
+      message: toChatMessageDto(message),
+    });
+  }
+  return true;
 }
 
 export type CreateChatReportInput = {
@@ -328,6 +382,8 @@ const adminMessageSelect = {
   content: true,
   flagged: true,
   flagReason: true,
+  heldAt: true,
+  releasedAt: true,
   createdAt: true,
   sender: { select: { id: true, name: true, role: true } },
   flags: {

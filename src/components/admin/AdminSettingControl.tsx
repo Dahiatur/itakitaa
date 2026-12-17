@@ -14,7 +14,7 @@ export type SettingControlDefinition =
       sensitive: boolean;
       min: number;
       max: number;
-      unit: "%" | "seats";
+      unit: "%" | "seats" | "taka";
     }
   | {
       key: string;
@@ -39,7 +39,8 @@ export type SettingHistoryItem = {
 function show(definition: SettingControlDefinition, value: number | boolean | null): string {
   if (value === null) return "—";
   if (definition.kind === "bool") return value ? definition.onLabel : definition.offLabel;
-  return definition.unit === "%" ? `${value}%` : `${value} seats`;
+  if (definition.unit === "%") return `${value}%`;
+  return definition.unit === "taka" ? `৳${value}` : `${value} seats`;
 }
 
 /**
@@ -221,7 +222,7 @@ export function AdminSettingControl({
                 className="field w-24 py-2 text-sm tabular-nums"
               />
               <span id={`${id}-range`} className="text-xs text-muted">
-                {definition.unit === "%" ? "%" : "seats"} · {definition.min}–{definition.max}
+                {definition.unit === "taka" ? "৳" : definition.unit} · {definition.min}–{definition.max}
               </span>
             </div>
           )}

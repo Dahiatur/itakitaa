@@ -23,7 +23,8 @@ export type AdminNavIcon =
   | "reviews"
   | "audit"
   | "settings"
-  | "design";
+  | "design"
+  | "referrals";
 
 export type AdminNavItem = {
   href: string;
@@ -65,6 +66,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: "/admin/refunds", label: "Refunds", icon: "refunds", permission: "refunds.manage", badge: "pendingRefunds", queueLabel: "Refunds to send" },
       { href: "/admin/payouts", label: "Payouts", icon: "payouts", permission: "payouts.manage", badge: "pendingPayouts", queueLabel: "Payouts to send" },
+      { href: "/admin/referrals", label: "Referrals", icon: "referrals", permission: "payments.manage" },
     ],
   },
   {
@@ -72,7 +74,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: "/admin/safety", label: "Safety inbox", icon: "safety", permission: "safety.manage" },
       { href: "/admin/disputes", label: "Disputes", icon: "disputes", permission: "disputes.manage", badge: "openDisputes", queueLabel: "Open disputes" },
-      { href: "/admin/flags", label: "Flagged messages", icon: "flags", permission: "safety.manage", badge: "openFlags", queueLabel: "Flagged messages" },
+      { href: "/admin/flags", label: "Flagged messages", icon: "flags", permission: "safety.manage", badge: "openFlags", urgent: true, queueLabel: "Flagged messages" },
       { href: "/admin/reports", label: "Safety reports", icon: "reports", permission: "safety.manage", badge: "openReports", queueLabel: "Safety reports" },
       { href: "/admin/reviews", label: "Low ratings", icon: "reviews", permission: "safety.manage", badge: "lowRatings", queueLabel: "Low-rated reviews" },
     ],

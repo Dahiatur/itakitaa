@@ -269,7 +269,7 @@ export function evaluateLaunchReadiness(
     "error-monitoring",
     "Error monitoring (Sentry) is on",
     /^https:\/\/[^\s@]+@[^\s]+\/\d+$/.test(value(env, "NEXT_PUBLIC_SENTRY_DSN")),
-    "Set NEXT_PUBLIC_SENTRY_DSN to the project's DSN so crashes email an alert instead of waiting for a user report (D067).",
+    "Set NEXT_PUBLIC_SENTRY_DSN to the project's DSN so crashes email an alert instead of waiting for a user report (D072).",
   );
 
   const failures = checks.filter((check) => check.status === "fail").length;

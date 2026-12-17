@@ -6,11 +6,12 @@ import { expireHolds } from "@/server/services/booking-service";
 import {
   autoCompleteDueBookings,
   markCompletionPending,
-  sendDueReminders,
 } from "@/server/services/completion-service";
+import { sendDueReminders } from "@/server/services/reminder-service";
 import { retryFailedEmails } from "@/server/services/email-retry-service";
 import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
+import { qualifyReferrals } from "@/server/services/referral-service";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
       );
     }
 
-    // Sentry Crons check-in (D067): a run that fails, or no run for over an
+    // Sentry Crons check-in (D072): a run that fails, or no run for over an
     // hour, sends an alert. A no-op until NEXT_PUBLIC_SENTRY_DSN is set.
     const tasks = await Sentry.withMonitor("cron-tick", runTasks, CRON_MONITOR);
     return jsonOk(tasks);
@@ -91,6 +92,7 @@ async function runTasks() {
   const completionPrompts = await markCompletionPending({ now });
   const reminders = await sendDueReminders({ now });
   const reviewRequests = await sendDueReviewRequests({ now });
+  const referrals = await qualifyReferrals({ now });
   const emailRetries = await retryFailedEmails({ now });
 
   return {
@@ -105,9 +107,12 @@ async function runTasks() {
       remindersSent: reminders.reminders,
       reminders24h: reminders.sent24h,
       reminders2h: reminders.sent2h,
+      reminderSms: reminders.sms,
       reviewRequestsSent: reviewRequests.sent,
       reviewRequestsDuplicate: reviewRequests.duplicate,
       reviewRequestsFailed: reviewRequests.failed,
+      referralsQualified: referrals.qualified,
+      referralsHeld: referrals.held,
       emailsRetried: emailRetries.sent,
       emailRetryErrors: emailRetries.failed,
     },

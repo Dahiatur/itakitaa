@@ -1,4 +1,5 @@
 import { chatReportCategoryLabels } from "@/config/chat";
+import { FLAG_TYPE_LABEL } from "@/lib/flags";
 import type {
   AdminChatMessage,
   AdminChatReport,
@@ -23,7 +24,8 @@ export function AdminChatTranscript({
         <div>
           <h2 className="text-base font-bold">Chat transcript</h2>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Admin read-only. Messages are never edited or deleted.
+            Admin read-only. Messages are never edited or deleted. You see the
+            original text; participants see contact details hidden.
           </p>
         </div>
         <span className="pill bg-cream text-muted">
@@ -69,40 +71,54 @@ export function AdminChatTranscript({
         </p>
       ) : (
         <ol className="mt-4 space-y-3">
-          {messages.map((message) => (
-            <li
-              key={message.id}
-              className="rounded-xl border border-line bg-cream/50 px-3 py-2.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-ink">
-                  {message.sender.name}{" "}
-                  <span className="font-normal text-muted">
-                    ({message.sender.role.toLowerCase()})
-                  </span>
-                </span>
-                <time className="text-muted">
-                  {dateTime.format(message.createdAt)}
-                </time>
-              </div>
-              <p className="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6">
-                {message.content}
-              </p>
-              {message.flags.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {message.flags.map((flag) => (
-                    <span
-                      key={flag.id}
-                      className="pill bg-danger-soft text-danger"
-                    >
-                      {flag.type.replaceAll("_", " ").toLowerCase()}:{" "}
-                      {flag.matchedText ?? "matched"}
+          {messages.map((message) => {
+            const held = message.heldAt !== null && message.releasedAt === null;
+            return (
+              <li
+                key={message.id}
+                className="rounded-xl border border-line bg-cream/50 px-3 py-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-ink">
+                    {message.sender.name}{" "}
+                    <span className="font-normal text-muted">
+                      ({message.sender.role.toLowerCase()})
                     </span>
-                  ))}
+                  </span>
+                  <time className="text-muted">
+                    {dateTime.format(message.createdAt)}
+                  </time>
                 </div>
-              ) : null}
-            </li>
-          ))}
+                <p className="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6">
+                  {message.content}
+                </p>
+                {held ? (
+                  <p className="mt-1.5 rounded-lg bg-paper px-2.5 py-1.5 text-xs leading-5 text-muted">
+                    <span className="font-semibold text-danger">Held.</span>{" "}
+                    Only the sender can see this message. Release it from
+                    Flagged messages if it is fine.
+                  </p>
+                ) : message.releasedAt ? (
+                  <p className="mt-1.5 text-xs text-muted">
+                    Held, then released by an admin.
+                  </p>
+                ) : null}
+                {message.flags.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {message.flags.map((flag) => (
+                      <span
+                        key={flag.id}
+                        className="pill bg-danger-soft text-danger"
+                      >
+                        {FLAG_TYPE_LABEL[flag.type]}:{" "}
+                        {flag.matchedText ?? "matched"}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>

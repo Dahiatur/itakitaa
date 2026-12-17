@@ -41,7 +41,7 @@ export type TrackedEmailBatchResult = {
   failed: number;
 };
 
-function countResults(
+export function countResults(
   results: Awaited<ReturnType<typeof sendTrackedEmail>>[],
 ): TrackedEmailBatchResult {
   return {
@@ -51,66 +51,57 @@ function countResults(
   };
 }
 
-export async function sendReminderEmails(input: {
-  booking: CompletionEmailBooking;
-  window: "REMINDER_24H" | "REMINDER_2H";
+export type ReminderWindowType = "REMINDER_24H" | "REMINDER_2H";
+
+/**
+ * The start time is part of the key so a rescheduled session gets fresh
+ * reminders for its new time (D049).
+ */
+export function reminderKeyPart(window: ReminderWindowType, startAt: Date): string {
+  return `${window === "REMINDER_24H" ? "reminder_24h" : "reminder_2h"}@${startAt.getTime()}`;
+}
+
+/**
+ * One reminder email to one person (D071). The caller owns the dedupe key:
+ * a 1-on-1 tutor gets one per booking, a group-class tutor one per class.
+ */
+export async function sendReminderEmail(input: {
+  window: ReminderWindowType;
+  dedupeKey: string;
+  recipient: Participant;
+  otherName: string;
+  courseName: string;
+  startAt: Date;
+  meetLink: string | null;
+  bookingId: string;
+  url?: string;
+  groupTutor?: boolean;
   client?: DbClient;
-}): Promise<TrackedEmailBatchResult> {
-  const { booking } = input;
-  const url = bookingUrl(booking.id);
-  const startAtLabel = fullDateTime.format(booking.startAt);
+}): Promise<Awaited<ReturnType<typeof sendTrackedEmail>>> {
   const templateFor = input.window === "REMINDER_24H"
     ? reminder24hEmail
     : reminder2hEmail;
-  // The start time is part of the key so a rescheduled session gets fresh
-  // reminders for its new time (D049).
-  const keyPart = `${
-    input.window === "REMINDER_24H" ? "reminder_24h" : "reminder_2h"
-  }@${booking.startAt.getTime()}`;
-
-  const studentTemplate = templateFor({
-    name: booking.student.name,
-    otherName: booking.tutor.name,
-    courseName: booking.courseName,
-    startAtLabel,
-    meetLink: booking.meetLink,
-    url,
-  });
-  const tutorTemplate = templateFor({
-    name: booking.tutor.name,
-    otherName: booking.student.name,
-    courseName: booking.courseName,
-    startAtLabel,
-    meetLink: booking.meetLink,
-    url,
+  const template = templateFor({
+    name: input.recipient.name,
+    otherName: input.otherName,
+    courseName: input.courseName,
+    startAtLabel: fullDateTime.format(input.startAt),
+    meetLink: input.meetLink,
+    url: input.url ?? bookingUrl(input.bookingId),
+    groupTutor: input.groupTutor,
   });
 
-  const results = await Promise.all([
-    sendTrackedEmail({
-      dedupeKey: `booking:${booking.id}:${keyPart}_student`,
-      type: input.window,
-      to: booking.student.email,
-      userId: booking.student.id,
-      bookingId: booking.id,
-      subject: studentTemplate.subject,
-      html: studentTemplate.html,
-      text: studentTemplate.text,
-      client: input.client,
-    }),
-    sendTrackedEmail({
-      dedupeKey: `booking:${booking.id}:${keyPart}_tutor`,
-      type: input.window,
-      to: booking.tutor.email,
-      userId: booking.tutor.id,
-      bookingId: booking.id,
-      subject: tutorTemplate.subject,
-      html: tutorTemplate.html,
-      text: tutorTemplate.text,
-      client: input.client,
-    }),
-  ]);
-
-  return countResults(results);
+  return sendTrackedEmail({
+    dedupeKey: input.dedupeKey,
+    type: input.window,
+    to: input.recipient.email,
+    userId: input.recipient.id,
+    bookingId: input.bookingId,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    client: input.client,
+  });
 }
 
 export async function sendCompletionPromptEmails(input: {

@@ -78,12 +78,44 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
-### 2026-12-14 — D067 error and uptime alerts
+### 2026-12-14 — D072 error and uptime alerts
 
 - Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.
 - Browser reports go through `/sentry-tunnel` on our own domain (CSP unchanged).
 - `/api/cron/tick` checks in to Sentry Crons as `cron-tick`; `/api/health` is `no-store` for UptimeRobot.
 - Setup steps for Farhan: `docs/LAUNCH.md` > Monitoring and alerts.
+
+### 2026-12-14 — D071 class reminders, scheduler and review prompts
+
+- Production had no scheduler: no `vercel.json`, so `/api/cron/tick` never ran (no reminders, review requests, hold expiry or auto-release). `.github/workflows/cron-tick.yml` now calls it every 10 minutes; it needs the `CRON_SECRET` repository secret to match Vercel.
+- Reminders moved to `src/server/services/reminder-service.ts`: group-class tutors get one email per class, not per seat. Optional SMS at the 2-hour mark behind the "SMS class reminders" admin setting (`SMS_REMINDERS`), logged in the new `SmsLog` table with dedupe and three tries.
+- Student dashboard "How did it go?" list of unrated sessions; tutor dashboard "Your reviews" card. `/bookings/<id>#review` anchors the review form.
+- Migration `20261217000000_d071_sms_log` (additive, new table only). Also removed leftover merge-conflict markers from `docs/DECISIONS.md`.
+
+### 2026-12-14 — D069 session notes and D070 invite a friend
+
+- Tutors write notes after each session from the booking page (what was covered, how it went, homework, next time); group class notes copy to every seat. Students see them on the booking and dashboard and get them by email; a parent added at `/account/parent` gets a copy after confirming from their inbox (`/parent-updates`).
+- Students share a code from `/account/invite`; friends use it at signup (`/register?ref=CODE`) or within 14 days. Friend gets ৳50 off the first session, inviter ৳50 off the next once the friend finishes a paid one (defaults, settings centre). itakitaa funds it: `Payment.amountDue` drops, the tutor is paid on the full fee. The cron tick qualifies rewards and holds suspicious ones for `/admin/referrals`.
+- Migration `20261214020000_d069_notes_referrals` (additive). Apply to production before merging. No new env vars.
+
+### 2026-12-14 — D068 quiet enforcement
+
+- Messages with a phone number, email or outside link are held from the other person (sender sees them as sent); files with a phone or email are hidden from students. No warnings, labels, safety line or upload refusal anymore.
+- Admins deliver held items from `/admin/flags` ("Deliver" tick on resolve/dismiss); the Flags badge is red; recent tutor images are listed there for a look.
+- Migration `20261214020000_d068_quiet_safety_holds` (additive columns).
+
+### 2026-12-14 — D067 class materials
+
+- Tutors share PDF, PowerPoint, Word and image files on the booking page (`MaterialsPanel`); group-class files reach every seat. Downloads go through a checked route to a 5-minute signed R2 link.
+- Uploads are scanned: phone numbers and emails block the file, links are flagged. Chat now shows only Google Meet and itakitaa links.
+- Migration `20261214010000_d067_class_materials` (additive). New dependencies: `unpdf`, `fflate`.
+
+### 2026-12-14 — D066 contact details hidden in chat
+
+- Participants see phone numbers, emails and outside links as `[... hidden]`; the stored message and the admin transcript keep the original (`maskContactDetails` in `src/lib/flags.ts`, applied in `toChatMessageDto`).
+- New flag types `EMAIL`, `LINK`, `SOCIAL_APP`, `OFF_PLATFORM`; spelled-out and Bangla-digit numbers are caught. The composer warns before sending.
+- Migration `20261214000000_d066_chat_contact_masking` (additive enum values). Run it in production before or with the deploy: a flag of a new type can't be saved without it, and the message save would fail.
+- Known gap: `tests/integration/admin.test.ts` has 7 failures on `main` already ("That area is only for the itakitaa team"); not caused by this change.
 
 ### 2026-12-13 — D065 admin panel, step 4 (people and safety)
 
