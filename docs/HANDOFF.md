@@ -78,6 +78,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-14 — D072 error and uptime alerts
+
+- Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.
+- Browser reports go through `/sentry-tunnel` on our own domain (CSP unchanged).
+- `/api/cron/tick` checks in to Sentry Crons as `cron-tick`; `/api/health` is `no-store` for UptimeRobot.
+- Setup steps for Farhan: `docs/LAUNCH.md` > Monitoring and alerts.
+
 ### 2026-12-14 — D071 class reminders, scheduler and review prompts
 
 - Production had no scheduler: no `vercel.json`, so `/api/cron/tick` never ran (no reminders, review requests, hold expiry or auto-release). `.github/workflows/cron-tick.yml` now calls it every 10 minutes; it needs the `CRON_SECRET` repository secret to match Vercel.
