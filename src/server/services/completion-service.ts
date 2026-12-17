@@ -5,8 +5,18 @@ import type {
 } from "@prisma/client";
 import { AUTO_RELEASE_HOURS } from "@/config/completion";
 import { ApiError } from "@/lib/api";
+import {
+  autoReleaseDecision,
+  CLASS_CHECK_NOTE_MIN_LENGTH,
+  classCheckSmsText,
+  isHeldForCheck,
+  tutorJoinedDuringClass,
+} from "@/lib/class-check";
 import { autoReleaseAt, canConfirmCompletion } from "@/lib/completion";
 import { prisma } from "@/lib/db";
+import { getAppUrl } from "@/lib/env";
+import { sendTrackedSms } from "@/lib/sms/tracked";
+import { readPlatformSettings } from "@/server/services/settings-service";
 import {
   sendCompletionPromptEmails,
   type CompletionEmailBooking,
@@ -32,7 +42,8 @@ const completionBookingSelect = {
   sessionFee: true,
   studentConfirmedAt: true,
   tutorConfirmedAt: true,
-  student: { select: { id: true, name: true, email: true } },
+  cohortId: true,
+  student: { select: { id: true, name: true, email: true, phone: true } },
   tutor: {
     select: {
       id: true,
@@ -118,8 +129,8 @@ async function finaliseCompletion(
   tx: Prisma.TransactionClient,
   booking: CompletionBooking,
   now: Date,
-  actor: { label: "STUDENT" | "TUTOR" | "SYSTEM"; id: string | null },
-  options: { requireBothConfirmations: boolean; endAtLte: Date },
+  actor: { label: "STUDENT" | "TUTOR" | "SYSTEM" | "ADMIN"; id: string | null },
+  options: { requireBothConfirmations: boolean; endAtLte: Date; note?: string },
 ): Promise<{ completed: boolean; payoutId: string | null }> {
   const completed = await tx.booking.updateMany({
     where: {
@@ -178,7 +189,9 @@ async function finaliseCompletion(
       action:
         actor.label === "SYSTEM"
           ? "BOOKING_AUTO_COMPLETED"
-          : "BOOKING_COMPLETED",
+          : actor.label === "ADMIN"
+            ? "BOOKING_RELEASED_AFTER_CHECK"
+            : "BOOKING_COMPLETED",
       entityType: "Booking",
       entityId: booking.id,
       metadata: {
@@ -186,6 +199,7 @@ async function finaliseCompletion(
         completedBy: actor.label,
         payoutId: payout.id,
         payoutAmount: booking.payment.tutorPayout,
+        ...(options.note ? { note: options.note } : {}),
       },
     },
   });
@@ -591,6 +605,8 @@ export async function openBookingDispute(
 export type CompletionPendingResult = {
   moved: number;
   prompted: number;
+  /** "Did the class happen?" texts sent this run. */
+  texted: number;
 };
 
 /**
@@ -608,6 +624,12 @@ export async function markCompletionPending(
       status: { in: ["CONFIRMED", "COMPLETION_PENDING"] },
       endAt: { lte: now },
       disputedAt: null,
+      // Held classes (D074) stay pending past this window; they were asked
+      // already and must not crowd newer classes out of the batch.
+      OR: [
+        { status: "CONFIRMED" },
+        { endAt: { gt: new Date(now.getTime() - AUTO_RELEASE_HOURS * 3_600_000) } },
+      ],
     },
     select: completionBookingSelect,
     orderBy: { endAt: "asc" },
@@ -616,6 +638,8 @@ export async function markCompletionPending(
 
   let moved = 0;
   let prompted = 0;
+  let texted = 0;
+  let smsOn: boolean | undefined;
 
   for (const booking of due) {
     let shouldPrompt = booking.status === "COMPLETION_PENDING";
@@ -657,15 +681,37 @@ export async function markCompletionPending(
       client,
     });
     prompted += emails.sent;
+
+    // "Did the class happen?" by SMS too, once per booking, only while the
+    // SMS setting is on (D074). The dedupe key makes reruns send nothing.
+    smsOn ??= (await readPlatformSettings(client)).smsReminders;
+    if (smsOn) {
+      const sms = await sendTrackedSms({
+        dedupeKey: `booking:${booking.id}:class_check@${booking.endAt.getTime()}_student`,
+        kind: "CLASS_CHECK",
+        phone: booking.student.phone,
+        text: classCheckSmsText({
+          courseName: booking.courseName,
+          tutorName: booking.tutor.user.name,
+          url: `${getAppUrl()}/bookings/${booking.id}`,
+        }),
+        userId: booking.student.id,
+        bookingId: booking.id,
+        client,
+      });
+      if (sms === "sent") texted += 1;
+    }
   }
 
-  return { moved, prompted };
+  return { moved, prompted, texted };
 }
 
 export type AutoCompleteResult = {
   completed: number;
   payoutIds: string[];
   errors: number;
+  /** Classes held for a check because the tutor never clicked Join (D074). */
+  held: number;
 };
 
 /**
@@ -687,6 +733,14 @@ export async function autoCompleteDueBookings(
       status: { in: ["CONFIRMED", "COMPLETION_PENDING"] },
       endAt: { lte: cutoff },
       disputedAt: null,
+      // Coarse pre-filter so held classes (D074) never crowd out the batch:
+      // only bookings with a student "yes" or some tutor click can release.
+      // The exact time window is checked below.
+      OR: [
+        { studentConfirmedAt: { not: null } },
+        { joinLogs: { some: { role: "TUTOR" } } },
+        { cohort: { bookings: { some: { joinLogs: { some: { role: "TUTOR" } } } } } },
+      ],
     },
     select: completionBookingSelect,
     orderBy: { endAt: "asc" },
@@ -696,8 +750,19 @@ export async function autoCompleteDueBookings(
   let completed = 0;
   let errors = 0;
   const payoutIds: string[] = [];
+  const tutorClicks = await tutorJoinClicks(due, client);
 
   for (const booking of due) {
+    const decision = autoReleaseDecision({
+      studentConfirmed: Boolean(booking.studentConfirmedAt),
+      tutorJoined: tutorJoinedDuringClass(
+        tutorClicks.get(booking.cohortId ?? booking.id) ?? [],
+        booking.startAt,
+        booking.endAt,
+      ),
+    });
+    if (decision === "HOLD") continue;
+
     try {
       let didComplete = false;
 
@@ -739,7 +804,122 @@ export async function autoCompleteDueBookings(
     }
   }
 
-  return { completed, payoutIds, errors };
+  // Everything still waiting past its release time is held for a check.
+  const held = await client.booking.count({
+    where: {
+      status: "COMPLETION_PENDING",
+      endAt: { lte: cutoff },
+      disputedAt: null,
+    },
+  });
+
+  return { completed, payoutIds, errors, held };
+}
+
+/**
+ * The tutor's Join clicks, keyed by group class id (a click on any seat
+ * counts for the whole class, as in D062) or by booking id for 1-on-1.
+ */
+async function tutorJoinClicks(
+  bookings: readonly { id: string; cohortId: string | null }[],
+  client: DbClient,
+): Promise<Map<string, Date[]>> {
+  const clicks = new Map<string, Date[]>();
+  if (bookings.length === 0) return clicks;
+
+  const cohortIds = [
+    ...new Set(bookings.flatMap((b) => (b.cohortId ? [b.cohortId] : []))),
+  ];
+  const logs = await client.sessionJoinLog.findMany({
+    where: {
+      role: "TUTOR",
+      OR: [
+        { bookingId: { in: bookings.map((b) => b.id) } },
+        ...(cohortIds.length > 0
+          ? [{ booking: { cohortId: { in: cohortIds } } }]
+          : []),
+      ],
+    },
+    select: {
+      clickedAt: true,
+      bookingId: true,
+      booking: { select: { cohortId: true } },
+    },
+  });
+
+  for (const log of logs) {
+    const key = log.booking.cohortId ?? log.bookingId;
+    const list = clicks.get(key) ?? [];
+    list.push(log.clickedAt);
+    clicks.set(key, list);
+  }
+  return clicks;
+}
+
+/**
+ * Admin action (D074): the team checked a class the rule held (the tutor
+ * never clicked Join and the student stayed silent) and it did happen, so the
+ * tutor is paid as for a completed session. Needs a written reason; the
+ * completion transaction writes the audit row and the one payout.
+ */
+export async function releaseHeldBooking(
+  adminId: string,
+  bookingId: string,
+  input: { note: string },
+  options: { now?: Date } = {},
+  client: DbClient = prisma,
+): Promise<{ completed: boolean; payoutId: string | null }> {
+  const now = options.now ?? new Date();
+  const admin = await client.user.findUnique({
+    where: { id: adminId },
+    select: { role: true },
+  });
+  if (!admin || admin.role !== "ADMIN") {
+    throw new ApiError("FORBIDDEN", "That action is only for the itakitaa team.", 403);
+  }
+
+  const note = input.note.trim();
+  if (note.length < CLASS_CHECK_NOTE_MIN_LENGTH) {
+    throw new ApiError(
+      "VALIDATION_ERROR",
+      `Write a short reason (at least ${CLASS_CHECK_NOTE_MIN_LENGTH} characters), for example how you checked the class happened.`,
+      400,
+    );
+  }
+
+  const booking = await findForCron(bookingId, client);
+  if (!booking) {
+    throw new ApiError("BOOKING_NOT_FOUND", "We couldn't find that booking.", 404);
+  }
+  if (booking.status === "COMPLETED") {
+    return { completed: true, payoutId: booking.payout?.id ?? null };
+  }
+  if (!isHeldForCheck(booking, now)) {
+    throw conflict(
+      "NOT_HELD",
+      "This class isn't waiting for a check. It may still be inside its 12 hours, or it has a dispute open.",
+    );
+  }
+
+  let result: { completed: boolean; payoutId: string | null } = {
+    completed: false,
+    payoutId: null,
+  };
+  await client.$transaction(
+    async (tx) => {
+      const current = await findForCron(booking.id, tx);
+      if (!current || !isHeldForCheck(current, now)) return;
+      result = await finaliseCompletion(
+        tx,
+        current,
+        now,
+        { label: "ADMIN", id: adminId },
+        { requireBothConfirmations: false, endAtLte: now, note },
+      );
+    },
+    { maxWait: 5_000, timeout: 20_000 },
+  );
+  return result;
 }
 
 export function completionDeadline(endAt: Date): Date {

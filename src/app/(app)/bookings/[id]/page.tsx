@@ -399,8 +399,9 @@ export default async function BookingDetailPage({
               Your Google Meet link
             </h2>
             <p className="mt-1 text-small leading-6 text-white/70">
-              Please join a minute or two early. We record when the link is
-              opened so our team can help if anything goes wrong.
+              {isStudent
+                ? "Please join a minute or two early. We record when the link is opened so our team can help if anything goes wrong."
+                : "Always open the class with this button, not a saved link. If we don't see you open it, your payout waits until the student confirms the class happened."}
             </p>
             <a
               href={`/api/bookings/${booking.id}/join`}
@@ -615,6 +616,7 @@ export default async function BookingDetailPage({
             }
             autoReleaseAtIso={autoReleaseAt.toISOString()}
             initiallyConfirmed={initiallyConfirmed}
+            held={booking.status === "COMPLETION_PENDING" && autoReleaseAt <= now}
           />
         ) : null}
 

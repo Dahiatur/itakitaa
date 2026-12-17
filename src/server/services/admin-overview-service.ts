@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { PrismaClient } from "@prisma/client";
 import { COHORT_RULES } from "@/config/cohorts";
+import { AUTO_RELEASE_HOURS } from "@/config/completion";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { LOW_RATING_THRESHOLD } from "@/config/reviews";
 import { prisma } from "@/lib/db";
@@ -25,6 +26,8 @@ export type AdminQueueCounts = {
   lowRatings: number;
   restrictedUsers: number;
   underFilledCohorts: number;
+  /** Classes held by the class check (D074). */
+  heldClasses: number;
 };
 
 type RawCounts = {
@@ -40,6 +43,7 @@ type RawCounts = {
   lowRatings: bigint;
   restrictedUsers: bigint;
   underFilledCohorts: bigint;
+  heldClasses: bigint;
 };
 
 export async function readAdminQueueCounts(
@@ -67,7 +71,11 @@ export async function readAdminQueueCounts(
           AND (SELECT COUNT(*) FROM "Booking" b
                 WHERE b."cohortId" = c."id"
                   AND b."status" IN ('PAYMENT_SUBMITTED', 'CONFIRMED', 'COMPLETION_PENDING', 'DISPUTED')
-              ) < c."minSeats") AS "underFilledCohorts"
+              ) < c."minSeats") AS "underFilledCohorts",
+      (SELECT COUNT(*) FROM "Booking"
+        WHERE "status" = 'COMPLETION_PENDING'
+          AND "disputedAt" IS NULL
+          AND "endAt" <= NOW() - make_interval(hours => ${AUTO_RELEASE_HOURS}::int)) AS "heldClasses"
   `;
 
   const n = (value: bigint | undefined) => Number(value ?? 0);
@@ -84,6 +92,7 @@ export async function readAdminQueueCounts(
     lowRatings: n(row?.lowRatings),
     restrictedUsers: n(row?.restrictedUsers),
     underFilledCohorts: n(row?.underFilledCohorts),
+    heldClasses: n(row?.heldClasses),
   };
 }
 
@@ -105,7 +114,8 @@ export type AdminAlert = {
  */
 export function adminHealthAlerts(input: {
   settings: Pick<PlatformSettings, "sampleContent" | "phoneVerification">;
-  counts: Pick<AdminQueueCounts, "overduePayments" | "underFilledCohorts">;
+  counts: Pick<AdminQueueCounts, "overduePayments" | "underFilledCohorts"> &
+    Partial<Pick<AdminQueueCounts, "heldClasses">>;
   production: boolean;
 }): AdminAlert[] {
   const alerts: AdminAlert[] = [];
@@ -131,6 +141,18 @@ export function adminHealthAlerts(input: {
       detail: "Decide whether to cancel and refund, or move the class to a new time.",
       href: "/admin/cohorts",
       action: "Open group classes",
+    });
+  }
+
+  if ((input.counts.heldClasses ?? 0) > 0) {
+    const n = input.counts.heldClasses ?? 0;
+    alerts.push({
+      id: "held-classes",
+      tone: "warning",
+      title: `${n} ${n === 1 ? "class is" : "classes are"} waiting for a check before payout`,
+      detail: "The tutor never clicked Join and the student hasn't answered. Ask the student, then release the payout or record a no-show.",
+      href: "/admin/bookings?view=action",
+      action: "Open bookings",
     });
   }
 

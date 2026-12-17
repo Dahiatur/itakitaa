@@ -588,21 +588,30 @@ export function completionPromptEmail(input: {
   const courseName = escapeHtml(input.courseName);
   const endedAtLabel = escapeHtml(input.endedAtLabel);
   const autoReleaseAtLabel = escapeHtml(input.autoReleaseAtLabel);
-  const payoutLine =
-    input.role === "TUTOR"
-      ? "Confirm it happened so your payout can be prepared."
-      : "Confirm it happened so your tutor can be paid.";
+  if (input.role === "STUDENT") {
+    return {
+      subject: `Did your ${input.courseName} class happen?`,
+      html: layout(`
+        <h1 style="${H1}">Did your class happen, ${name}?</h1>
+        <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} class with ${otherName} was due to end at ${endedAtLabel} (Dhaka time). Please tell us whether it took place.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time. We won't share who raised it with the other person.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If we don't hear from you by ${autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.</p>
+        ${button(input.url, "Yes or no, tell us here")}
+      `),
+      text: `Did your class happen?\n\nYour ${input.courseName} class with ${input.otherName} was due to end at ${input.endedAtLabel} (Dhaka time). Please tell us whether it took place.\n\nIf it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.\n\nIf we don't hear from you by ${input.autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.\n\n${input.url}\n`,
+    };
+  }
 
   return {
     subject: `How did ${input.courseName} go?`,
     html: layout(`
       <h1 style="${H1}">How did it go, ${name}?</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). ${payoutLine}</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern, and we won't share who raised it with the other person.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If neither side confirms and no concern is raised, this booking completes automatically on ${autoReleaseAtLabel} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your payout is released automatically on ${autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern.</p>
       ${button(input.url, "Confirm or raise a concern")}
     `),
-    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). ${input.role === "TUTOR" ? "Confirm it happened so your payout can be prepared." : "Confirm it happened so your tutor can be paid."}\n\nIf something went wrong, tell us instead. Payouts pause while a person reviews a concern.\n\nIf neither side confirms and no concern is raised, this booking completes automatically on ${input.autoReleaseAtLabel} (Dhaka time).\n\n${input.url}\n`,
+    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.\n\nYour payout is released automatically on ${input.autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.\n\nIf something went wrong, tell us instead.\n\n${input.url}\n`,
   };
 }
 

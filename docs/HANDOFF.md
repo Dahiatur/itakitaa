@@ -78,6 +78,13 @@ The real Supabase project is connected and migrated. Runtime uses the **session 
 
 ## Last completed
 
+### 2026-12-17 — D074 class check before payout
+
+- Students are asked "Did your class happen?" (booking page, email, and SMS when the SMS reminders setting is on). Silence for 12 hours still pays the tutor, unless the tutor never clicked Join during the class: then the class is held for the team.
+- Held classes: admin overview alert, bookings "Needs action" view, and a "The class happened / Release payout" action with a reason on the booking page. No-shows still go through the no-show page.
+- No schema change, no migration, no new environment variables. Tests: `tests/unit/class-check.test.ts`, `tests/integration/class-check.test.ts`.
+- Tell tutors: always open the class with the Join button on the booking page, not a saved Meet link.
+
 ### 2026-12-14 — D073 subject and university landing pages
 
 - New public pages: `/subjects`, `/subjects/[subject]`, `/subjects/[subject]/[university]`, `/universities`, `/universities/[university]`. Taxonomy in `src/config/seo-subjects.ts`, university slugs and cities in `src/config/universities.ts`, rules in `src/lib/seo-landing.ts` (unit-tested in `tests/unit/seo-landing.test.ts`), data in `src/server/services/seo-landing-service.ts`.
