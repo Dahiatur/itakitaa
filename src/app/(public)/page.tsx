@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import {
   ArrowRight,
   ChatCircleText,
+  CheckCircle,
   Lightning,
   MagnifyingGlass,
   ShieldCheck,
@@ -14,8 +15,7 @@ import { FaqList } from "@/components/home/FaqList";
 import { studentFaqs } from "@/config/faqs";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
 import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
-import { EarningsCalculator } from "@/components/home/EarningsCalculator";
-import { getCommissionRates, getPlatformSettings } from "@/server/settings-cache";
+import { getPlatformSettings } from "@/server/settings-cache";
 import { HeroCollage } from "@/components/home/HeroCollage";
 import { RefundLadder } from "@/components/home/RefundLadder";
 import { ReviewCard } from "@/components/home/ReviewCard";
@@ -37,7 +37,6 @@ import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
 import { landingStatItems } from "@/lib/landing";
 import { logger } from "@/lib/logger";
-import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
 import { listOpenCohorts } from "@/server/services/cohort-service";
 import {
   getCourseShowcase,
@@ -75,6 +74,13 @@ export const metadata: Metadata = {
 
 
 
+const TUTOR_PERKS = [
+  "Choose the courses you teach and the hours you're free.",
+  "Set your own hourly rate.",
+  "Students pay through itakitaa, so you never chase a payment.",
+  "Your payout goes to your bKash after each completed session.",
+];
+
 export default async function HomePage() {
   const [
     statsResult,
@@ -91,7 +97,7 @@ export default async function HomePage() {
     listOpenCohorts({ take: 8 }),
     getReviewHighlights(8),
   ]);
-  const [rates, { design }] = await Promise.all([getCommissionRates(), getPlatformSettings()]);
+  const { design } = await getPlatformSettings();
   // Admin-set hero text (D060); empty fields keep the built-in copy.
   const customHeadline = design.heroHeadline !== "";
   const heroHeadline = customHeadline
@@ -462,29 +468,6 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* 4b. The person who often pays: parents. */}
-      {design.homeParents ? (
-        <section
-          className="container-page pb-14"
-          aria-labelledby="parents-heading"
-        >
-          <div className="reveal flex flex-col gap-4 rounded-card border border-rule bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div>
-              <h2 id="parents-heading" className="text-title font-bold">
-                Are you a parent?
-              </h2>
-              <p className="mt-1 max-w-xl text-muted">
-                Learn how we verify every tutor and how your payment is protected
-                until each session takes place.
-              </p>
-            </div>
-            <ButtonLink href="/for-parents" variant="secondary" className="shrink-0">
-              Information for parents
-            </ButtonLink>
-          </div>
-        </section>
-      ) : null}
-
       {/* 5. Supply is the bottleneck at launch: recruit seniors. */}
       {design.homeTutorCta && (!user || user.role === "TUTOR") ? (
         <section
@@ -497,10 +480,8 @@ export default async function HomePage() {
                 Passed a difficult course? Get paid to teach it.
               </h2>
               <p className="mt-3 text-white/75">
-                Teach the courses you excelled in, on your own schedule. Set
-                your rate between ৳{MIN_HOURLY_RATE} and ৳{MAX_HOURLY_RATE} per
-                hour and keep {100 - rates.oneOnOnePercent}% of every session.
-                You&apos;ll need a university email, a profile photo, a short
+                Teach the courses you excelled in, on your own schedule, and
+                set your own hourly rate. You&apos;ll need a university email, a profile photo, a short
                 demo video and a Google Meet link.
               </p>
               <ButtonLink
@@ -521,11 +502,14 @@ export default async function HomePage() {
               ) : null}
             </div>
             <div className="text-ink">
-              <EarningsCalculator
-                minRate={MIN_HOURLY_RATE}
-                maxRate={MAX_HOURLY_RATE}
-                commissionPercent={rates.oneOnOnePercent}
-              />
+              <ul className="space-y-3 rounded-card border border-rule bg-paper p-4 sm:p-5">
+                {TUTOR_PERKS.map((perk) => (
+                  <li key={perk} className="flex gap-2.5">
+                    <CheckCircle aria-hidden weight="fill" className="mt-0.5 size-5 shrink-0 text-ballpoint" />
+                    <span>{perk}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
@@ -537,7 +521,7 @@ export default async function HomePage() {
           <h2 id="faq-heading" className="reveal text-[1.75rem] font-bold sm:text-[2.25rem]">
             Frequently asked questions
           </h2>
-          <FaqList faqs={studentFaqs(rates)} className="reveal mt-5" />
+          <FaqList faqs={studentFaqs()} className="reveal mt-5" />
           <Link href="/faq" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ballpoint">
             See all questions <ArrowRight aria-hidden className="size-4" />
           </Link>

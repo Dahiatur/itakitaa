@@ -1,8 +1,10 @@
 # Progress
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18
 
 ## Status
+
+- D076 (no rates or commission in public copy, fees clause in Terms, For parents page removed): **done — lint, typecheck and unit tests pass**
 
 - Phase 0 (understand): **done**
 - Phase 1 (plan): **done — approved 2026-10-20**

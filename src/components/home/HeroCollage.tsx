@@ -4,7 +4,6 @@ import {
   Tag,
 } from "@phosphor-icons/react/dist/ssr";
 import { cx, Illustration } from "@/components/kit";
-import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
 
 /**
  * The hero's right side: the study drawing with a loose stack of cards in
@@ -69,11 +68,11 @@ export function HeroCollage() {
             One-on-one sessions
           </p>
           <p className="mt-1.5 font-display text-[1.75rem] font-bold leading-none">
-            ৳{MIN_HOURLY_RATE}
-            <span className="text-[0.9375rem] font-semibold text-white/60"> to ৳{MAX_HOURLY_RATE} an hour</span>
+            Price upfront
           </p>
           <p className="mt-2 text-[0.8125rem] text-white/70">
-            Each senior sets their own rate. Group classes cost less per seat.
+            Each senior sets their own rate, and you see it before you book.
+            Group classes cost less per seat.
           </p>
         </div>
       </div>

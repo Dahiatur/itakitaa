@@ -87,9 +87,6 @@ export default function SupportPage() {
             >
               Academic integrity
             </Topic>
-            <Topic href="/for-parents" icon={<Question aria-hidden className="size-5" />}>
-              Information for parents
-            </Topic>
           </ul>
         </section>
       </div>

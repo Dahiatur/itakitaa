@@ -7,7 +7,6 @@ const PUBLIC_LINKS: NavLink[] = [
   { href: "/courses", label: "Courses" },
   { href: "/classes", label: "Group classes" },
   { href: "/for-tutors", label: "Teach on itakitaa" },
-  { href: "/for-parents", label: "For parents" },
 ];
 
 /** Shown in the phone menu, and in the desktop bar on wide screens. */
@@ -46,7 +45,7 @@ export async function Header() {
 
   const roleLinks =
     user?.role === "TUTOR"
-      ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors" && l.href !== "/for-parents")
+      ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors")
       : user?.role === "STUDENT"
         ? PUBLIC_LINKS.filter((l) => l.href !== "/for-tutors")
         : PUBLIC_LINKS;

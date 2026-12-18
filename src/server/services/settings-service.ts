@@ -49,7 +49,6 @@ export type DesignSettings = {
   homeReviews: boolean;
   homeHowItWorks: boolean;
   homeMoneySafety: boolean;
-  homeParents: boolean;
   homeTutorCta: boolean;
   homeFaq: boolean;
   homeLastCall: boolean;

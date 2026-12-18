@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ADMIN_NAV, activeAdminHref } from "@/config/admin-nav";
 import { studentFaqs, tutorFaqs } from "@/config/faqs";
 import { DEFAULT_COMMISSION_RATES } from "@/config/payments";
-import { policyContent } from "@/config/policy-content";
+import { POLICY_CONTENT } from "@/config/policy-content";
 import {
   SETTING_COMMISSION_ONE_ON_ONE,
   SETTING_DEFINITIONS,
@@ -229,20 +229,19 @@ describe("changing a setting", () => {
   });
 });
 
-describe("published copy follows the live commission", () => {
-  const rates = { oneOnOnePercent: 18, cohortPercent: 30 };
+describe("published copy keeps fees private (D076)", () => {
+  const leaks = /(keeps?|commission|fee)[^.]*\d+\s*%|৳\s*150|৳\s*350/i;
 
-  it("quotes the rates in the FAQs", () => {
-    const charge = studentFaqs(rates).find((faq) => faq.question.includes("charge"))!;
-    expect(charge.answer).toContain("18% of each one-on-one session and 30% of each group class seat");
-    const earn = tutorFaqs(rates).find((faq) => faq.question.includes("earn"))!;
-    expect(earn.answer).toContain("You keep 82% of each one-on-one session and 70% of each group class seat");
+  it("never quotes the commission or the rate range in the FAQs", () => {
+    for (const faq of [...studentFaqs(), ...tutorFaqs()]) {
+      expect(faq.answer).not.toMatch(leaks);
+    }
   });
 
-  it("quotes the rates in the Terms", () => {
-    const text = JSON.stringify(policyContent(rates).terms);
-    expect(text).toContain("itakitaa keeps 18% of a 1-on-1 session fee, or 30% of a group-class seat");
-    expect(JSON.stringify(policyContent(DEFAULT_COMMISSION_RATES).terms)).toContain("keeps 15%");
+  it("never quotes the commission in the Terms, and says fees may change", () => {
+    const text = JSON.stringify(POLICY_CONTENT.terms);
+    expect(text).not.toMatch(leaks);
+    expect(text).toContain("may change at itakitaa's discretion");
   });
 
   it("defaults match the settings registry", () => {

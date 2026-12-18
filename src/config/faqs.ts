@@ -1,18 +1,13 @@
 import { AUTO_RELEASE_HOURS } from "@/config/completion";
-import {
-  DEFAULT_COMMISSION_RATES,
-  TUTOR_NO_SHOW_GOODWILL_BDT,
-  type CommissionRates,
-} from "@/config/payments";
-import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
+import { TUTOR_NO_SHOW_GOODWILL_BDT } from "@/config/payments";
 
 export type Faq = { question: string; answer: string };
 
 /**
  * Shown on the home page and on /faq. Keep answers in line with the policies.
- * Pass the live commission rates from the settings centre (D059).
+ * Public copy never quotes rate limits or the commission percentage (D076).
  */
-export function studentFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): Faq[] {
+export function studentFaqs(): Faq[] {
   return [
     {
       question: "Is this academic cheating?",
@@ -40,7 +35,8 @@ export function studentFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): 
     },
     {
       question: "How much does itakitaa charge?",
-      answer: `The price shown is the price you pay. itakitaa keeps ${rates.oneOnOnePercent}% of each one-on-one session and ${rates.cohortPercent}% of each group class seat. The tutor receives the rest once the session is complete.`,
+      answer:
+        "The price shown is the price you pay, with no extra charges at checkout. itakitaa keeps a platform fee from each booking and the tutor receives the rest once the session is complete.",
     },
     {
       question: "How do I report a concern?",
@@ -68,7 +64,7 @@ export const CLASS_FAQS: Faq[] = [
   },
 ];
 
-export function tutorFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): Faq[] {
+export function tutorFaqs(): Faq[] {
   return [
     {
       question: "Who can become a tutor?",
@@ -77,7 +73,8 @@ export function tutorFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): Fa
     },
     {
       question: "How much do tutors earn?",
-      answer: `You set your own hourly rate between ৳${MIN_HOURLY_RATE} and ৳${MAX_HOURLY_RATE}. You keep ${100 - rates.oneOnOnePercent}% of each one-on-one session and ${100 - rates.cohortPercent}% of each group class seat.`,
+      answer:
+        "You set your own hourly rate, and you receive each session fee minus itakitaa's platform fee. The details are shared with you during onboarding and may change, as set out in the Terms of Service.",
     },
     {
       question: "When are tutors paid?",

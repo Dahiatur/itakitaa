@@ -467,3 +467,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Removing.** The tutor can remove a file from view; the row is kept for the team.
 - **Not covered:** text inside images (no OCR); a file refused by the scan stays in R2 under a random, unlinked key; the R2 bucket is public, so anyone who already has a file's storage address could reuse it. A separate private bucket would close that.
 
+
+## D076 — Public copy doesn't quote rates or commission; no For parents page
+
+**Decision (2026-12-18, Farhan):** no public page states how much a tutor should charge or what percentage itakitaa keeps. The Terms say the commission, the allowed rate range and other fees may change at itakitaa's discretion, with detailed rules to come later. The For parents page is removed, because the users are university students.
+
+- **Removed:** the hero "৳150 to ৳350 an hour" card text, the earnings calculator (home and `/for-tutors`), commission percentages on home, `/for-tutors`, `/about`, the FAQs and the Terms, and the rate range hint in search filters. The Terms gain a "Fees and commission" section; a booking keeps the commission and price it was made with.
+- **Kept on purpose:** the commission logic and admin settings; the rate range on the tutor's own profile form and its validation errors (a tutor needs it to save the form); payout amounts in taka on tutor emails and the group-class form; the search filter's out-of-range error on hand-edited URLs.
+- **For parents:** page, header, footer, support and sitemap links and the home parents block are gone, along with its admin Design toggle. `/for-parents` redirects permanently to `/`. Nothing else in the app linked only from that page.

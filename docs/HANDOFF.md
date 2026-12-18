@@ -1,6 +1,11 @@
 # Handoff
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18
+
+## Latest: 2026-12-18 — D076 public copy without rates or commission
+
+- Public pages, FAQs and Terms no longer quote the ৳150–৳350 range or commission percentages; the earnings calculator is gone. Terms have a "Fees and commission" section saying these may change at itakitaa's discretion.
+- `/for-parents` is removed and redirects to `/` (next.config.js). Commission logic and admin settings are unchanged.
 
 ## Claude Code skills (D057, D058)
 

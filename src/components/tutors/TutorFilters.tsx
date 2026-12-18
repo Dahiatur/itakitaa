@@ -64,7 +64,7 @@ export function TutorFilters({
               max={MAX_HOURLY_RATE}
               step={1}
               defaultValue={filters.minPrice ?? ""}
-              placeholder={`Min ${MIN_HOURLY_RATE}`}
+              placeholder="Min ৳"
               className={fieldClass}
             />
           </div>
@@ -81,14 +81,12 @@ export function TutorFilters({
               max={MAX_HOURLY_RATE}
               step={1}
               defaultValue={filters.maxPrice ?? ""}
-              placeholder={`Max ${MAX_HOURLY_RATE}`}
+              placeholder="Max ৳"
               className={fieldClass}
             />
           </div>
         </div>
-        <p className="mt-1.5 text-small text-muted">
-          Whole taka, between ৳{MIN_HOURLY_RATE} and ৳{MAX_HOURLY_RATE}.
-        </p>
+        <p className="mt-1.5 text-small text-muted">Hourly rate, in whole taka.</p>
       </fieldset>
 
       <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-card border border-rule bg-panel px-3.5 py-3">
