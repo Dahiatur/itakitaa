@@ -6,6 +6,10 @@ Last updated: 2026-12-14
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
 
+## D075 flyer-wall touches (branch claude/project-thread-kumesz-blend)
+
+Seat ladder, receipt booking card, rubber stamps, tear-off time chips, hero paste strips and a footer line, borrowed from the demo in draft PR 20. Waiting on Farhan's OK before merge.
+
 ## Current status
 
 Milestones 1–10 are complete in code and verified locally, and D030 moved the runtime to Next.js 16.4.3 with React 19.3.1. D044 moved validation to Zod 4.6.7, D045 is a launch-hardening pass over headers, rate limits, and recovery docs, and D046 raised the Node baseline to 22.12 with Vitest 5. The workspace contains a working app with:

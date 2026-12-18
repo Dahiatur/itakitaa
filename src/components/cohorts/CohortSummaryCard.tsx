@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { Price, SeatMeter } from "@/components/kit";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
+import { seatPriceAt } from "@/lib/cohorts";
 import type { PublicCohort } from "@/server/services/cohort-service";
+
+/** Every seat's price, seat 1 first, for the seat ladder. */
+export function cohortSeatPrices(cohort: Pick<PublicCohort, "capacity" | "seatPrice" | "seatPriceStep" | "minSeats">): number[] {
+  const ladder = { basePrice: cohort.seatPrice, step: cohort.seatPriceStep, baseSeats: cohort.minSeats };
+  return Array.from({ length: cohort.capacity }, (_, i) => seatPriceAt({ ...ladder, seatNumber: i + 1 }));
+}
 
 export function cohortWhenLabel(startAt: Date, durationMinutes: number): string {
   return `${dhakaDateLabel(startAt)} · ${dhakaTimeLabel(startAt)} · ${durationMinutes} min`;
@@ -72,6 +79,7 @@ export function CohortSummaryCard({
         tone={dark ? "dark" : "light"}
         capacity={cohort.capacity}
         taken={cohort.capacity - cohort.seats.left}
+        seatPrices={cohortSeatPrices(cohort)}
       />
     </Link>
   );

@@ -35,6 +35,10 @@ export const getPlatformSettings = cache(
 );
 
 export async function isSampleContentOn(): Promise<boolean> {
+  // A preview build can force sample content on with SAMPLE_CONTENT=on, so a
+  // design preview has something to show without touching the shared
+  // database setting. Production always follows the admin setting.
+  if (process.env.VERCEL_ENV !== "production" && process.env.SAMPLE_CONTENT === "on") return true;
   return (await getPlatformSettings()).sampleContent;
 }
 

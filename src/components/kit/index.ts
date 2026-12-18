@@ -13,6 +13,7 @@ export { Highlight } from "./Highlight";
 export { Marquee } from "./Marquee";
 export { PayPanel } from "./PayPanel";
 export { Price } from "./Price";
+export { Receipt, ReceiptRow } from "./Receipt";
 export { SeatMeter } from "./SeatMeter";
 export { Skeleton, TutorCardSkeleton } from "./Skeleton";
 export { Stamp } from "./Stamp";

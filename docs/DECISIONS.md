@@ -547,3 +547,9 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Why:** a tutor who never showed up was paid automatically unless the student complained. The Join click is the only evidence we have today; asking the student covers tutors who opened a saved link.
 - **Group classes over 60 minutes** were already guarded: free Google accounts end group calls at 60 minutes, so a longer class needs the tutor to confirm their Meet account allows it (D049). Unchanged.
 - Logic: `src/lib/class-check.ts`; cron: `autoCompleteDueBookings` and `markCompletionPending` in `src/server/services/completion-service.ts`; admin route `POST /api/admin/bookings/[id]/release`.
+
+## D075 — Small touches from the flyer-wall demo on the live design
+
+**Decision:** Keep the live "senior's notes" design as the base and borrow only the parts of the flyer-wall demo (draft PR 20) that help people understand money and seats: the seat ladder (`SeatMeter` shows one perforated tab per seat, taken seats hatched, the next seat highlighted, each open seat's price when the class has 10 seats or fewer), a thermal-paper `Receipt` for the tutor profile's booking card, a rubber-ink `stamp`, dashed tear-off edges on `SlotPicker` time chips, paste strips (`tape`) on the home hero cards, and the footer line "Every tutor checked. Every taka held." Colours, fonts, layout and navigation are unchanged. A preview build may force sample content on with `SAMPLE_CONTENT=on`; production always follows the admin setting.
+
+**Why:** Farhan (2026-12-18) wanted the demo's uniqueness without losing the familiar, user-friendly UI.
