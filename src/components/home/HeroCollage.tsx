@@ -23,7 +23,7 @@ export function HeroCollage() {
 
       {/* How it works, in three steps. */}
       <div className="parallax absolute left-0 top-[43%] z-10 hidden w-[52%] hover:z-30 sm:block [--drift:-40px]">
-        <div className={cx(card, "border border-rule bg-paper p-4 [--tilt:-3deg]")}>
+        <div className={cx(card, "tape border border-rule bg-paper p-4 [--tilt:-3deg]")}>
           <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-margin">
             Before the exam
           </p>
@@ -39,7 +39,7 @@ export function HeroCollage() {
 
       {/* What we check before a tutor goes live. */}
       <div className="parallax absolute right-0 top-[45%] z-10 hidden w-[50%] hover:z-30 sm:block [--drift:-80px]">
-        <div className={cx(card, "border border-rule bg-paper p-4 [--tilt:2deg]")}>
+        <div className={cx(card, "tape border border-rule bg-paper p-4 [--tilt:2deg]")}>
           <p className="font-display text-[1.0625rem] font-bold leading-tight">
             Every tutor is checked
           </p>
@@ -80,7 +80,7 @@ export function HeroCollage() {
 
       {/* The refund promise. */}
       <div className="parallax absolute bottom-[7%] right-0 z-10 hidden w-[38%] hover:z-30 sm:block [--drift:-60px]">
-        <div className={cx(card, "bg-highlighter p-3.5 text-ink [--tilt:-4deg]")}>
+        <div className={cx(card, "tape bg-highlighter p-3.5 text-ink [--tilt:-4deg]")}>
           <ShieldCheck aria-hidden weight="fill" className="size-6 text-ballpoint" />
           <p className="mt-1.5 text-small font-bold leading-snug">
             Full refund if your tutor doesn&apos;t show up.

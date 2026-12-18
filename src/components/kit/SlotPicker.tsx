@@ -92,8 +92,8 @@ export function SlotPicker({
                     "transition-[background-color,color,transform] duration-150",
                     "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ballpoint",
                     checked
-                      ? "scale-[1.04] border-ballpoint bg-ballpoint text-white"
-                      : "border-rule bg-paper text-ink hover:border-ballpoint/50",
+                      ? "scale-[1.04] -rotate-2 border-ballpoint bg-ballpoint text-white"
+                      : "border-dashed border-ink/30 bg-paper text-ink hover:-rotate-2 hover:border-ballpoint/60",
                   )}
                 >
                   <input

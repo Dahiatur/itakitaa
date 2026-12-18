@@ -9,6 +9,8 @@ import {
   ButtonLink,
   Chip,
   Price,
+  Receipt,
+  ReceiptRow,
   Stamp,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
@@ -257,13 +259,18 @@ export function PublicTutorProfileView({
 
         {/* Desktop: booking card beside the profile. */}
         <aside className="hidden md:block">
-          <div className="sticky top-24 rounded-card border border-rule p-5">
+          <Receipt className="sticky top-24">
             <Price
               amount={tutor.hourlyRate}
               per="hour"
               className="text-[1.75rem]"
             />
             <p className="mt-2 text-small text-muted">{bookingNote}</p>
+            <div className="mt-3">
+              <ReceiptRow label="Session" value={`${SESSION_MINUTES} min on Google Meet`} />
+              <ReceiptRow label="Pay with" value="bKash" />
+              <ReceiptRow label="Tutor is paid" value="After the session" />
+            </div>
             <BookAction
               href={booking.href}
               sample={booking.sample}
@@ -274,7 +281,10 @@ export function PublicTutorProfileView({
               Your payment is held until the session takes place. If your tutor
               doesn&apos;t attend, you receive a full refund.
             </p>
-          </div>
+            <p className="mt-3 text-center">
+              <span className="stamp">Payment held by itakitaa</span>
+            </p>
+          </Receipt>
         </aside>
       </div>
 

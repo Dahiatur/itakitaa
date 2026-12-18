@@ -90,8 +90,49 @@
 
 /* Verified stamp: says what was checked, slightly tilted like an office seal. */
 @utility stamp {
-  @apply inline-flex items-center gap-1 rounded-md border-[1.5px] border-ballpoint px-1.5 py-px text-xs font-semibold text-ballpoint;
+  @apply inline-flex items-center gap-1 rounded-[4px] border-2 border-ballpoint px-1.5 pt-0.5 pb-px font-display text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-ballpoint;
   transform: rotate(-3deg);
+  mix-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+}
+
+/* A strip of paste holding a card to the page (from the flyer-wall demo, D075). */
+@utility tape {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    z-index: 1;
+    width: 36%;
+    max-width: 112px;
+    height: 18px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: rgb(255 255 255 / 0.72);
+    border-inline: 1px dashed rgb(20 26 51 / 0.12);
+    box-shadow: 0 1px 2px rgb(20 26 51 / 0.1);
+    pointer-events: none;
+  }
+}
+
+/* Thermal-paper receipt with a torn zigzag bottom edge: anything about money (D075). */
+@utility receipt {
+  --zig: 10px;
+  background: var(--color-panel);
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 10px 14px rgb(20 26 51 / 0.12));
+  padding-bottom: calc(var(--zig) + 0.75rem);
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zig) 51% repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--zig) / 2 + 1px) no-repeat;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zig) 51% repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--zig) / 2 + 1px) no-repeat;
+}
+
+@utility receipt-row {
+  @apply flex items-baseline justify-between gap-3 border-b border-dotted border-ink/25 py-2 text-small last:border-b-0;
 }
 
 /* Faint ruled lines with a red margin. Large empty surfaces only (hero, empty
@@ -351,4 +392,9 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* A seat already taken on the seat ladder: hatched, like a torn-off tab (D075). */
+@utility seat-torn {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, currentColor 5px 6px);
 }
