@@ -9,6 +9,7 @@
  */
 import { COHORT_COMMISSION_PERCENT } from "@/config/payments";
 import { COHORT_RULES } from "@/config/cohorts";
+import { matchesUniversityFilter } from "@/config/universities";
 import {
   cohortFillState,
   fullClassGross,
@@ -297,8 +298,8 @@ export function sampleSearchTutors(filters: SearchFilters): SearchTutorsResult {
   const rows = SAMPLE_TUTORS.filter(
     (t) =>
       matchesTutorQuery(t, filters.q) &&
-      (!filters.university || t.university === filters.university) &&
-      (!filters.femaleOnly || t.female) &&
+      matchesUniversityFilter(t.university, filters.university) &&
+      (!filters.gender || (filters.gender === "FEMALE") === t.female) &&
       (filters.minPrice === null || t.hourlyRate >= filters.minPrice) &&
       (filters.maxPrice === null || t.hourlyRate <= filters.maxPrice),
   ).sort(byQuality);

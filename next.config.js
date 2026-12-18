@@ -11,7 +11,7 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/illustrations/*": ["./public/illustrations/**/*"],
   },
-  // The For parents page was removed (D076): the users are university students.
+  // The For parents page was removed (D077): the users are university students.
   async redirects() {
     return [{ source: "/for-parents", destination: "/", permanent: true }];
   },

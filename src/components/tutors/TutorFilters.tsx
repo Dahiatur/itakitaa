@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
 import type { SearchFilters } from "@/lib/search";
+import { UNIVERSITIES, UNIVERSITY_GROUPS } from "@/config/universities";
 import { Button } from "@/components/kit";
 
 const fieldClass =
@@ -10,15 +11,25 @@ const fieldClass =
  * Search filters as a plain GET form. Rendered twice on the search page (a
  * bottom sheet on phones, a sidebar on desktop), so ids take a prefix.
  */
+const universityNames = (kind: "PUBLIC" | "PRIVATE") =>
+  UNIVERSITIES.filter((university) => university.kind === kind)
+    .map((university) => university.name)
+    .sort((a, b) => a.localeCompare(b));
+
+const GENDER_OPTIONS = [
+  { value: "", label: "Any" },
+  { value: "male", label: "Male tutor" },
+  { value: "female", label: "Female tutor" },
+] as const;
+
 export function TutorFilters({
   filters,
-  universities,
   idPrefix = "f",
 }: {
   filters: SearchFilters;
-  universities: string[];
   idPrefix?: string;
 }) {
+  const genderValue = filters.gender.toLowerCase();
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
     <form method="get" action="/search" className="grid gap-5">
@@ -38,11 +49,25 @@ export function TutorFilters({
           className={fieldClass}
         >
           <option value="">All universities</option>
-          {universities.map((university) => (
-            <option key={university} value={university}>
-              {university}
+          {UNIVERSITY_GROUPS.map((group) => (
+            <option key={group.value} value={group.value}>
+              {group.label}
             </option>
           ))}
+          <optgroup label="Public universities">
+            {universityNames("PUBLIC").map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Private universities">
+            {universityNames("PRIVATE").map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </optgroup>
         </select>
       </div>
 
@@ -89,21 +114,26 @@ export function TutorFilters({
         <p className="mt-1.5 text-small text-muted">Hourly rate, in whole taka.</p>
       </fieldset>
 
-      <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-card border border-rule bg-panel px-3.5 py-3">
-        <input
-          type="checkbox"
-          name="female"
-          value="1"
-          defaultChecked={filters.femaleOnly}
-          className="mt-1 size-4 accent-ballpoint"
-        />
-        <span>
-          <span className="font-semibold">Female tutors only</span>
-          <span className="mt-0.5 block text-small text-muted">
-            For students who would feel more comfortable with a female tutor.
-          </span>
-        </span>
-      </label>
+      <fieldset>
+        <legend className="mb-1.5 text-small font-semibold">Tutor</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {GENDER_OPTIONS.map((option) => (
+            <label
+              key={option.value || "any"}
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-card border-[1.5px] border-rule bg-paper px-2 text-center text-small font-semibold has-[:checked]:border-ballpoint has-[:checked]:bg-ballpoint-soft has-[:checked]:text-ballpoint-dark has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ballpoint/20"
+            >
+              <input
+                type="radio"
+                name="gender"
+                value={option.value}
+                defaultChecked={genderValue === option.value}
+                className="sr-only"
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="grid gap-2">
         <Button type="submit" block>

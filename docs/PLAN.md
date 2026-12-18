@@ -238,8 +238,8 @@ Eligible tutors: `APPROVED`, user not banned/suspended, photo, demo video, Meet 
 
 Filters:
 - `q`: course name or university code (case-insensitive contains), or tutor name.
-- `university`: exact.
-- `gender=FEMALE`: female tutors only.
+- `university`: exact name, or `public` / `private` for every listed university of that kind (D076).
+- `gender=male|female`: male or female tutors only (D076; `female=1` still works).
 - `minPrice`/`maxPrice`: optional; never the default sort.
 - Page size 20.
 

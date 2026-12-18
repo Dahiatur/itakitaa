@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-## Latest: 2026-12-18 — D076 public copy without rates or commission
+## Latest: 2026-12-18 — D077 public copy without rates or commission
 
 - Public pages, FAQs and Terms no longer quote the ৳150–৳350 range or commission percentages; the earnings calculator is gone. Terms have a "Fees and commission" section saying these may change at itakitaa's discretion.
 - `/for-parents` is removed and redirects to `/` (next.config.js); the parent-updates page now links to About instead. Commission logic and admin settings are unchanged.
@@ -10,6 +10,10 @@ Last updated: 2026-12-18
 ## Claude Code skills (D057, D058)
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
+
+## D076 search filters (branch claude/project-thread-vdcq8x)
+
+Tutor filter is Any / Male tutor / Female tutor; university filter starts with Public university and Private university, then 24 named universities grouped by kind. No migration.
 
 ## D075 flyer-wall touches (branch claude/project-thread-kumesz-blend)
 
@@ -29,7 +33,7 @@ Milestones 1–10 are complete in code and verified locally, and D030 moved the 
 - local-disk uploads in dev and R2 presigned POST uploads when configured;
 - guarded draft → review → approve/reject transitions with emails and audit rows;
 - owner preview and an admin verification queue;
-- public search at `/search` with query, university, female-only, and price filters;
+- public search at `/search` with query, university (or public/private group), male/female tutor, and price filters (D076);
 - score-based ranking, 20-per-page pagination, and honest empty states;
 - server-rendered public tutor profiles at `/tutors/[slug]` with the Meet link and email kept private;
 - weekly availability editing at `/tutor/availability` for approved tutors;

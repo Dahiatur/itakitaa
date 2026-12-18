@@ -232,7 +232,7 @@ describe("changing a setting", () => {
   });
 });
 
-describe("published copy keeps fees private (D076)", () => {
+describe("published copy keeps fees private (D077)", () => {
   const leaks = /(keeps?|commission|fee)[^.]*\d+\s*%|৳\s*150|৳\s*350/i;
 
   it("never quotes the commission or the rate range in the FAQs", () => {

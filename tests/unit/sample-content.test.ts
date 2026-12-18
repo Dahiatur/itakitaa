@@ -1,3 +1,4 @@
+import { findUniversityByName } from "@/config/universities";
 import { describe, expect, it } from "vitest";
 import { parseSearchFilters } from "@/lib/search";
 import {
@@ -35,6 +36,12 @@ describe("sample content", () => {
     const female = sampleSearchTutors(parse({ female: "1" })).results;
     expect(female.length).toBeGreaterThan(0);
     expect(female.every((t) => SAMPLE_TUTORS.find((s) => s.id === t.id)?.female)).toBe(true);
+    const male = sampleSearchTutors(parse({ gender: "male" })).results;
+    expect(male.length).toBeGreaterThan(0);
+    expect(male.every((t) => !SAMPLE_TUTORS.find((s) => s.id === t.id)?.female)).toBe(true);
+    const privateUni = sampleSearchTutors(parse({ university: "private" })).results;
+    expect(privateUni.length).toBeGreaterThan(0);
+    expect(privateUni.every((t) => findUniversityByName(t.university)?.kind === "PRIVATE")).toBe(true);
   });
 
   it("keeps cohort prices on the real ladder and looks classes up by code", () => {

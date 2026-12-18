@@ -554,7 +554,15 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Why:** Farhan (2026-12-18) wanted the demo's uniqueness without losing the familiar, user-friendly UI.**Update (same day):** A bolder flyer-card pass was tried and reverted; Farhan wants the subtle version. He also disliked the coloured course tiles (blue, yellow, black, lilac), so course cards on Home and /courses were tried as white notebook index cards (they blended into the page), then Farhan picked a blueprint drawing card from several mockups: dark teal (#0f3d4a) with a faint grid, a dashed inner frame, highlighter corner ticks, white title and highlighter arrow.
 
-## D076 — Public copy doesn't quote rates or commission; no For parents page
+## D076 — Male or female tutor filter, and public/private university groups
+
+**Decision:** Search offers a "Tutor" choice of Any, Male tutor or Female tutor (`gender=male|female`; old `female=1` links still mean female). `OTHER` or unset gender is never a filter value and gender is still never shown on profiles or used in ranking. The university filter lists "Public university" and "Private university" first (`university=public|private`), then each prominent university by name under Public and Private headings. Each entry in `src/config/universities.ts` now carries `kind: "PUBLIC" | "PRIVATE"`, and the list grew from 11 to 24 (added RU, CU, KU, JnU, BAU, MIST, BUP, EWU, IUB, UIU, AUST, DIU, ULAB). A group filter matches profiles whose stored university is a listed name or short name of that kind; "Other university" matches only "All universities". IUT is counted as public (OIC-funded, not a private university). No schema change.
+
+**Why:** Farhan (2026-12-18) asked for male and female tutor options and for prominent universities listed separately with public and private as the top two options. This replaces D018's "female-only, no general gender filter" rule.
+
+**Impact:** `src/config/universities.ts` owns the groups and `matchesUniversityFilter`; `src/lib/search.ts` parses `gender`; `search-service.ts` and the sample search apply both. New universities also get landing pages and email-domain suggestions, which stay noindex until they have 2+ real tutors (D073).
+
+## D077 — Public copy doesn't quote rates or commission; no For parents page
 
 **Decision (2026-12-18, Farhan):** no public page states how much a tutor should charge or what percentage itakitaa keeps. The Terms say the commission, the allowed rate range and other fees may change at itakitaa's discretion, with detailed rules to come later. The For parents page is removed, because the users are university students.
 

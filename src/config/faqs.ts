@@ -5,7 +5,7 @@ export type Faq = { question: string; answer: string };
 
 /**
  * Shown on the home page and on /faq. Keep answers in line with the policies.
- * Public copy never quotes rate limits or the commission percentage (D076).
+ * Public copy never quotes rate limits or the commission percentage (D077).
  */
 export function studentFaqs(): Faq[] {
   return [
@@ -31,7 +31,7 @@ export function studentFaqs(): Faq[] {
     {
       question: "Can I choose a female tutor?",
       answer:
-        "Yes. Use the \"Female tutors only\" filter in search. Gender is never shown on public profiles and never affects search ranking.",
+        "Yes. Choose \"Female tutor\" under Tutor in the search filters. Gender is never shown on public profiles and never affects search ranking.",
     },
     {
       question: "How much does itakitaa charge?",

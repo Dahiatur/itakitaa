@@ -8,6 +8,7 @@ import { isSampleContentOn } from "@/server/settings-cache";
 import { PUBLIC_REVIEW_LIMIT } from "@/config/reviews";
 import { SEARCH_FETCH_LIMIT, SEARCH_PAGE_SIZE } from "@/config/quality";
 import { prisma } from "@/lib/db";
+import { findUniversityGroup, universityNamesOfKind } from "@/config/universities";
 import { reviewerDisplayName } from "@/lib/reviews";
 import {
   matchesTutorQuery,
@@ -176,12 +177,19 @@ export function buildTutorSearchWhere(
   }
 
   if (filters.university) {
-    conditions.push({ user: { university: filters.university } });
+    const group = findUniversityGroup(filters.university);
+    conditions.push({
+      user: {
+        university: group
+          ? { in: universityNamesOfKind(group.kind), mode: "insensitive" }
+          : filters.university,
+      },
+    });
   }
 
-  // We only expose a female-only safety filter, never a general gender filter.
-  if (filters.femaleOnly) {
-    conditions.push({ user: { gender: "FEMALE" } });
+  // Male or female only (D076); OTHER and unset are never a filter value.
+  if (filters.gender) {
+    conditions.push({ user: { gender: filters.gender } });
   }
 
   if (filters.minPrice !== null) {
