@@ -89,5 +89,6 @@ export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
     proof: "Verified tutor",
     ratingAvg: tutor.ratingAvg,
     ratingCount: tutor.ratingCount,
+    courses: tutor.courses.map((c) => c.universityCode ?? c.courseName),
   };
 }

@@ -150,9 +150,11 @@ export default async function HomePage() {
     <div>
       {/* 1. Hero + course search: the main action, above the fold. */}
       <section className="ruled relative overflow-hidden border-b border-rule">
-        <div className="container-page grid items-center gap-10 pb-12 pt-8 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
-          <div>
-            <p className="motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both] inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-small font-semibold text-muted">
+        <div className="container-page grid items-center gap-10 pb-12 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+          {/* The hero is a pasted yellow handbill (D075); its tear-off tabs are popular courses. */}
+          <div className="flyer bg-flyer-marigold text-ink [--tilt:-1deg] hover:![transform:rotate(var(--tilt))]">
+            <div className="px-5 pb-6 pt-8 sm:px-8 sm:pt-10">
+            <p className="motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both] inline-flex items-center gap-2 rounded-full border border-ink/20 bg-paper px-3 py-1 text-small font-semibold text-ink">
               <span className="size-2 rounded-full bg-highlighter ring-2 ring-highlighter-ink/30" />
               Peer tutoring for university students
             </p>
@@ -161,11 +163,11 @@ export default async function HomePage() {
               {heroHighlight ? (
                 <>
                   {" "}
-                  <Highlight swipe>{heroHighlight}</Highlight>
+                  <Highlight swipe className="[--color-highlighter:var(--color-paper)]">{heroHighlight}</Highlight>
                 </>
               ) : null}
             </h1>
-            <p className="mt-4 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
+            <p className="mt-4 max-w-xl text-[1.0625rem] text-ink/80 motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
               {heroSubheading}
             </p>
             <div className="motion-safe:animate-[reveal-up_700ms_var(--ease-out)_240ms_both]">
@@ -178,12 +180,12 @@ export default async function HomePage() {
                     <dt className="font-display text-title font-bold">
                       {item.value}
                     </dt>
-                    <dd className="text-small text-muted">{item.label}</dd>
+                    <dd className="text-small text-ink/75">{item.label}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="mt-6 max-w-xl text-small text-muted">
+              <p className="mt-6 max-w-xl text-small text-ink/75">
                 We&apos;re onboarding our first tutors. Every profile you see
                 here has been verified by our team.
               </p>
@@ -196,6 +198,20 @@ export default async function HomePage() {
               >
                 {signedInCta.label}
               </ButtonLink>
+            ) : null}
+            </div>
+            {courses.length > 0 ? (
+              <nav aria-label="Popular courses" className="tear-tabs [&>*]:min-h-[8.5rem]">
+                {courses.slice(0, 6).map((course) => (
+                  <Link
+                    key={course}
+                    href={`/search?${new URLSearchParams({ q: course })}`}
+                    className="tear-tab-hover focus-visible:outline-3 focus-visible:outline-ballpoint"
+                  >
+                    <span className="max-h-[7.5rem] overflow-hidden text-ellipsis">{course}</span>
+                  </Link>
+                ))}
+              </nav>
             ) : null}
           </div>
           <HeroCollage />

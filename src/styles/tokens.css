@@ -5,6 +5,13 @@
 */
 
 @theme {
+  /* ---- Flyer papers (D075): tuition-handbill sheets for cards ---------- */
+  --color-flyer-marigold: #f6c33b;
+  --color-flyer-sky: #a9d2f3;
+  --color-flyer-mint: #9ddcb8;
+  --color-flyer-rani: #fbcfe0;
+  --color-flyer-bond: #fbfbf6;
+
   /* ---- Core palette ---------------------------------------------------- */
   --color-paper: #ffffff; /* ground */
   --color-ink: #141a33; /* text, blue-black like a gel pen */
