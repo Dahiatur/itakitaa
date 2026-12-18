@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { FaqList } from "@/components/home/FaqList";
 import { ButtonLink } from "@/components/kit";
 import { CLASS_FAQS, studentFaqs, tutorFaqs } from "@/config/faqs";
-import { getCommissionRates } from "@/server/settings-cache";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions",
@@ -10,12 +9,11 @@ export const metadata: Metadata = {
     "Answers about booking, payment, refunds, group classes and tutoring on itakitaa.",
 };
 
-export default async function FaqPage() {
-  const rates = await getCommissionRates();
+export default function FaqPage() {
   const SECTIONS = [
-    { id: "students", title: "Booking and payment", faqs: studentFaqs(rates) },
+    { id: "students", title: "Booking and payment", faqs: studentFaqs() },
     { id: "classes", title: "Group classes", faqs: CLASS_FAQS },
-    { id: "tutors", title: "For tutors", faqs: tutorFaqs(rates) },
+    { id: "tutors", title: "For tutors", faqs: tutorFaqs() },
   ];
 
   return (

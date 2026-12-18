@@ -79,7 +79,6 @@ export function Footer() {
               { href: "/subjects", label: "Tutors by subject" },
               { href: "/universities", label: "Tutors by university" },
               { href: "/classes", label: "Group classes" },
-              { href: "/for-parents", label: "For parents" },
             ]}
           />
           <Column

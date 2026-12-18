@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  WEEKS_PER_MONTH_ESTIMATE,
-  estimateTutorEarnings,
   rankCourseShowcase,
   rankPopularCourses,
   toTutorSummary,
@@ -43,20 +41,6 @@ describe("rankCourseShowcase", () => {
       { label: "EEE 101", tutorCount: 3 },
       { label: "Math 2", tutorCount: 2 },
     ]);
-  });
-});
-
-describe("estimateTutorEarnings", () => {
-  it("takes the 15% commission per session with floored integer math", () => {
-    const e = estimateTutorEarnings(350, 4);
-    expect(e.perSession).toBe(298); // 350 - floor(52.5)
-    expect(e.perWeek).toBe(298 * 4);
-    expect(e.perMonth).toBe(298 * 4 * WEEKS_PER_MONTH_ESTIMATE);
-  });
-
-  it("clamps hours to a sane range", () => {
-    expect(estimateTutorEarnings(200, -3).perWeek).toBe(0);
-    expect(estimateTutorEarnings(200, 100).perWeek).toBe(170 * 20);
   });
 });
 

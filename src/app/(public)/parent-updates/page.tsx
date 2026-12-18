@@ -46,8 +46,8 @@ export default async function ParentUpdatesPage(props: {
           </>
         )}
         <p className="mt-6 text-xs text-muted">
-          <Link href="/for-parents" className="font-semibold text-brand hover:text-brand-dark">
-            How itakitaa works for parents
+          <Link href="/about" className="font-semibold text-brand hover:text-brand-dark">
+            About itakitaa
           </Link>
         </p>
       </div>

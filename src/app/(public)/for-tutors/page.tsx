@@ -7,24 +7,19 @@ import {
   Wallet,
 } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
-import { EarningsCalculator } from "@/components/home/EarningsCalculator";
 import { ButtonLink, Highlight, Illustration } from "@/components/kit";
 import { AUTO_RELEASE_HOURS } from "@/config/completion";
-import { getCommissionRates } from "@/server/settings-cache";
 import { policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
-import { MAX_HOURLY_RATE, MIN_HOURLY_RATE } from "@/lib/validation/tutor";
 
 const appUrl = getAppUrl();
 
-export async function generateMetadata(): Promise<Metadata> {
-  const rates = await getCommissionRates();
-  return {
-    title: "Tutor on itakitaa",
-    description: `Teach a course you have completed, one-on-one on Google Meet. Set your own hours and rate, and keep ${100 - rates.oneOnOnePercent}% of every session.`,
-    alternates: { canonical: `${appUrl}/for-tutors` },
-  };
-}
+export const metadata: Metadata = {
+  title: "Tutor on itakitaa",
+  description:
+    "Teach a course you have completed, one-on-one on Google Meet. Set your own hours and rate, and get paid by bKash after each session.",
+  alternates: { canonical: `${appUrl}/for-tutors` },
+};
 
 const requirements = [
   "A university email from a Bangladeshi university we support",
@@ -32,12 +27,10 @@ const requirements = [
   "A short bio and at least one course you can teach",
   "A short demo video explaining one concept (one to two minutes)",
   "A Google Meet link you'll use for sessions",
-  `An hourly rate between ৳${MIN_HOURLY_RATE} and ৳${MAX_HOURLY_RATE}`,
+  "The hourly rate you'd like to charge",
 ];
 
-export default async function ForTutorsPage() {
-  const rates = await getCommissionRates();
-  const commission = rates.oneOnOnePercent;
+export default function ForTutorsPage() {
   return (
     <div>
       <section className="ruled border-b border-rule">
@@ -51,29 +44,12 @@ export default async function ForTutorsPage() {
           </h1>
           <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
             Juniors are struggling with the same chapters you once did. Teach
-            them one-on-one on Google Meet, on your own schedule, and keep{" "}
-            {100 - commission}% of every session.
+            them one-on-one on Google Meet, on your own schedule, at a rate you set.
           </p>
           <ButtonLink href="/register?role=tutor" size="lg" className="mt-6">
             Apply in 5 minutes
           </ButtonLink>
         </div>
-      </section>
-
-      <section className="container-page grid gap-8 py-12 md:grid-cols-2 md:items-start">
-        <div>
-          <h2 className="text-[1.75rem] font-bold">What could you earn?</h2>
-          <p className="mt-2 text-muted">
-            Adjust the sliders to estimate your earnings. The calculation uses our
-            actual {commission}% fee. Bookings aren&apos;t guaranteed and
-            depend on your courses, your profile and the exam season.
-          </p>
-        </div>
-        <EarningsCalculator
-          minRate={MIN_HOURLY_RATE}
-          maxRate={MAX_HOURLY_RATE}
-          commissionPercent={rates.oneOnOnePercent}
-        />
       </section>
 
       <section className="border-y border-rule bg-panel">
@@ -92,8 +68,8 @@ export default async function ForTutorsPage() {
                 {AUTO_RELEASE_HOURS} hours after it ends.
               </Point>
               <Point icon={<Wallet aria-hidden className="size-5" />}>
-                Your payout (the session fee minus {commission}%) is
-                then sent to your bKash account. If a student cancels late or
+                Your payout (the session fee minus itakitaa&apos;s platform
+                fee) is then sent to your bKash account. If a student cancels late or
                 doesn&apos;t attend, you are compensated as set out in the
                 refund policy.
               </Point>

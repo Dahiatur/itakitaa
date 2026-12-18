@@ -44,7 +44,6 @@ export const DESIGN_KEYS = {
   homeReviews: "design.home.reviews",
   homeHowItWorks: "design.home.howItWorks",
   homeMoneySafety: "design.home.moneySafety",
-  homeParents: "design.home.parents",
   homeTutorCta: "design.home.tutorCta",
   homeFaq: "design.home.faq",
   homeLastCall: "design.home.lastCall",
@@ -400,8 +399,7 @@ function designDefinitions(): SettingDefinition[] {
     homeSection(DESIGN_KEYS.homeReviews, "Reviews", "Student reviews, once there are a few."),
     homeSection(DESIGN_KEYS.homeHowItWorks, "How it works", "The three steps."),
     homeSection(DESIGN_KEYS.homeMoneySafety, "Money safety", "How bKash payments and refunds work."),
-    homeSection(DESIGN_KEYS.homeParents, "For parents", "The short note for parents."),
-    homeSection(DESIGN_KEYS.homeTutorCta, "Become a tutor", "The tutor sign-up band and earnings calculator."),
+    homeSection(DESIGN_KEYS.homeTutorCta, "Become a tutor", "The tutor sign-up band."),
     homeSection(DESIGN_KEYS.homeFaq, "Questions", "The FAQ list."),
     homeSection(DESIGN_KEYS.homeLastCall, "Closing search", "The search box at the bottom of the page."),
   ];

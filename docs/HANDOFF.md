@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-18
 
+## Latest: 2026-12-18 — D077 public copy without rates or commission
+
+- Public pages, FAQs and Terms no longer quote the ৳150–৳350 range or commission percentages; the earnings calculator is gone. Terms have a "Fees and commission" section saying these may change at itakitaa's discretion.
+- `/for-parents` is removed and redirects to `/` (next.config.js); the parent-updates page now links to About instead. Commission logic and admin settings are unchanged.
+
 ## Claude Code skills (D057, D058)
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).

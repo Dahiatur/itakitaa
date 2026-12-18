@@ -561,3 +561,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** Farhan (2026-12-18) asked for male and female tutor options and for prominent universities listed separately with public and private as the top two options. This replaces D018's "female-only, no general gender filter" rule.
 
 **Impact:** `src/config/universities.ts` owns the groups and `matchesUniversityFilter`; `src/lib/search.ts` parses `gender`; `search-service.ts` and the sample search apply both. New universities also get landing pages and email-domain suggestions, which stay noindex until they have 2+ real tutors (D073).
+
+## D077 — Public copy doesn't quote rates or commission; no For parents page
+
+**Decision (2026-12-18, Farhan):** no public page states how much a tutor should charge or what percentage itakitaa keeps. The Terms say the commission, the allowed rate range and other fees may change at itakitaa's discretion, with detailed rules to come later. The For parents page is removed, because the users are university students.
+
+- **Removed:** the hero "৳150 to ৳350 an hour" card text, the earnings calculator (home and `/for-tutors`), commission percentages on home, `/for-tutors`, `/about`, the FAQs and the Terms, and the rate range hint in search filters. The Terms gain a "Fees and commission" section; a booking keeps the commission and price it was made with.
+- **Kept on purpose:** the commission logic and admin settings; the rate range on the tutor's own profile form and its validation errors (a tutor needs it to save the form); payout amounts in taka on tutor emails and the group-class form; the search filter's out-of-range error on hand-edited URLs.
+- **For parents:** page, header, footer, support and sitemap links and the home parents block are gone, along with its admin Design toggle. `/for-parents` redirects permanently to `/`. Nothing else in the app linked only from that page.
