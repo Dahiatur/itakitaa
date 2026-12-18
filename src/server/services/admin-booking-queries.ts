@@ -1,6 +1,7 @@
 import type { BookingStatus, Prisma, PrismaClient } from "@prisma/client";
 import { DateTime } from "luxon";
 import { TIMEZONE } from "@/config/booking";
+import { AUTO_RELEASE_HOURS } from "@/config/completion";
 import { prisma } from "@/lib/db";
 
 /**
@@ -18,6 +19,24 @@ export const ADMIN_BOOKINGS_PAGE_SIZE = 30;
 
 /** Statuses where an admin has something to decide now. */
 export const NEEDS_ACTION_STATUSES: BookingStatus[] = ["PAYMENT_SUBMITTED", "DISPUTED"];
+
+/**
+ * Needs a decision now: payments to check, disputes, and classes held by the
+ * class check (D074): still waiting 12 hours after the end, which only
+ * happens when the tutor never clicked Join and the student stayed silent.
+ */
+export function needsActionWhere(now: Date): Prisma.BookingWhereInput {
+  return {
+    OR: [
+      { status: { in: NEEDS_ACTION_STATUSES } },
+      {
+        status: "COMPLETION_PENDING",
+        disputedAt: null,
+        endAt: { lte: new Date(now.getTime() - AUTO_RELEASE_HOURS * 3_600_000) },
+      },
+    ],
+  };
+}
 
 const LIVE_STATUSES: BookingStatus[] = [
   "PENDING_PAYMENT",
@@ -80,7 +99,7 @@ export function bookingWhere(
 ): Prisma.BookingWhereInput {
   const and: Prisma.BookingWhereInput[] = [];
 
-  if (filters.view === "action") and.push({ status: { in: NEEDS_ACTION_STATUSES } });
+  if (filters.view === "action") and.push(needsActionWhere(now));
   if (filters.view === "upcoming") {
     and.push({ startAt: { gte: now }, status: { in: LIVE_STATUSES } });
   }

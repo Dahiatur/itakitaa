@@ -131,6 +131,10 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 
 ## Dated log
 
+### 2026-12-17
+
+- D074: "Did your class happen?" for students (app, email, SMS when on). The 12-hour auto-release now holds the payout when the student is silent and the tutor never clicked Join; admins release held classes with a reason. No schema change.
+
 ### 2026-12-13
 
 - D064: emails use the site's design (logo, brand colour, corners, footer band) from the published Design settings. No schema change.

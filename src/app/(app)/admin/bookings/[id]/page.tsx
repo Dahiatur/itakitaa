@@ -4,10 +4,12 @@ import type { Metadata } from "next";
 import { AdminBookingActions } from "@/components/admin/AdminBookingActions";
 import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
 import { AdminMaterials } from "@/components/admin/AdminMaterials";
+import { AdminReasonAction } from "@/components/admin/AdminReasonAction";
 import { AdminRescheduleForm } from "@/components/admin/AdminRescheduleForm";
 import { DateTime } from "luxon";
 import { TIMEZONE } from "@/config/booking";
 import { disputeReasonLabel } from "@/config/completion";
+import { isHeldForCheck } from "@/lib/class-check";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
 import { listMaterials } from "@/server/services/materials-service";
@@ -486,6 +488,26 @@ export default async function AdminBookingDetailPage({
         </div>
 
         <div className="space-y-4">
+          {isHeldForCheck(booking, new Date()) ? (
+            <section className="card border-accent/40 p-5">
+              <span className="pill bg-accent-soft text-accent">Waiting for a check</span>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                The tutor never clicked Join during this class and the student
+                hasn&apos;t said whether it happened, so the payout is on hold.
+                Ask the student (or the tutor for proof), then either mark it as
+                happened or record a no-show below.
+              </p>
+              <div className="mt-3">
+                <AdminReasonAction
+                  title="The class happened"
+                  description="Completes the class and puts the tutor's normal payout in the payouts queue."
+                  url={`/api/admin/bookings/${booking.id}/release`}
+                  buttonLabel="Release payout"
+                  placeholder="How you checked, e.g. student confirmed by phone at 3 pm"
+                />
+              </div>
+            </section>
+          ) : null}
           {(booking.status === "CONFIRMED" ||
             booking.status === "COMPLETION_PENDING") ? (
             <section className="card p-5">
