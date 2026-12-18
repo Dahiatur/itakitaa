@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18
 
 ## Claude Code skills (D057, D058)
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-14
 
 ## D075 flyer-wall touches (branch claude/project-thread-kumesz-blend)
 
-Seat ladder, receipt booking card, rubber stamps, tear-off time chips, hero paste strips and a footer line, borrowed from the demo in draft PR 20. Waiting on Farhan's OK before merge.
+Seat ladder, receipt booking card, rubber stamps, tear-off time chips, hero paste strips, a footer line, and blueprint-teal course cards with a dashed drawing frame, borrowed from the demo in draft PR 20 (which stays unmerged). Approved by Farhan and merged as PR 34. A preview build can force sample content with `SAMPLE_CONTENT=on`; production always follows the admin setting.
 
 ## Current status
 
