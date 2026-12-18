@@ -4,6 +4,7 @@ Last updated: 2026-12-18
 
 ## Status
 
+- D078 (wider page column, no red margin line, roomier hero headline): **done — lint, typecheck and 443 unit tests pass; local smoke at 390px, 1440px and 1920px**
 - D077 (no rates or commission in public copy, fees clause in Terms, For parents page removed): **done — lint, typecheck and unit tests pass**
 
 - Phase 0 (understand): **done**
