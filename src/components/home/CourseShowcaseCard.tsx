@@ -11,8 +11,8 @@ function splitCourse(label: string): { code: string | null; name: string } {
 }
 
 /**
- * A course as a notebook index card: white ruled paper with a red margin line,
- * ink title, and a highlighter swipe under the name on hover (D075).
+ * A course as a blueprint card: dark ballpoint blue with a faint grid, matching
+ * the blueprint bands on Home (D056, D075).
  */
 export function CourseShowcaseCard({
   course,
@@ -24,28 +24,23 @@ export function CourseShowcaseCard({
   return (
     <Link
       href={`/search?${new URLSearchParams({ q: course.label })}`}
-      className="lift group relative flex h-full min-h-44 flex-col overflow-hidden rounded-xl border border-rule bg-paper py-4 pl-6 pr-3 text-ink sm:py-5 sm:pl-9 sm:pr-5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint"
+      className="lift group relative flex h-full min-h-40 flex-col overflow-hidden rounded-xl border border-white/10 bg-ballpoint-dark p-4 text-white [background-image:linear-gradient(rgb(255_255_255/0.08)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.08)_1px,transparent_1px)] [background-size:20px_20px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint sm:p-5"
     >
-      {/* Ruled lines and the red margin line of a notebook index card. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 [background-image:repeating-linear-gradient(180deg,transparent_0,transparent_27px,color-mix(in_oklab,var(--color-ballpoint)_14%,transparent)_27px,color-mix(in_oklab,var(--color-ballpoint)_14%,transparent)_28px)] [background-position:0_12px]"
-      />
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 w-px bg-margin/50 sm:left-6" />
       {code ? (
-        <span className="relative font-display text-small font-bold tracking-wide text-ballpoint">{code}</span>
+        <span className="font-display text-small font-bold tracking-wide text-highlighter">{code}</span>
       ) : null}
-      <span lang="en" className="relative mt-1 font-display text-base font-bold leading-[1.2] text-balance break-words hyphens-auto sm:text-[1.375rem]">
-        <span className="bg-[linear-gradient(transparent_58%,var(--color-highlighter)_58%,var(--color-highlighter)_92%,transparent_92%)] bg-[length:0%_100%] bg-no-repeat transition-[background-size] duration-500 ease-out [box-decoration-break:clone] group-hover:bg-[length:100%_100%] group-focus-visible:bg-[length:100%_100%]">
-          {name}
-        </span>
+      <span
+        lang="en"
+        className="mt-1 font-display text-base font-bold leading-[1.2] text-balance break-words hyphens-auto sm:text-[1.375rem]"
+      >
+        {name}
       </span>
-      <span className="relative mt-auto flex items-center justify-between pt-6 text-small font-semibold text-muted">
+      <span className="mt-auto flex items-center justify-between pt-6 text-small font-semibold text-white/75">
         {course.tutorCount === 1 ? "1 tutor" : `${course.tutorCount} tutors`}
         <ArrowUpRight
           aria-hidden
           weight="bold"
-          className="size-5 text-ballpoint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          className="size-5 text-highlighter transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
         />
       </span>
     </Link>
