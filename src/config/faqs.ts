@@ -36,7 +36,7 @@ export function studentFaqs(rates: CommissionRates = DEFAULT_COMMISSION_RATES): 
     {
       question: "Can I choose a female tutor?",
       answer:
-        "Yes. Use the \"Female tutors only\" filter in search. Gender is never shown on public profiles and never affects search ranking.",
+        "Yes. Choose \"Female tutor\" under Tutor in the search filters. Gender is never shown on public profiles and never affects search ranking.",
     },
     {
       question: "How much does itakitaa charge?",

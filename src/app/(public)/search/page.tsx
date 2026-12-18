@@ -10,7 +10,6 @@ import {
 import { FilterSheetButton } from "@/components/tutors/FilterSheetButton";
 import { SearchPagination } from "@/components/tutors/SearchPagination";
 import { TutorFilters } from "@/components/tutors/TutorFilters";
-import { UNIVERSITIES } from "@/config/universities";
 import { getAppUrl } from "@/lib/env";
 import { toTutorSummary } from "@/lib/home";
 import { parseSearchFilters } from "@/lib/search";
@@ -24,7 +23,7 @@ const appUrl = getAppUrl();
 const searchMetadata: Metadata = {
   title: "Find a tutor",
   description:
-    "Find a verified senior who has completed your course. Filter by course code, university, price or female tutors only.",
+    "Find a verified senior who has completed your course. Filter by course code, university, price, or a male or female tutor.",
   alternates: { canonical: `${appUrl}/search` },
   openGraph: {
     type: "website",
@@ -55,7 +54,6 @@ export default async function SearchPage(props: {
   const { filters, error } = parseSearchFilters(searchParams);
   const chips = activeFilterChips(filters);
   const hasFilters = Boolean(filters.q || chips.length > 0);
-  const universities = UNIVERSITIES.map((university) => university.name);
 
   const results = error ? null : await searchTutors(filters);
   const firstResult =
@@ -86,7 +84,7 @@ export default async function SearchPage(props: {
             className="min-w-0 flex-1 lg:max-w-xl"
             hiddenFields={{
               university: filters.university,
-              female: filters.femaleOnly ? "1" : "",
+              gender: filters.gender.toLowerCase(),
               minPrice:
                 filters.minPrice === null ? "" : String(filters.minPrice),
               maxPrice:
@@ -97,7 +95,6 @@ export default async function SearchPage(props: {
             <FilterSheetButton count={chips.length}>
               <TutorFilters
                 filters={filters}
-                universities={universities}
                 idPrefix="sheet"
               />
             </FilterSheetButton>
@@ -130,7 +127,6 @@ export default async function SearchPage(props: {
             <h2 className="mb-4 text-title font-bold">Filters</h2>
             <TutorFilters
               filters={filters}
-              universities={universities}
               idPrefix="side"
             />
           </div>

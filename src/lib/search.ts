@@ -8,10 +8,14 @@ import {
   SEARCH_PAGE_SIZE,
 } from "@/config/quality";
 
+/** "" means any tutor. Only male and female are offered as filters (D076). */
+export type TutorGenderFilter = "" | "MALE" | "FEMALE";
+
 export type SearchFilters = {
   q: string;
+  /** A university's full name, a group value ("public", "private"), or "". */
   university: string;
-  femaleOnly: boolean;
+  gender: TutorGenderFilter;
   minPrice: number | null;
   maxPrice: number | null;
   page: number;
@@ -74,9 +78,17 @@ export function parseSearchFilters(
 ): SearchFilterParseResult {
   const q = firstValue(raw.q).trim().slice(0, 120);
   const university = firstValue(raw.university).trim().slice(0, 160);
-  const femaleOnly = ["1", "true", "on", "yes"].includes(
+  const genderRaw = firstValue(raw.gender).trim().toLowerCase();
+  // `female=1` is the old checkbox; shared links still use it.
+  const legacyFemale = ["1", "true", "on", "yes"].includes(
     firstValue(raw.female).trim().toLowerCase(),
   );
+  const gender: TutorGenderFilter =
+    genderRaw === "male"
+      ? "MALE"
+      : genderRaw === "female" || legacyFemale
+        ? "FEMALE"
+        : "";
 
   const min = parsePrice(firstValue(raw.minPrice), "minimum price");
   const max = parsePrice(firstValue(raw.maxPrice), "maximum price");
@@ -103,7 +115,7 @@ export function parseSearchFilters(
     filters: {
       q,
       university,
-      femaleOnly,
+      gender,
       minPrice: min.value,
       maxPrice: max.value,
       page,
@@ -116,7 +128,7 @@ export function parseSearchFilters(
 export function buildSearchHref(
   filters: Pick<
     SearchFilters,
-    "q" | "university" | "femaleOnly" | "minPrice" | "maxPrice" | "page"
+    "q" | "university" | "gender" | "minPrice" | "maxPrice" | "page"
   >,
   overrides: { page?: number } = {},
 ): string {
@@ -124,7 +136,7 @@ export function buildSearchHref(
 
   if (filters.q) params.set("q", filters.q);
   if (filters.university) params.set("university", filters.university);
-  if (filters.femaleOnly) params.set("female", "1");
+  if (filters.gender) params.set("gender", filters.gender.toLowerCase());
   if (filters.minPrice !== null) params.set("minPrice", String(filters.minPrice));
   if (filters.maxPrice !== null) params.set("maxPrice", String(filters.maxPrice));
 

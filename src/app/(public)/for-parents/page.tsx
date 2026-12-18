@@ -76,7 +76,7 @@ export default function ForParentsPage() {
           >
             All communication happens in the in-app chat. Any conversation can
             be reported in one tap and is reviewed by our team. Students can
-            also choose to see female tutors only.
+            also choose to see only female or only male tutors.
           </Card>
         </div>
       </section>
