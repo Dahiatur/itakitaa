@@ -11,7 +11,7 @@ function splitCourse(label: string): { code: string | null; name: string } {
 }
 
 /**
- * A course as a blueprint drawing: deep navy, faint grid, dashed frame and corner ticks, matching
+ * A course as a blueprint drawing: dark blueprint teal, faint grid, dashed frame and corner ticks, matching
  * the blueprint bands on Home (D056, D075).
  */
 export function CourseShowcaseCard({
@@ -24,7 +24,7 @@ export function CourseShowcaseCard({
   return (
     <Link
       href={`/search?${new URLSearchParams({ q: course.label })}`}
-      className="lift group relative flex h-full min-h-40 flex-col overflow-hidden rounded-xl bg-[#101a52] p-4 text-white [background-image:linear-gradient(rgb(255_255_255/0.08)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.08)_1px,transparent_1px)] [background-size:20px_20px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint sm:p-5"
+      className="lift group relative flex h-full min-h-40 flex-col overflow-hidden rounded-xl bg-[#0f3d4a] p-4 text-white [background-image:linear-gradient(rgb(255_255_255/0.08)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.08)_1px,transparent_1px)] [background-size:20px_20px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint sm:p-5"
     >
       {/* Drawing frame: dashed inner border with highlighter corner ticks. */}
       <span aria-hidden className="pointer-events-none absolute inset-2 rounded-lg border border-dashed border-white/30" />
