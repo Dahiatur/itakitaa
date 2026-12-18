@@ -284,7 +284,7 @@ export function RegisterForm({
                 <option value="OTHER">Other</option>
               </select>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Used only for the &ldquo;female tutors only&rdquo; filter. It is
+                Used only for the male or female tutor filter in search. It is
                 never shown on your profile.
               </p>
               {fieldErrors.gender ? (

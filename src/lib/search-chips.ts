@@ -1,3 +1,4 @@
+import { findUniversityGroup } from "@/config/universities";
 import { buildSearchHref, type SearchFilters } from "@/lib/search";
 
 export type ActiveFilterChip = {
@@ -16,7 +17,7 @@ export function activeFilterChips(filters: SearchFilters): ActiveFilterChip[] {
   if (filters.university) {
     chips.push({
       key: "university",
-      label: filters.university,
+      label: findUniversityGroup(filters.university)?.label ?? filters.university,
       removeHref: buildSearchHref({ ...base, university: "" }),
     });
   }
@@ -33,11 +34,11 @@ export function activeFilterChips(filters: SearchFilters): ActiveFilterChip[] {
       removeHref: buildSearchHref({ ...base, minPrice: null, maxPrice: null }),
     });
   }
-  if (filters.femaleOnly) {
+  if (filters.gender) {
     chips.push({
-      key: "female",
-      label: "Female tutors only",
-      removeHref: buildSearchHref({ ...base, femaleOnly: false }),
+      key: "gender",
+      label: filters.gender === "FEMALE" ? "Female tutor" : "Male tutor",
+      removeHref: buildSearchHref({ ...base, gender: "" }),
     });
   }
   return chips;

@@ -54,7 +54,7 @@ function baseFilters(overrides: Partial<SearchFilters> = {}): SearchFilters {
   return {
     q: "",
     university: "",
-    femaleOnly: false,
+    gender: "",
     minPrice: null,
     maxPrice: null,
     page: 1,
@@ -305,7 +305,7 @@ describeWithDatabase("public search and tutor profiles", () => {
   );
 
   it(
-    "filters by exact university, female-only, and price range",
+    "filters by exact university, university group, gender, and price range",
     async () => {
       const byUniversity = await searchTutors(
         baseFilters({
@@ -318,12 +318,32 @@ describeWithDatabase("public search and tutor profiles", () => {
         new Set([alpha.profileId, delta.profileId]),
       );
 
+      const publicUni = await searchTutors(
+        baseFilters({ q: suffix, university: "public" }),
+        prisma,
+      );
+      expect(new Set(publicUni.results.map((tutor) => tutor.id))).toEqual(
+        new Set([alpha.profileId, beta.profileId, gamma.profileId, delta.profileId]),
+      );
+      const privateUni = await searchTutors(
+        baseFilters({ q: suffix, university: "private" }),
+        prisma,
+      );
+      expect(privateUni.results).toEqual([]);
+
       const femaleOnly = await searchTutors(
-        baseFilters({ q: suffix, femaleOnly: true }),
+        baseFilters({ q: suffix, gender: "FEMALE" }),
         prisma,
       );
       expect(new Set(femaleOnly.results.map((tutor) => tutor.id))).toEqual(
         new Set([alpha.profileId, gamma.profileId]),
+      );
+      const maleOnly = await searchTutors(
+        baseFilters({ q: suffix, gender: "MALE" }),
+        prisma,
+      );
+      expect(new Set(maleOnly.results.map((tutor) => tutor.id))).toEqual(
+        new Set([beta.profileId, delta.profileId]),
       );
 
       const cheap = await searchTutors(

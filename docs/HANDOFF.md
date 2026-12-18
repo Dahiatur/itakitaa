@@ -6,6 +6,10 @@ Last updated: 2026-12-18
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
 
+## D076 search filters (branch claude/project-thread-vdcq8x)
+
+Tutor filter is Any / Male tutor / Female tutor; university filter starts with Public university and Private university, then 24 named universities grouped by kind. No migration.
+
 ## D075 flyer-wall touches (branch claude/project-thread-kumesz-blend)
 
 Seat ladder, receipt booking card, rubber stamps, tear-off time chips, hero paste strips, a footer line, and blueprint-teal course cards with a dashed drawing frame, borrowed from the demo in draft PR 20 (which stays unmerged). Approved by Farhan and merged as PR 34. A preview build can force sample content with `SAMPLE_CONTENT=on`; production always follows the admin setting.
@@ -24,7 +28,7 @@ Milestones 1–10 are complete in code and verified locally, and D030 moved the 
 - local-disk uploads in dev and R2 presigned POST uploads when configured;
 - guarded draft → review → approve/reject transitions with emails and audit rows;
 - owner preview and an admin verification queue;
-- public search at `/search` with query, university, female-only, and price filters;
+- public search at `/search` with query, university (or public/private group), male/female tutor, and price filters (D076);
 - score-based ranking, 20-per-page pagination, and honest empty states;
 - server-rendered public tutor profiles at `/tutors/[slug]` with the Meet link and email kept private;
 - weekly availability editing at `/tutor/availability` for approved tutors;

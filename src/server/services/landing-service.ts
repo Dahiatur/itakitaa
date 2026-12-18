@@ -64,7 +64,7 @@ export async function getFeaturedTutors(
     {
       q: "",
       university: "",
-      femaleOnly: false,
+      gender: "",
       minPrice: null,
       maxPrice: null,
       page: 1,

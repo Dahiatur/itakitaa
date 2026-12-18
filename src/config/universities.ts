@@ -6,7 +6,11 @@ export type University = {
   slug: string;
   /** Where the campus is, shown on its landing page. */
   city: string;
+  /** Public (government) or private, for the search filter groups (D076). */
+  kind: UniversityKind;
 };
+
+export type UniversityKind = "PUBLIC" | "PRIVATE";
 
 /**
  * Known university domains. Any other .edu.bd / .ac.bd address is accepted
@@ -16,6 +20,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Shahjalal University of Science and Technology",
     shortName: "SUST",
+    kind: "PUBLIC",
     slug: "sust",
     city: "Sylhet",
     domains: ["sust.edu", "student.sust.edu"],
@@ -23,6 +28,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Bangladesh University of Engineering and Technology",
     shortName: "BUET",
+    kind: "PUBLIC",
     slug: "buet",
     city: "Dhaka",
     domains: ["buet.ac.bd", "student.buet.ac.bd"],
@@ -30,6 +36,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "University of Dhaka",
     shortName: "DU",
+    kind: "PUBLIC",
     slug: "du",
     city: "Dhaka",
     domains: ["du.ac.bd", "student.du.ac.bd"],
@@ -37,6 +44,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Chittagong University of Engineering and Technology",
     shortName: "CUET",
+    kind: "PUBLIC",
     slug: "cuet",
     city: "Chattogram",
     domains: ["cuet.ac.bd", "student.cuet.ac.bd"],
@@ -44,6 +52,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Rajshahi University of Engineering and Technology",
     shortName: "RUET",
+    kind: "PUBLIC",
     slug: "ruet",
     city: "Rajshahi",
     domains: ["ruet.ac.bd", "student.ruet.ac.bd"],
@@ -51,6 +60,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Khulna University of Engineering and Technology",
     shortName: "KUET",
+    kind: "PUBLIC",
     slug: "kuet",
     city: "Khulna",
     domains: ["kuet.ac.bd", "student.kuet.ac.bd"],
@@ -58,6 +68,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Jahangirnagar University",
     shortName: "JU",
+    kind: "PUBLIC",
     slug: "ju",
     city: "Savar, Dhaka",
     domains: ["juniv.edu"],
@@ -65,6 +76,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "Islamic University of Technology",
     shortName: "IUT",
+    kind: "PUBLIC",
     slug: "iut",
     city: "Gazipur",
     domains: ["iut-dhaka.edu"],
@@ -72,6 +84,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "BRAC University",
     shortName: "BRACU",
+    kind: "PRIVATE",
     slug: "bracu",
     city: "Dhaka",
     domains: ["bracu.ac.bd", "g.bracu.ac.bd"],
@@ -79,6 +92,7 @@ export const UNIVERSITIES: University[] = [
   {
     name: "North South University",
     shortName: "NSU",
+    kind: "PRIVATE",
     slug: "nsu",
     city: "Dhaka",
     domains: ["northsouth.edu"],
@@ -86,9 +100,114 @@ export const UNIVERSITIES: University[] = [
   {
     name: "American International University-Bangladesh",
     shortName: "AIUB",
+    kind: "PRIVATE",
     slug: "aiub",
     city: "Dhaka",
     domains: ["aiub.edu"],
+  },
+  {
+    name: "University of Rajshahi",
+    shortName: "RU",
+    slug: "ru",
+    city: "Rajshahi",
+    kind: "PUBLIC",
+    domains: ["ru.ac.bd"],
+  },
+  {
+    name: "University of Chittagong",
+    shortName: "CU",
+    slug: "cu",
+    city: "Chattogram",
+    kind: "PUBLIC",
+    domains: ["cu.ac.bd"],
+  },
+  {
+    name: "Khulna University",
+    shortName: "KU",
+    slug: "ku",
+    city: "Khulna",
+    kind: "PUBLIC",
+    domains: ["ku.ac.bd"],
+  },
+  {
+    name: "Jagannath University",
+    shortName: "JnU",
+    slug: "jnu",
+    city: "Dhaka",
+    kind: "PUBLIC",
+    domains: ["jnu.ac.bd"],
+  },
+  {
+    name: "Bangladesh Agricultural University",
+    shortName: "BAU",
+    slug: "bau",
+    city: "Mymensingh",
+    kind: "PUBLIC",
+    domains: ["bau.edu.bd"],
+  },
+  {
+    name: "Military Institute of Science and Technology",
+    shortName: "MIST",
+    slug: "mist",
+    city: "Dhaka",
+    kind: "PUBLIC",
+    domains: ["mist.ac.bd"],
+  },
+  {
+    name: "Bangladesh University of Professionals",
+    shortName: "BUP",
+    slug: "bup",
+    city: "Dhaka",
+    kind: "PUBLIC",
+    domains: ["bup.edu.bd"],
+  },
+  {
+    name: "East West University",
+    shortName: "EWU",
+    slug: "ewu",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["ewubd.edu"],
+  },
+  {
+    name: "Independent University, Bangladesh",
+    shortName: "IUB",
+    slug: "iub",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["iub.edu.bd"],
+  },
+  {
+    name: "United International University",
+    shortName: "UIU",
+    slug: "uiu",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["uiu.ac.bd"],
+  },
+  {
+    name: "Ahsanullah University of Science and Technology",
+    shortName: "AUST",
+    slug: "aust",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["aust.edu"],
+  },
+  {
+    name: "Daffodil International University",
+    shortName: "DIU",
+    slug: "diu",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["diu.edu.bd"],
+  },
+  {
+    name: "University of Liberal Arts Bangladesh",
+    shortName: "ULAB",
+    slug: "ulab",
+    city: "Dhaka",
+    kind: "PRIVATE",
+    domains: ["ulab.edu.bd"],
   },
 ];
 
@@ -152,4 +271,32 @@ export function suggestUniversityFromEmail(email: string): string | null {
     return "Other university";
   }
   return null;
+}
+
+/** Search filter values for "any public / any private university" (D076). */
+export const UNIVERSITY_GROUPS: Array<{ value: string; label: string; kind: UniversityKind }> = [
+  { value: "public", label: "Public university", kind: "PUBLIC" },
+  { value: "private", label: "Private university", kind: "PRIVATE" },
+];
+
+export function findUniversityGroup(value: string) {
+  return UNIVERSITY_GROUPS.find((group) => group.value === value.trim().toLowerCase());
+}
+
+/**
+ * Every name a tutor profile may store for a university of this kind: full
+ * names, plus short names for older rows (see findUniversityByName).
+ */
+export function universityNamesOfKind(kind: UniversityKind): string[] {
+  return UNIVERSITIES.filter((university) => university.kind === kind).flatMap(
+    (university) => [university.name, university.shortName],
+  );
+}
+
+/** Whether a stored university name passes the search filter value. */
+export function matchesUniversityFilter(stored: string | null | undefined, filter: string): boolean {
+  if (!filter) return true;
+  const group = findUniversityGroup(filter);
+  if (group) return findUniversityByName(stored)?.kind === group.kind;
+  return stored === filter;
 }

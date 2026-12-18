@@ -4,7 +4,7 @@ import { activeFilterChips } from "@/lib/search-chips";
 const none = {
   q: "EEE 101",
   university: "",
-  femaleOnly: false,
+  gender: "" as const,
   minPrice: null,
   maxPrice: null,
   page: 3,
@@ -19,20 +19,26 @@ describe("activeFilterChips", () => {
     const chips = activeFilterChips({
       ...none,
       university: "SUST",
-      femaleOnly: true,
+      gender: "FEMALE",
       minPrice: 200,
       maxPrice: null,
     });
     expect(chips.map((c) => c.label)).toEqual([
       "SUST",
       "From ৳200",
-      "Female tutors only",
+      "Female tutor",
     ]);
     const uni = chips[0]!.removeHref;
     expect(uni).toContain("q=EEE+101");
-    expect(uni).toContain("female=1");
+    expect(uni).toContain("gender=female");
     expect(uni).not.toContain("university=");
     expect(uni).not.toContain("page=");
+  });
+
+  it("names university groups in plain words", () => {
+    expect(activeFilterChips({ ...none, university: "private" })[0]!.label).toBe(
+      "Private university",
+    );
   });
 
   it("labels a full price range", () => {

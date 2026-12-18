@@ -28,7 +28,7 @@ function filters(overrides: Partial<SearchFilters> = {}): SearchFilters {
   return {
     q: "",
     university: "",
-    femaleOnly: false,
+    gender: "",
     minPrice: null,
     maxPrice: null,
     page: 1,
@@ -227,7 +227,7 @@ describe("filter parsing", () => {
       q: "  EEE 101 ",
       university:
         "Shahjalal University of Science and Technology",
-      female: "1",
+      gender: "female",
       minPrice: "150",
       maxPrice: "300",
       page: "2",
@@ -238,15 +238,18 @@ describe("filter parsing", () => {
     expect(parsed.university).toBe(
       "Shahjalal University of Science and Technology",
     );
-    expect(parsed.femaleOnly).toBe(true);
+    expect(parsed.gender).toBe("FEMALE");
     expect(parsed.minPrice).toBe(150);
     expect(parsed.maxPrice).toBe(300);
     expect(parsed.page).toBe(2);
   });
 
-  it("treats a missing female checkbox as off", () => {
-    expect(parseSearchFilters({}).filters.femaleOnly).toBe(false);
-    expect(parseSearchFilters({ female: "on" }).filters.femaleOnly).toBe(true);
+  it("reads the tutor gender filter, including old female=1 links", () => {
+    expect(parseSearchFilters({}).filters.gender).toBe("");
+    expect(parseSearchFilters({ gender: "male" }).filters.gender).toBe("MALE");
+    expect(parseSearchFilters({ gender: "Female" }).filters.gender).toBe("FEMALE");
+    expect(parseSearchFilters({ gender: "other" }).filters.gender).toBe("");
+    expect(parseSearchFilters({ female: "on" }).filters.gender).toBe("FEMALE");
   });
 
   it("rejects prices outside the tutor range", () => {
@@ -312,7 +315,7 @@ describe("search URLs", () => {
       filters({
         q: "EEE 101",
         university: "University of Dhaka",
-        femaleOnly: true,
+        gender: "MALE",
         minPrice: 150,
         maxPrice: 250,
         page: 2,
@@ -324,7 +327,7 @@ describe("search URLs", () => {
     expect(url.pathname).toBe("/search");
     expect(url.searchParams.get("q")).toBe("EEE 101");
     expect(url.searchParams.get("university")).toBe("University of Dhaka");
-    expect(url.searchParams.get("female")).toBe("1");
+    expect(url.searchParams.get("gender")).toBe("male");
     expect(url.searchParams.get("minPrice")).toBe("150");
     expect(url.searchParams.get("maxPrice")).toBe("250");
     expect(url.searchParams.get("page")).toBe("3");

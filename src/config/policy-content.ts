@@ -496,7 +496,7 @@ const privacy: PolicySection[] = [
         kind: "list",
         items: [
           "Create and secure your account, verify your email, and reset your password.",
-          "Show honest tutor profiles and let students search by course, university, price, or female tutors only.",
+          "Show honest tutor profiles and let students search by course, university, price, or a male or female tutor.",
           "Hold a slot, review payment evidence, confirm a booking, and release the Meet link at the right time.",
           "Run chat, safety reports, disputes, refunds, and payouts.",
           "Send transactional email such as verification, reminders, receipts, and safety updates.",
