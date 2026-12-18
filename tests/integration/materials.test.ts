@@ -9,6 +9,7 @@ import {
   createMaterialUpload,
   getMaterialForDownload,
   listMaterials,
+  releaseHeldMaterial,
   removeMaterial,
 } from "@/server/services/materials-service";
 import { writeLocalMaterial } from "@/server/storage/materials";
@@ -82,7 +83,6 @@ describeWithDatabase("class materials (D067)", () => {
       userId: tutor.id,
       key,
       fileName: "Week 1 notes.docx",
-      attested: true,
       client: prisma,
     });
   }
@@ -114,24 +114,22 @@ describeWithDatabase("class materials (D067)", () => {
     await prisma.$disconnect();
   }, 120_000);
 
-  it("only lets the tutor of a confirmed booking start an upload, with the tick", async () => {
+  it("only lets the tutor of a confirmed booking start an upload", async () => {
     const pending = await seedBooking("PENDING_PAYMENT");
     const confirmed = await seedBooking("CONFIRMED");
-    const start = (bookingId: string, userId: string, attested: unknown) =>
+    const start = (bookingId: string, userId: string) =>
       createMaterialUpload({
         bookingId,
         userId,
         fileName: "notes.pdf",
         contentType: "application/pdf",
         size: 1000,
-        attested,
         client: prisma,
       });
 
-    await expect(start(confirmed.id, tutor.id, false)).rejects.toMatchObject({ code: "ATTESTATION_REQUIRED" });
-    await expect(start(confirmed.id, student.id, true)).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(start(pending.id, tutor.id, true)).rejects.toMatchObject({ code: "MATERIALS_CLOSED" });
-    const ticket = await start(confirmed.id, tutor.id, true);
+    await expect(start(confirmed.id, student.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(start(pending.id, tutor.id)).rejects.toMatchObject({ code: "MATERIALS_CLOSED" });
+    const ticket = await start(confirmed.id, tutor.id);
     expect(ticket.key).toMatch(new RegExp(`^class-materials/${tutor.id}/.+\\.pdf$`));
   });
 
@@ -161,12 +159,27 @@ describeWithDatabase("class materials (D067)", () => {
     expect((await listMaterials(booking.id, { id: "admin", role: "ADMIN" }, prisma)).rows).toHaveLength(1);
   });
 
-  it("refuses a file with a phone number and flags one with an outside link", async () => {
+  it("quietly holds a file with a phone number and flags one with an outside link", async () => {
     const booking = await seedBooking("CONFIRMED");
+    const held = await upload(booking.id, docx("Call me on 01712-345678"));
+    expect(held.heldAt).not.toBeNull();
+    // The tutor sees it as shared; the student doesn't see it or get an email.
+    expect((await listMaterials(booking.id, tutor, prisma)).rows.map((row) => row.id)).toEqual([held.id]);
+    expect((await listMaterials(booking.id, student, prisma)).rows).toEqual([]);
     await expect(
-      upload(booking.id, docx("Call me on 01712-345678")),
-    ).rejects.toMatchObject({ code: "CONTACT_DETAILS_IN_FILE" });
-    expect(await prisma.classMaterial.count({ where: { bookingId: booking.id } })).toBe(0);
+      getMaterialForDownload({ bookingId: booking.id, materialId: held.id, user: student, client: prisma }),
+    ).rejects.toMatchObject({ code: "MATERIAL_NOT_FOUND" });
+    expect(
+      await prisma.emailLog.count({ where: { bookingId: booking.id, type: "MATERIALS_ADDED" } }),
+    ).toBe(0);
+    const heldFlags = await prisma.fraudFlag.findMany({ where: { materialId: held.id } });
+    expect(heldFlags.map((flag) => flag.type)).toEqual(["PHONE_NUMBER"]);
+
+    expect(await releaseHeldMaterial(held.id, booking.id, new Date(), prisma)).toBe(true);
+    expect((await listMaterials(booking.id, student, prisma)).rows.map((row) => row.id)).toEqual([held.id]);
+    expect(
+      await prisma.emailLog.count({ where: { bookingId: booking.id, type: "MATERIALS_ADDED" } }),
+    ).toBe(1);
 
     const linked = await upload(booking.id, docx("Notes", ["https://t.me/rafi"]));
     const flags = await prisma.fraudFlag.findMany({ where: { materialId: linked.id } });

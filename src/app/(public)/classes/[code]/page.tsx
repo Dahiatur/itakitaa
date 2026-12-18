@@ -13,6 +13,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import {
   cohortWhenLabel,
+  cohortSeatPrices,
   seatsLabel,
 } from "@/components/cohorts/CohortSummaryCard";
 import { JoinCohortButton } from "@/components/cohorts/JoinCohortButton";
@@ -164,7 +165,13 @@ export default async function CohortPage({
                 {seat || full || cancelled ? "starting seat price" : "your price if you join now"}
               </span>
             </div>
-            <SeatMeter className="mt-4" capacity={cohort.capacity} taken={taken} showLabel={false} />
+            <SeatMeter
+              className="mt-4"
+              capacity={cohort.capacity}
+              taken={taken}
+              seatPrices={cancelled ? undefined : cohortSeatPrices(cohort)}
+              showLabel={false}
+            />
             <p className="mt-2 text-small font-semibold">
               {cancelled ? "Cancelled" : seatsLabel(cohort.seats.left, cohort.capacity)}
             </p>

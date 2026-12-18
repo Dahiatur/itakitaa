@@ -9,10 +9,14 @@ import {
   ButtonLink,
   Chip,
   Price,
+  Receipt,
+  ReceiptRow,
   Stamp,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
+import { findUniversityByName } from "@/config/universities";
 import { MIN_REVIEWS_FOR_RATING, shouldShowRating } from "@/lib/format";
+import { subjectsForTutor } from "@/lib/seo-landing";
 import type { PublicCohort } from "@/server/services/cohort-service";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
@@ -166,6 +170,7 @@ export function PublicTutorProfileView({
                 We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
               </p>
             )}
+            <MoreTutorsLinks tutor={tutor} />
           </section>
 
           <section className="mt-6" aria-labelledby="demo-heading">
@@ -254,13 +259,18 @@ export function PublicTutorProfileView({
 
         {/* Desktop: booking card beside the profile. */}
         <aside className="hidden md:block">
-          <div className="sticky top-24 rounded-card border border-rule p-5">
+          <Receipt className="sticky top-24">
             <Price
               amount={tutor.hourlyRate}
               per="hour"
               className="text-[1.75rem]"
             />
             <p className="mt-2 text-small text-muted">{bookingNote}</p>
+            <div className="mt-3">
+              <ReceiptRow label="Session" value={`${SESSION_MINUTES} min on Google Meet`} />
+              <ReceiptRow label="Pay with" value="bKash" />
+              <ReceiptRow label="Tutor is paid" value="After the session" />
+            </div>
             <BookAction
               href={booking.href}
               sample={booking.sample}
@@ -271,7 +281,10 @@ export function PublicTutorProfileView({
               Your payment is held until the session takes place. If your tutor
               doesn&apos;t attend, you receive a full refund.
             </p>
-          </div>
+            <p className="mt-3 text-center">
+              <span className="stamp">Payment held by itakitaa</span>
+            </p>
+          </Receipt>
         </aside>
       </div>
 
@@ -323,5 +336,33 @@ function BookAction({
     <Button disabled block={block} className={className}>
       No open times
     </Button>
+  );
+}
+
+/** Links to the subject and university pages this tutor appears on (D073). */
+function MoreTutorsLinks({ tutor }: { tutor: PublicTutorProfile }) {
+  const university = findUniversityByName(tutor.university);
+  const links = [
+    ...subjectsForTutor(tutor).map((subject) => ({
+      href: `/subjects/${subject.slug}`,
+      label: `More ${subject.shortName} tutors`,
+    })),
+    ...(university
+      ? [{ href: `/universities/${university.slug}`, label: `More tutors from ${university.shortName}` }]
+      : []),
+  ];
+  if (links.length === 0) return null;
+  return (
+    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-small">
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="font-semibold text-ballpoint underline-offset-2 hover:underline"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </p>
   );
 }

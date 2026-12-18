@@ -19,7 +19,7 @@ const cachedRead = unstable_cache(
   () => readPlatformSettings(prisma),
   // Bump the version whenever PlatformSettings changes shape, so a copy cached
   // by an older deployment is never read as the new shape.
-  ["platform-settings-v2"],
+  ["platform-settings-v3"],
   { tags: [PLATFORM_SETTINGS_TAG], revalidate: 300 },
 );
 
@@ -35,6 +35,10 @@ export const getPlatformSettings = cache(
 );
 
 export async function isSampleContentOn(): Promise<boolean> {
+  // A preview build can force sample content on with SAMPLE_CONTENT=on, so a
+  // design preview has something to show without touching the shared
+  // database setting. Production always follows the admin setting.
+  if (process.env.VERCEL_ENV !== "production" && process.env.SAMPLE_CONTENT === "on") return true;
   return (await getPlatformSettings()).sampleContent;
 }
 

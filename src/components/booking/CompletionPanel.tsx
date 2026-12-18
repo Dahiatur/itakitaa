@@ -34,6 +34,8 @@ export function CompletionPanel(props: {
   otherName: string;
   autoReleaseAtIso: string;
   initiallyConfirmed: boolean;
+  /** Past the 12-hour release and held for a check (D074). */
+  held?: boolean;
 }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(props.initiallyConfirmed);
@@ -92,13 +94,28 @@ export function CompletionPanel(props: {
 
   return (
     <section className="card border-brand/30 p-5 sm:p-6">
-      <h2 className="text-base font-bold">How did the session go?</h2>
-      <p className="mt-1 text-sm leading-6 text-muted">
-        Please confirm the session so{" "}
-        {props.isStudent ? "your tutor can be paid" : "your payout can be released"}.
-        If no one confirms or raises a concern, it completes automatically on{" "}
-        {deadline}.
-      </p>
+      <h2 className="text-base font-bold">
+        {props.isStudent ? "Did your class happen?" : "How did the session go?"}
+      </h2>
+      {props.held ? (
+        <p className="mt-1 text-sm leading-6 text-muted">
+          {props.isStudent
+            ? "We're holding the payment until you tell us. If the class happened, tap yes. If it didn't, tell us and we'll sort out a refund or a new time."
+            : "We didn't see you open the class with the Join button, so the payout is waiting for a quick check. Our team may get in touch with the student."}
+        </p>
+      ) : props.isStudent ? (
+        <p className="mt-1 text-sm leading-6 text-muted">
+          Tell us whether {props.otherName} taught your class. If we don&apos;t
+          hear from you by {deadline}, we&apos;ll take it as a yes and pay your
+          tutor.
+        </p>
+      ) : (
+        <p className="mt-1 text-sm leading-6 text-muted">
+          Please confirm the session so your payout can be released. It
+          completes automatically on {deadline} if you opened the class with
+          the Join button here, or once the student says it happened.
+        </p>
+      )}
 
       {confirmation && completed ? (
         <div className="success-box mt-4" role="status">
@@ -119,7 +136,11 @@ export function CompletionPanel(props: {
           onClick={() => void confirmSession()}
           disabled={confirming || reporting}
         >
-          {confirming ? "Saving…" : "Confirm the session took place"}
+          {confirming
+            ? "Saving…"
+            : props.isStudent
+              ? "Yes, the class happened"
+              : "Confirm the session took place"}
         </button>
       ) : (
         <p className="mt-4 rounded-xl border border-brand/20 bg-brand-soft px-3.5 py-3 text-sm leading-6 text-brand-dark">
@@ -135,7 +156,7 @@ export function CompletionPanel(props: {
           onClick={() => setDisputeOpen(true)}
           disabled={confirming || reporting}
         >
-          Report a problem
+          {props.isStudent ? "No, there was a problem" : "Report a problem"}
         </button>
       ) : (
         <div className="mt-4 rounded-xl border border-danger/20 bg-danger-soft/40 p-4">

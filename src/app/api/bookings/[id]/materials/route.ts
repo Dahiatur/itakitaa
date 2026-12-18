@@ -26,13 +26,11 @@ const bodySchema = z.discriminatedUnion("step", [
     fileName: z.string().min(1).max(200),
     contentType: z.string().max(200),
     size: z.number().int().positive(),
-    attested: z.boolean(),
   }),
   z.object({
     step: z.literal("finish"),
     key: z.string().min(1).max(300),
     fileName: z.string().min(1).max(200),
-    attested: z.boolean(),
   }),
 ]);
 
@@ -79,7 +77,6 @@ export async function POST(
         fileName: body.fileName,
         contentType: body.contentType,
         size: body.size,
-        attested: body.attested,
       });
       return jsonOk(ticket);
     }
@@ -89,7 +86,6 @@ export async function POST(
       userId: user.id,
       key: body.key,
       fileName: body.fileName,
-      attested: body.attested,
     });
     return jsonOk({ material: toMaterialDto(material) }, 201);
   } catch (error) {

@@ -5,11 +5,15 @@ Last updated: 2026-12-18
 ## Latest: 2026-12-18 — D076 public copy without rates or commission
 
 - Public pages, FAQs and Terms no longer quote the ৳150–৳350 range or commission percentages; the earnings calculator is gone. Terms have a "Fees and commission" section saying these may change at itakitaa's discretion.
-- `/for-parents` is removed and redirects to `/` (next.config.js). Commission logic and admin settings are unchanged.
+- `/for-parents` is removed and redirects to `/` (next.config.js); the parent-updates page now links to About instead. Commission logic and admin settings are unchanged.
 
 ## Claude Code skills (D057, D058)
 
 168 vetted skills live in `.claude/skills` (see its README); no hooks are installed. Impeccable runs without its auto hooks and with telemetry off (`.impeccable/config.json`).
+
+## D075 flyer-wall touches (branch claude/project-thread-kumesz-blend)
+
+Seat ladder, receipt booking card, rubber stamps, tear-off time chips, hero paste strips, a footer line, and blueprint-teal course cards with a dashed drawing frame, borrowed from the demo in draft PR 20 (which stays unmerged). Approved by Farhan and merged as PR 34. A preview build can force sample content with `SAMPLE_CONTENT=on`; production always follows the admin setting.
 
 ## Current status
 
@@ -82,6 +86,45 @@ M6 reads the existing `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`
 The real Supabase project is connected and migrated. Runtime uses the **session pooler** on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; this was about 5x faster than the transaction pooler. `getCurrentUser()` is cached per request, the header reads the JWT for display, and admin counts use one raw SQL query. Restart `npm run dev` after any `.env` change.
 
 ## Last completed
+
+### 2026-12-17 — D074 class check before payout
+
+- Students are asked "Did your class happen?" (booking page, email, and SMS when the SMS reminders setting is on). Silence for 12 hours still pays the tutor, unless the tutor never clicked Join during the class: then the class is held for the team.
+- Held classes: admin overview alert, bookings "Needs action" view, and a "The class happened / Release payout" action with a reason on the booking page. No-shows still go through the no-show page.
+- No schema change, no migration, no new environment variables. Tests: `tests/unit/class-check.test.ts`, `tests/integration/class-check.test.ts`.
+- Tell tutors: always open the class with the Join button on the booking page, not a saved Meet link.
+
+### 2026-12-14 — D073 subject and university landing pages
+
+- New public pages: `/subjects`, `/subjects/[subject]`, `/subjects/[subject]/[university]`, `/universities`, `/universities/[university]`. Taxonomy in `src/config/seo-subjects.ts`, university slugs and cities in `src/config/universities.ts`, rules in `src/lib/seo-landing.ts` (unit-tested in `tests/unit/seo-landing.test.ts`), data in `src/server/services/seo-landing-service.ts`.
+- Indexed only with 2+ real tutors and never while sample content is on; the sitemap follows the same rule. Filtered search is `noindex, follow`; sample tutor profiles are `noindex`.
+- After merge: submit `/sitemap.xml` in Google Search Console once sample content is off. Production shows sample tutors today, so none of these pages are indexed yet, by design.
+
+### 2026-12-14 — D072 error and uptime alerts
+
+- Sentry (`@sentry/nextjs` 11): `src/instrumentation.ts`, `src/instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, error boundaries, and `logger.error` all report. Shared options and scrubbing in `src/lib/monitoring.ts`. Off until `NEXT_PUBLIC_SENTRY_DSN` is set.
+- Browser reports go through `/sentry-tunnel` on our own domain (CSP unchanged).
+- `/api/cron/tick` checks in to Sentry Crons as `cron-tick`; `/api/health` is `no-store` for UptimeRobot.
+- Setup steps for Farhan: `docs/LAUNCH.md` > Monitoring and alerts.
+
+### 2026-12-14 — D071 class reminders, scheduler and review prompts
+
+- Production had no scheduler: no `vercel.json`, so `/api/cron/tick` never ran (no reminders, review requests, hold expiry or auto-release). `.github/workflows/cron-tick.yml` now calls it every 10 minutes; it needs the `CRON_SECRET` repository secret to match Vercel.
+- Reminders moved to `src/server/services/reminder-service.ts`: group-class tutors get one email per class, not per seat. Optional SMS at the 2-hour mark behind the "SMS class reminders" admin setting (`SMS_REMINDERS`), logged in the new `SmsLog` table with dedupe and three tries.
+- Student dashboard "How did it go?" list of unrated sessions; tutor dashboard "Your reviews" card. `/bookings/<id>#review` anchors the review form.
+- Migration `20261217000000_d071_sms_log` (additive, new table only). Also removed leftover merge-conflict markers from `docs/DECISIONS.md`.
+
+### 2026-12-14 — D069 session notes and D070 invite a friend
+
+- Tutors write notes after each session from the booking page (what was covered, how it went, homework, next time); group class notes copy to every seat. Students see them on the booking and dashboard and get them by email; a parent added at `/account/parent` gets a copy after confirming from their inbox (`/parent-updates`).
+- Students share a code from `/account/invite`; friends use it at signup (`/register?ref=CODE`) or within 14 days. Friend gets ৳50 off the first session, inviter ৳50 off the next once the friend finishes a paid one (defaults, settings centre). itakitaa funds it: `Payment.amountDue` drops, the tutor is paid on the full fee. The cron tick qualifies rewards and holds suspicious ones for `/admin/referrals`.
+- Migration `20261214020000_d069_notes_referrals` (additive). Apply to production before merging. No new env vars.
+
+### 2026-12-14 — D068 quiet enforcement
+
+- Messages with a phone number, email or outside link are held from the other person (sender sees them as sent); files with a phone or email are hidden from students. No warnings, labels, safety line or upload refusal anymore.
+- Admins deliver held items from `/admin/flags` ("Deliver" tick on resolve/dismiss); the Flags badge is red; recent tutor images are listed there for a look.
+- Migration `20261214020000_d068_quiet_safety_holds` (additive columns).
 
 ### 2026-12-14 — D067 class materials
 

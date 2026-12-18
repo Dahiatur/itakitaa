@@ -48,9 +48,21 @@ describe("admin booking filters", () => {
     });
   });
 
-  it("needs action means a payment to check or a dispute", () => {
-    expect(bookingWhere(parseBookingFilters({ view: "action" }))).toEqual({
-      AND: [{ status: { in: ["PAYMENT_SUBMITTED", "DISPUTED"] } }],
+  it("needs action means a payment to check, a dispute, or a class held for a check", () => {
+    const now = new Date("2026-12-17T12:00:00.000Z");
+    expect(bookingWhere(parseBookingFilters({ view: "action" }), now)).toEqual({
+      AND: [
+        {
+          OR: [
+            { status: { in: ["PAYMENT_SUBMITTED", "DISPUTED"] } },
+            {
+              status: "COMPLETION_PENDING",
+              disputedAt: null,
+              endAt: { lte: new Date("2026-12-17T00:00:00.000Z") },
+            },
+          ],
+        },
+      ],
     });
   });
 });

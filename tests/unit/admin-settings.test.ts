@@ -48,6 +48,9 @@ describe("settings registry", () => {
       cohortMaxSeats: 10,
       sampleContent: false,
       phoneVerification: false,
+      referralsOn: true,
+      referralFriendDiscount: 50,
+      referralReward: 50,
     });
   });
 

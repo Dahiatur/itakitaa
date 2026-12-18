@@ -88,7 +88,8 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 | `Stamp` | verification that names what was checked; `animate` for the landing stamp |
 | `Highlight` | the one highlighter mark; `swipe` for the hero only |
 | `Price` | whole taka in the display face, `/hr`, `/seat`, Bangla digits with `locale="bn"` |
-| `SeatMeter` | one block per real seat, announces "2 of 6 seats left" |
+| `SeatMeter` | seat ladder: one perforated tab per real seat, taken seats hatched, next seat highlighted, prices via `seatPrices` (D075) |
+| `Receipt`, `ReceiptRow` | thermal-paper card with a zigzag edge, for money summaries only (D075) |
 | `TutorSummaryCard` | proof, price, next slot; stars only from 3 reviews |
 | `CourseSearch` | GET form to `/search` plus course chips; works without JavaScript |
 | `SlotPicker` (client) | day strip and time chips on native radios, 48px targets |

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CourseShowcaseCard } from "@/components/home/CourseShowcaseCard";
 import { ButtonLink, CourseSearch, EmptyState } from "@/components/kit";
 import type { CourseShowcaseItem } from "@/lib/home";
@@ -34,6 +35,17 @@ export default async function CoursesPage() {
             tutors, their rates and open times.
           </p>
           <CourseSearch className="mt-6 max-w-xl" inputId="course-page-search" />
+          <p className="mt-4 text-small text-muted">
+            Or browse{" "}
+            <Link href="/subjects" className="font-semibold text-ballpoint underline-offset-2 hover:underline">
+              by subject
+            </Link>{" "}
+            and{" "}
+            <Link href="/universities" className="font-semibold text-ballpoint underline-offset-2 hover:underline">
+              by university
+            </Link>
+            .
+          </p>
         </div>
       </section>
 

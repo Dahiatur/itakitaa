@@ -21,6 +21,7 @@ import {
 } from "../../config/security-headers";
 
 const completeProductionEnv: Record<string, string> = {
+  NEXT_PUBLIC_SENTRY_DSN: "https://publickey@o123.ingest.sentry.io/456",
   NEXT_PUBLIC_APP_URL: "https://itakitaa.com",
   NEXTAUTH_URL: "https://itakitaa.com",
   NEXTAUTH_SECRET: "a".repeat(40),
@@ -279,6 +280,15 @@ describe("launch readiness", () => {
     expect(statusOf(result.checks, "cron-secret")).toBe("fail");
     expect(statusOf(result.checks, "payment-provider")).toBe("fail");
     expect(statusOf(result.checks, "bkash-number")).toBe("fail");
+  });
+
+  it("warns, but does not block launch, without error monitoring", () => {
+    const result = evaluateLaunchReadiness(
+      { ...completeProductionEnv, NEXT_PUBLIC_SENTRY_DSN: "" },
+      { production: true },
+    );
+    expect(result.ready).toBe(true);
+    expect(statusOf(result.checks, "error-monitoring")).toBe("warn");
   });
 
   it("refuses phone verification with the console SMS provider", () => {

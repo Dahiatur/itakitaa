@@ -65,12 +65,19 @@ export function Footer() {
             <p className="mt-2 leading-6 text-white/70">
               Peer tutoring from verified university students who have already passed your course.
             </p>
+            <p className="mt-4 font-display text-[1.375rem] font-bold leading-tight">
+              Every tutor checked.
+              <br />
+              <span className="text-highlighter">Every taka held.</span>
+            </p>
           </div>
           <Column
             title="Students"
             links={[
               { href: "/search", label: "Tutors" },
               { href: "/courses", label: "Courses" },
+              { href: "/subjects", label: "Tutors by subject" },
+              { href: "/universities", label: "Tutors by university" },
               { href: "/classes", label: "Group classes" },
             ]}
           />

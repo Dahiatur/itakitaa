@@ -1,5 +1,10 @@
 import { COHORT_RULES, SETTING_COHORT_MAX_SEATS } from "@/config/cohorts";
 import { COHORT_COMMISSION_PERCENT, COMMISSION_PERCENT } from "@/config/payments";
+import {
+  DEFAULT_FRIEND_DISCOUNT,
+  DEFAULT_REFERRER_REWARD,
+  REFERRAL_AMOUNT_RANGE,
+} from "@/config/referrals";
 
 /**
  * Admin settings centre (D059). Every setting the team can change without a
@@ -15,6 +20,11 @@ export const SETTING_COMMISSION_ONE_ON_ONE = "commission.oneOnOnePercent";
 export const SETTING_COMMISSION_COHORT = "commission.cohortPercent";
 export const SETTING_SAMPLE_CONTENT = "features.sampleContent";
 export const SETTING_PHONE_VERIFICATION = "features.phoneVerification";
+export const SETTING_SMS_REMINDERS = "features.smsReminders";
+/** Referral programme (D070). */
+export const SETTING_REFERRALS_ON = "referral.on";
+export const SETTING_REFERRAL_FRIEND_DISCOUNT = "referral.friendDiscount";
+export const SETTING_REFERRAL_REWARD = "referral.referrerReward";
 
 /** Design section keys (D060). */
 export const DESIGN_KEYS = {
@@ -48,12 +58,17 @@ export type SettingKey =
   | typeof SETTING_COMMISSION_COHORT
   | typeof SETTING_SAMPLE_CONTENT
   | typeof SETTING_PHONE_VERIFICATION
+  | typeof SETTING_SMS_REMINDERS
+  | typeof SETTING_REFERRALS_ON
+  | typeof SETTING_REFERRAL_FRIEND_DISCOUNT
+  | typeof SETTING_REFERRAL_REWARD
   | DesignKey;
 
 export type SettingGroup =
   | "pricing"
   | "classes"
   | "features"
+  | "referrals"
   | "colors"
   | "announcement"
   | "hero"
@@ -73,7 +88,7 @@ export type IntSettingDefinition = BaseDefinition & {
   kind: "int";
   min: number;
   max: number;
-  unit: "%" | "seats";
+  unit: "%" | "seats" | "taka";
   defaultValue: number;
 };
 
@@ -172,6 +187,52 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
       (env.PHONE_VERIFICATION || "off").toLowerCase() === "signup_and_login",
     onLabel: "On",
     offLabel: "Off",
+    sensitive: true,
+  },
+  {
+    key: SETTING_SMS_REMINDERS,
+    group: "features",
+    kind: "bool",
+    label: "SMS class reminders",
+    help: "Texts students and tutors about two hours before each class, on top of the email reminders. Needs a real SMS provider; each text costs about ৳0.35.",
+    defaultValue: (env) => (env.SMS_REMINDERS || "off").toLowerCase() === "on",
+    onLabel: "On",
+    offLabel: "Off",
+    sensitive: true,
+  },
+  {
+    key: SETTING_REFERRALS_ON,
+    group: "referrals",
+    kind: "bool",
+    label: "Invite a friend",
+    help: "Students share a personal code. The friend gets money off their first session, and the inviter gets the same off their next one after the friend finishes a paid session.",
+    defaultValue: () => true,
+    onLabel: "On",
+    offLabel: "Off",
+    sensitive: true,
+  },
+  {
+    key: SETTING_REFERRAL_FRIEND_DISCOUNT,
+    group: "referrals",
+    kind: "int",
+    label: "Friend's first-session discount",
+    help: "Taken off the friend's first session. itakitaa pays for it; the tutor is still paid in full. Never more than half the session price. Applies to friends who sign up from now on.",
+    min: REFERRAL_AMOUNT_RANGE.min,
+    max: REFERRAL_AMOUNT_RANGE.max,
+    unit: "taka",
+    defaultValue: DEFAULT_FRIEND_DISCOUNT,
+    sensitive: true,
+  },
+  {
+    key: SETTING_REFERRAL_REWARD,
+    group: "referrals",
+    kind: "int",
+    label: "Inviter's reward",
+    help: "Taken off the inviter's next session once the friend has paid for and finished one. Applies to friends who sign up from now on.",
+    min: REFERRAL_AMOUNT_RANGE.min,
+    max: REFERRAL_AMOUNT_RANGE.max,
+    unit: "taka",
+    defaultValue: DEFAULT_REFERRER_REWARD,
     sensitive: true,
   },
   ...designDefinitions(),
@@ -367,6 +428,12 @@ export const SETTING_GROUPS: ReadonlyArray<{
     id: "features",
     label: "Features",
     description: "Switches that change what students and tutors see.",
+    page: "settings",
+  },
+  {
+    id: "referrals",
+    label: "Invite a friend",
+    description: "The referral programme: who gets what, paid by itakitaa.",
     page: "settings",
   },
   {

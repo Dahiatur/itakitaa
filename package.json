@@ -25,6 +25,7 @@
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
     "@prisma/client": "5.22.0",
+    "@sentry/nextjs": "11.27.0",
     "bcryptjs": "2.4.3",
     "fflate": "0.8.4",
     "luxon": "3.5.0",

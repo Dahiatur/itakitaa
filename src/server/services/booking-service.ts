@@ -26,6 +26,7 @@ import {
 import type { CreateBookingInput } from "@/lib/validation/booking";
 import { eligibleTutorWhere } from "@/server/services/search-service";
 import { getMediaUrl } from "@/server/storage";
+import { claimDiscount } from "@/server/services/referral-service";
 
 export type DbClient = PrismaClient;
 
@@ -48,6 +49,9 @@ export const bookingViewSelect = {
   id: true,
   code: true,
   status: true,
+  discountAmount: true,
+  discountSource: true,
+  cohortId: true,
   startAt: true,
   endAt: true,
   durationMinutes: true,
@@ -479,6 +483,25 @@ export async function createBooking(
           },
         });
 
+        // A referral discount (D070) lowers what the student sends; the
+        // tutor's share is still worked out from the full session fee.
+        const discount = await claimDiscount(tx, {
+          studentId,
+          bookingId: booking.id,
+          fee: sessionFee,
+          now,
+        });
+        if (discount) {
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: {
+              discountAmount: discount.amount,
+              discountSource: discount.source,
+              referralId: discount.referralId,
+            },
+          });
+        }
+
         // Commission and tutor payout are provisional until M5 confirms the
         // payment; nothing is released before then.
         await tx.payment.create({
@@ -487,7 +510,7 @@ export async function createBooking(
             provider: "MANUAL",
             status: "PENDING",
             amount: sessionFee,
-            amountDue: sessionFee,
+            amountDue: sessionFee - (discount?.amount ?? 0),
             commission: 0,
             tutorPayout: sessionFee,
           },

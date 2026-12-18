@@ -3,6 +3,8 @@ import { POLICIES, policyHref } from "@/config/policies";
 import { getAppUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { listApprovedTutorSlugs } from "@/server/services/search-service";
+import { listIndexableLandingPaths } from "@/server/services/seo-landing-service";
+import { isSampleContentOn } from "@/server/settings-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.6,
     },
-    ...["/courses", "/about", "/support", "/faq"].map((path) => ({
+    ...["/courses", "/classes", "/about", "/support", "/faq"].map((path) => ({
       url: `${baseUrl}${path}`,
       lastModified: now,
       changeFrequency: "monthly" as const,
@@ -55,10 +57,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const tutors = await listApprovedTutorSlugs();
+    const [tutors, landingPaths, sample] = await Promise.all([
+      listApprovedTutorSlugs(),
+      listIndexableLandingPaths(),
+      isSampleContentOn(),
+    ]);
+
+    // Subject and university pages (D073). Hubs are left out while sample
+    // content is on, because their counts would come from sample tutors.
+    const hubs = sample ? [] : ["/subjects", "/universities"];
 
     return [
       ...staticEntries,
+      ...hubs.map((path) => ({
+        url: `${baseUrl}${path}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+      ...landingPaths.map((path) => ({
+        url: `${baseUrl}${path}`,
+        lastModified: now,
+        changeFrequency: "daily" as const,
+        priority: 0.7,
+      })),
       ...tutors.map((tutor) => ({
         url: `${baseUrl}/tutors/${tutor.slug}`,
         lastModified: tutor.updatedAt,

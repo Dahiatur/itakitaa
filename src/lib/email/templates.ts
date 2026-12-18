@@ -1,6 +1,6 @@
 import { EMAIL_TOKENS } from "@/lib/email/theme";
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -12,8 +12,8 @@ function escapeHtml(value: string): string {
 const T = EMAIL_TOKENS;
 const BODY_FONT = "'Hind Siliguri','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const DISPLAY_FONT = "'Anek Latin','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
-const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
+export const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
+export const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
 
 /**
  * The shell every email shares (D064): the wordmark in the brand colour, a
@@ -22,7 +22,7 @@ const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.
  * published Design settings (see `applyEmailTheme`). Tables and inline styles
  * because that is what mail apps render reliably.
  */
-function layout(body: string): string {
+export function layout(body: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -62,7 +62,7 @@ function layout(body: string): string {
 </html>`;
 }
 
-function button(url: string, label: string): string {
+export function button(url: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">
     <tr>
       <td style="background:${T.brand};border-radius:${T.radius};">
@@ -519,6 +519,8 @@ export function reminder24hEmail(input: {
   startAtLabel: string;
   meetLink: string | null;
   url: string;
+  /** A group-class tutor: no single person to message, link to their classes. */
+  groupTutor?: boolean;
 }): { subject: string; html: string; text: string } {
   const name = escapeHtml(input.name.split(" ")[0] || "there");
   const otherName = escapeHtml(input.otherName);
@@ -526,7 +528,7 @@ export function reminder24hEmail(input: {
   const startAtLabel = escapeHtml(input.startAtLabel);
   const meet = input.meetLink
     ? `<p style="margin:0 0 8px;line-height:1.6;">Join here: <a href="${escapeHtml(input.meetLink)}">${escapeHtml(input.meetLink)}</a></p>`
-    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page or message ${otherName} in the chat.</p>`;
+    : `<p style="margin:0 0 8px;line-height:1.6;">Your meeting link isn't on file yet. Open the booking page${input.groupTutor ? "" : ` or message ${otherName} in the chat`}.</p>`;
 
   return {
     subject: `Tomorrow: ${input.courseName} with ${input.otherName}`,
@@ -534,10 +536,10 @@ export function reminder24hEmail(input: {
       <h1 style="${H1}">Your session is tomorrow, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel} (Dhaka time).</p>
       ${meet}
-      ${button(input.url, "Open your booking")}
+      ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
       <p style="margin:0;line-height:1.6;">Join a minute early so you can settle in. If plans change, open the booking page so the time can be handled properly.</p>
     `),
-    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
+    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
   };
 }
 
@@ -548,6 +550,8 @@ export function reminder2hEmail(input: {
   startAtLabel: string;
   meetLink: string | null;
   url: string;
+  /** A group-class tutor: no single person to message, link to their classes. */
+  groupTutor?: boolean;
 }): { subject: string; html: string; text: string } {
   const name = escapeHtml(input.name.split(" ")[0] || "there");
   const otherName = escapeHtml(input.otherName);
@@ -563,10 +567,10 @@ export function reminder2hEmail(input: {
       <h1 style="${H1}">See you soon, ${name}.</h1>
       <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel} (Dhaka time), about two hours from now.</p>
       ${meet}
-      ${button(input.url, "Open your booking")}
-      <p style="margin:0;line-height:1.6;">Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.</p>
+      ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
+      <p style="margin:0;line-height:1.6;">${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : `Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.`}</p>
     `),
-    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}Open your booking: ${input.url}\n\nJoin a minute early. If you can't make it, message them in the booking chat.\n`,
+    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\n${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : "Join a minute early. If you can't make it, message them in the booking chat."}\n`,
   };
 }
 
@@ -584,21 +588,30 @@ export function completionPromptEmail(input: {
   const courseName = escapeHtml(input.courseName);
   const endedAtLabel = escapeHtml(input.endedAtLabel);
   const autoReleaseAtLabel = escapeHtml(input.autoReleaseAtLabel);
-  const payoutLine =
-    input.role === "TUTOR"
-      ? "Confirm it happened so your payout can be prepared."
-      : "Confirm it happened so your tutor can be paid.";
+  if (input.role === "STUDENT") {
+    return {
+      subject: `Did your ${input.courseName} class happen?`,
+      html: layout(`
+        <h1 style="${H1}">Did your class happen, ${name}?</h1>
+        <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} class with ${otherName} was due to end at ${endedAtLabel} (Dhaka time). Please tell us whether it took place.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time. We won't share who raised it with the other person.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If we don't hear from you by ${autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.</p>
+        ${button(input.url, "Yes or no, tell us here")}
+      `),
+      text: `Did your class happen?\n\nYour ${input.courseName} class with ${input.otherName} was due to end at ${input.endedAtLabel} (Dhaka time). Please tell us whether it took place.\n\nIf it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.\n\nIf we don't hear from you by ${input.autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.\n\n${input.url}\n`,
+    };
+  }
 
   return {
     subject: `How did ${input.courseName} go?`,
     html: layout(`
       <h1 style="${H1}">How did it go, ${name}?</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). ${payoutLine}</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern, and we won't share who raised it with the other person.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If neither side confirms and no concern is raised, this booking completes automatically on ${autoReleaseAtLabel} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your payout is released automatically on ${autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern.</p>
       ${button(input.url, "Confirm or raise a concern")}
     `),
-    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). ${input.role === "TUTOR" ? "Confirm it happened so your payout can be prepared." : "Confirm it happened so your tutor can be paid."}\n\nIf something went wrong, tell us instead. Payouts pause while a person reviews a concern.\n\nIf neither side confirms and no concern is raised, this booking completes automatically on ${input.autoReleaseAtLabel} (Dhaka time).\n\n${input.url}\n`,
+    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.\n\nYour payout is released automatically on ${input.autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.\n\nIf something went wrong, tell us instead.\n\n${input.url}\n`,
   };
 }
 

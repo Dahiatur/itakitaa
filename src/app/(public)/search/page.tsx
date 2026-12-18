@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 const appUrl = getAppUrl();
 
-export const metadata: Metadata = {
+const searchMetadata: Metadata = {
   title: "Find a tutor",
   description:
     "Find a verified senior who has completed your course. Filter by course code, university, price or female tutors only.",
@@ -34,6 +34,19 @@ export const metadata: Metadata = {
       "1-on-1 peer tutoring from verified university students in Bangladesh. Search by course, university, and price.",
   },
 };
+
+/**
+ * Filtered results are internal search pages, which Google asks sites to keep
+ * out of its index (D073). The subject and university pages are the indexed
+ * versions; links on these pages are still followed.
+ */
+export async function generateMetadata(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const filtered = Object.values(searchParams).some((value) => value !== undefined && value !== "");
+  return filtered ? { ...searchMetadata, robots: { index: false, follow: true } } : searchMetadata;
+}
 
 export default async function SearchPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

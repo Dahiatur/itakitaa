@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  chatSendNudge,
   detectChatFlags,
   flagReasonFor,
   isAllowedLink,
-  maskContactDetails,
+  findContactSpans,
+  shouldHoldMessage,
 } from "@/lib/flags";
 
 describe("detectChatFlags", () => {
@@ -58,7 +58,26 @@ describe("detectChatFlags", () => {
   });
 });
 
-describe("maskContactDetails (D066)", () => {
+const LABEL = {
+  phone: "[phone number hidden]",
+  email: "[email hidden]",
+  link: "[link hidden]",
+} as const;
+
+/** Replaces each detected span with a label, so the tests read as text. */
+function maskContactDetails(content: string) {
+  const spans = findContactSpans(content);
+  let text = "";
+  let cursor = 0;
+  for (const span of spans) {
+    text += content.slice(cursor, span.start) + LABEL[span.kind];
+    cursor = span.end;
+  }
+  text += content.slice(cursor);
+  return { text, hidden: [...new Set(spans.map((span) => span.kind))] };
+}
+
+describe("findContactSpans (D066)", () => {
   it("hides BD numbers however they are written", () => {
     const hidden = "[phone number hidden]";
     expect(maskContactDetails("Call 01712-345678 tonight").text).toBe(
@@ -148,22 +167,16 @@ describe("detectChatFlags (D066 additions)", () => {
   });
 });
 
-describe("chatSendNudge", () => {
-  it("names what will be hidden", () => {
-    expect(
-      chatSendNudge("call 01712345678 or rafi@gmail.com", "Nadia")?.title,
-    ).toBe("Nadia won't see the phone number and email in this message");
-  });
-
-  it("warns about outside apps without hiding anything", () => {
-    expect(chatSendNudge("add me on facebook", "Nadia")?.title).toBe(
-      "Please keep the conversation on itakitaa",
+describe("shouldHoldMessage (D068)", () => {
+  it("holds contact details, not keyword-only messages", () => {
+    expect(shouldHoldMessage("call 01712345678")).toBe(true);
+    expect(shouldHoldMessage("rafi at gmail dot com")).toBe(true);
+    expect(shouldHoldMessage("notes: drive.google.com/file/d/abc")).toBe(true);
+    expect(shouldHoldMessage("add me on facebook")).toBe(false);
+    expect(shouldHoldMessage("I paid the booking by bKash")).toBe(false);
+    expect(shouldHoldMessage("Room: https://meet.google.com/abc-defg-hij")).toBe(
+      false,
     );
-  });
-
-  it("stays quiet for normal messages and plain bKash questions", () => {
-    expect(chatSendNudge("See you at 7, bring chapter 4", "Nadia")).toBeNull();
-    expect(chatSendNudge("I paid the booking by bKash", "Nadia")).toBeNull();
   });
 });
 

@@ -41,6 +41,7 @@ import { cancelConfirmedBooking } from "@/server/services/payment-service";
 import { eligibleTutorWhere } from "@/server/services/search-service";
 import { readPlatformSettings } from "@/server/services/settings-service";
 import { getMediaUrl } from "@/server/storage";
+import { claimDiscount } from "@/server/services/referral-service";
 
 /**
  * Group classes (D049). A cohort is one scheduled class with N seats. Each
@@ -551,13 +552,31 @@ export async function joinCohort(
           },
         });
 
+        // Referral discount (D070): itakitaa funds it, the seat price stays.
+        const discount = await claimDiscount(tx, {
+          studentId,
+          bookingId: booking.id,
+          fee: price,
+          now,
+        });
+        if (discount) {
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: {
+              discountAmount: discount.amount,
+              discountSource: discount.source,
+              referralId: discount.referralId,
+            },
+          });
+        }
+
         await tx.payment.create({
           data: {
             bookingId: booking.id,
             provider: "MANUAL",
             status: "PENDING",
             amount: price,
-            amountDue: price,
+            amountDue: price - (discount?.amount ?? 0),
             commission: 0,
             tutorPayout: price,
           },

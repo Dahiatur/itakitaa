@@ -104,17 +104,17 @@ describe("material scanning", () => {
 
   it("blocks phone numbers and emails, flags links, passes clean files", async () => {
     const blocked = await scanMaterial("application/pdf", pdf("Call me 01712345678"));
-    expect(blocked).toMatchObject({ status: "scanned", blocking: [{ type: "PHONE_NUMBER" }] });
+    expect(blocked).toMatchObject({ status: "scanned", hold: [{ type: "PHONE_NUMBER" }] });
 
     expect(judgeMaterialText("write to rafi@gmail.com")).toMatchObject({
-      blocking: [{ type: "EMAIL" }],
+      hold: [{ type: "EMAIL" }],
     });
 
     const linked = await scanMaterial(DOCX, docx("See the video", ["https://youtube.com/watch?v=1"]));
-    expect(linked).toMatchObject({ status: "scanned", blocking: [], flags: [{ type: "LINK" }] });
+    expect(linked).toMatchObject({ status: "scanned", hold: [], flags: [{ type: "LINK" }] });
 
     const clean = await scanMaterial(DOCX, docx("Limits and continuity, page 4"));
-    expect(clean).toEqual({ status: "scanned", blocking: [], flags: [] });
+    expect(clean).toEqual({ status: "scanned", hold: [], flags: [] });
   });
 
   it("does not try to read images", async () => {
