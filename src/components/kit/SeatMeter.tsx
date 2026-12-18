@@ -43,7 +43,7 @@ export function SeatMeter({
         }
         className={cx(
           "flex overflow-hidden rounded-[6px] border border-dashed",
-          dark ? "border-white/35" : "border-ink/45 bg-white/35",
+          dark ? "border-white/35" : "border-ink/30",
         )}
       >
         {Array.from({ length: total }, (_, i) => {
@@ -54,10 +54,10 @@ export function SeatMeter({
               key={i}
               className={cx(
                 "flex min-w-0 flex-1 flex-col items-center justify-center border-dashed first:border-l-0",
-                dark ? "border-l border-white/25" : "border-l border-ink/35",
+                dark ? "border-l border-white/25" : "border-l border-ink/20",
                 priced ? "h-11" : "h-3",
-                isTaken && (dark ? "seat-torn text-white/30" : "seat-torn bg-transparent text-ink/30"),
-                isNext && (dark ? "bg-highlighter text-ink" : "bg-ink text-white"),
+                isTaken && (dark ? "seat-torn text-white/30" : "seat-torn text-ink/25"),
+                isNext && "bg-highlighter text-ink",
               )}
             >
               {priced && !isTaken && seatPrices?.[i] !== undefined ? (
@@ -72,7 +72,7 @@ export function SeatMeter({
       {showLabel ? (
         <p
           aria-hidden
-          className={cx("mt-1.5 text-small", dark ? "text-white/75" : "text-ink/75")}
+          className={cx("mt-1.5 text-small", dark ? "text-white/75" : "text-muted")}
         >
           {label}
           {priced ? ". Early seats cost less." : ""}

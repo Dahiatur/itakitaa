@@ -1,6 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { flyerPaper, flyerTilt } from "@/lib/flyer";
 import { Star } from "@phosphor-icons/react/dist/ssr";
 import { shouldShowRating } from "@/lib/format";
 import { Price } from "./Price";
@@ -21,14 +19,11 @@ export type TutorSummary = {
   nextSlot?: string | null;
   ratingAvg?: number | null;
   ratingCount?: number;
-  /** Course codes for the tear-off tabs. */
-  courses?: readonly string[];
 };
 
 /**
- * Compact tutor card, drawn as a pasted tuition handbill (D075): proof first,
- * then price and the next slot, with the courses on tear-off tabs. Stars
- * appear only after 3 reviews, so a new tutor is never shown as "0.0".
+ * Compact tutor card: proof first, then price and the next slot. Stars appear
+ * only after 3 reviews, so a new tutor is never shown as "0.0".
  */
 export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
   const count = tutor.ratingCount ?? 0;
@@ -36,21 +31,19 @@ export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
   return (
     <Link
       href={tutor.href}
-      style={{ "--tilt": flyerTilt(tutor.href) } as CSSProperties}
-      className={`flyer flex h-full flex-col text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${flyerPaper(tutor.href)}`}
+      className="press grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-3 rounded-card border border-rule bg-paper p-3 transition-colors hover:border-ballpoint/40 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint"
     >
-      <span className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-3 px-3.5 pb-3.5 pt-5">
       <Avatar
         name={tutor.name}
         photoUrl={tutor.photoUrl}
-        className="size-14 -rotate-3 rounded-md border-[3px] border-white text-title shadow-md"
+        className="size-14 rounded-card text-title"
       />
       <span className="min-w-0">
-        <span className="block truncate font-display text-[1.1875rem] font-bold text-ink">
+        <span className="block truncate font-semibold text-ink">
           {tutor.name}
         </span>
         {tutor.studyLine ? (
-          <span className="block truncate text-small text-ink/75">
+          <span className="block truncate text-small text-muted">
             {tutor.studyLine}
           </span>
         ) : null}
@@ -67,7 +60,7 @@ export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
           ) : null}
         </span>
         {tutor.nextSlot ? (
-          <span className="mt-1 block text-small text-ink/75">
+          <span className="mt-1 block text-small text-muted">
             Next free: {tutor.nextSlot}
           </span>
         ) : null}
@@ -75,18 +68,8 @@ export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
       <Price
         amount={tutor.hourlyRate}
         per="hour"
-        className="self-start text-[1.25rem] [&_span]:text-ink/70"
+        className="self-start text-[1.0625rem]"
       />
-      </span>
-      {tutor.courses && tutor.courses.length > 0 ? (
-        <span className="tear-tabs mt-auto [&>*]:min-h-[4.5rem]">
-          {tutor.courses.slice(0, 5).map((code) => (
-            <span key={code} className="tear-tab-hover">
-              <span>{code}</span>
-            </span>
-          ))}
-        </span>
-      ) : null}
     </Link>
   );
 }

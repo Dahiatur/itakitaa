@@ -166,7 +166,7 @@ export default async function SearchPage(props: {
 
               {results.results.length > 0 ? (
                 <>
-                  <ul className="mt-6 grid gap-x-5 gap-y-8 md:grid-cols-2">
+                  <ul className="mt-3 grid gap-2.5 md:grid-cols-2">
                     {results.results.map((tutor) => (
                       <li key={tutor.id} className="min-w-0">
                         <TutorSummaryCard tutor={toTutorSummary(tutor)} />

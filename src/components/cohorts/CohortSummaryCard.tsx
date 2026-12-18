@@ -1,6 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { flyerPaper, flyerTilt } from "@/lib/flyer";
 import { Price, SeatMeter } from "@/components/kit";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
 import { seatPriceAt } from "@/lib/cohorts";
@@ -29,33 +27,37 @@ export function seatsLabel(left: number, capacity: number): string {
 export function CohortSummaryCard({
   cohort,
   showTutor = true,
+  tone = "light",
 }: {
   cohort: PublicCohort;
   showTutor?: boolean;
-  /** Kept for callers; every class card is now a flyer (D075). */
   tone?: "light" | "dark";
 }) {
   const full = cohort.seats.left === 0;
+  const dark = tone === "dark";
 
   return (
     <Link
       href={`/classes/${cohort.code}`}
-      style={{ "--tilt": flyerTilt(cohort.code) } as CSSProperties}
-      className={`flyer flex h-full flex-col p-4 pt-6 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${flyerPaper(cohort.code)}`}
+      className={`press relative flex h-full flex-col overflow-hidden rounded-card border p-4 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ballpoint ${
+        dark
+          ? "shimmer border-white/15 bg-[rgb(8_24_80/0.45)] text-white backdrop-blur-md [--glow:rgb(0_10_40/0.55)] [--shimmer-duration:8s] hover:border-white/35 hover:bg-white/[0.1]"
+          : "border-rule bg-paper hover:border-ballpoint/40"
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-small font-bold uppercase tracking-[0.04em]">
-            Group class · {cohort.courseName}
+          <p className={`text-small font-semibold ${dark ? "text-highlighter" : "text-ballpoint"}`}>
+            {cohort.courseName}
           </p>
-          <h3 className="mt-1 font-display text-[1.375rem] font-bold leading-tight">
+          <h3 className="mt-0.5 font-display text-title font-bold leading-snug">
             {cohort.title}
           </h3>
-          <p className="mt-1.5 text-small font-semibold">
+          <p className={`mt-1 text-small ${dark ? "text-white/70" : "text-muted"}`}>
             {cohortWhenLabel(cohort.startAt, cohort.durationMinutes)}
           </p>
           {showTutor ? (
-            <p className="text-small text-ink/75">
+            <p className={`text-small ${dark ? "text-white/70" : "text-muted"}`}>
               with {cohort.tutor.name}
               {cohort.tutor.university ? ` · ${cohort.tutor.university}` : ""}
             </p>
@@ -65,15 +67,16 @@ export function CohortSummaryCard({
           <Price
             amount={cohort.nextSeatPrice}
             per="seat"
-            className="text-[1.5rem] [&_span]:text-ink/70"
+            className={`text-title ${dark ? "text-white [&_span]:text-white/60" : ""}`}
           />
-          <p className="text-small text-ink/70">
+          <p className={`text-small ${dark ? "text-white/60" : "text-muted"}`}>
             {full ? "class full" : "next seat"}
           </p>
         </div>
       </div>
       <SeatMeter
-        className="mt-auto pt-4"
+        className="mt-auto pt-3"
+        tone={dark ? "dark" : "light"}
         capacity={cohort.capacity}
         taken={cohort.capacity - cohort.seats.left}
         seatPrices={cohortSeatPrices(cohort)}
