@@ -2,7 +2,11 @@
 
 Last updated: 2026-12-18
 
-## Latest: 2026-12-18 — D077 public copy without rates or commission
+## Latest: 2026-12-18 — D078 home spacing
+
+- `container-page` is now max-w-7xl with lg:px-10; the red margin line (`ruled`) and red header border are gone; display line height is 1.15.
+
+## 2026-12-18 — D077 public copy without rates or commission
 
 - Public pages, FAQs and Terms no longer quote the ৳150–৳350 range or commission percentages; the earnings calculator is gone. Terms have a "Fees and commission" section saying these may change at itakitaa's discretion.
 - `/for-parents` is removed and redirects to `/` (next.config.js); the parent-updates page now links to About instead. Commission logic and admin settings are unchanged.

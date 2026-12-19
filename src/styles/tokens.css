@@ -55,7 +55,7 @@
   --text-title: 1.3125rem; /* 21px */
   --text-title--line-height: 1.2;
   --text-display: clamp(2rem, 1.4rem + 2.6vw, 2.75rem); /* 32 to 44px */
-  --text-display--line-height: 1.05;
+  --text-display--line-height: 1.15;
 
   /* ---- Shape ----------------------------------------------------------- */
   --radius-card: 0.75rem; /* 12px: cards, inputs, buttons */

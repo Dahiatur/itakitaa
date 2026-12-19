@@ -569,3 +569,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Removed:** the hero "৳150 to ৳350 an hour" card text, the earnings calculator (home and `/for-tutors`), commission percentages on home, `/for-tutors`, `/about`, the FAQs and the Terms, and the rate range hint in search filters. The Terms gain a "Fees and commission" section; a booking keeps the commission and price it was made with.
 - **Kept on purpose:** the commission logic and admin settings; the rate range on the tutor's own profile form and its validation errors (a tutor needs it to save the form); payout amounts in taka on tutor emails and the group-class form; the search filter's out-of-range error on hand-edited URLs.
 - **For parents:** page, header, footer, support and sitemap links and the home parents block are gone, along with its admin Design toggle. `/for-parents` redirects permanently to `/`. Nothing else in the app linked only from that page.
+
+## D078 — Wider page column, no red margin line, roomier hero headline
+
+**Decision (2026-12-18, Farhan):** the shared page column (`container-page`) widens from 1024px to 1280px with 40px side padding on large screens, so wide monitors don't show big empty sides. The red margin line in the `ruled` background and the red rule under the header are removed; the faint ruled lines stay, a little lighter, and the header has a normal hairline. Display headings get line height 1.15 (was 1.05), and the home hero headline gets 1.12 with a wider 18ch measure and more space above the subheading.
+
+**Why:** Farhan asked why the border was there, why both sides were empty, and said the hero headline lines were too close.
+
+**Impact:** CSS only (`globals.css`, `tokens.css`, `HeaderBar.tsx`, home page). Every public page using `container-page` gets the wider column; admin and dashboard pages keep their own widths.

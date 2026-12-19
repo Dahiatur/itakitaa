@@ -162,7 +162,7 @@ export default async function HomePage() {
               <span className="size-2 rounded-full bg-highlighter ring-2 ring-highlighter-ink/30" />
               Peer tutoring for university students
             </p>
-            <h1 className="mt-4 max-w-[16ch] text-display font-bold text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
+            <h1 className="mt-5 max-w-[18ch] text-display font-bold leading-[1.12] tracking-[-0.01em] text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
               {heroHeadline}
               {heroHighlight ? (
                 <>
@@ -171,7 +171,7 @@ export default async function HomePage() {
                 </>
               ) : null}
             </h1>
-            <p className="mt-4 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
+            <p className="mt-6 max-w-xl text-[1.0625rem] text-muted motion-safe:animate-[reveal-up_700ms_var(--ease-out)_160ms_both]">
               {heroSubheading}
             </p>
             <div className="motion-safe:animate-[reveal-up_700ms_var(--ease-out)_240ms_both]">

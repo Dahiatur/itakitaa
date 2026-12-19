@@ -21,7 +21,7 @@
 }
 
 @utility container-page {
-  @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10;
 }
 
 @utility card {
@@ -135,22 +135,15 @@
   @apply flex items-baseline justify-between gap-3 border-b border-dotted border-ink/25 py-2 text-small last:border-b-0;
 }
 
-/* Faint ruled lines with a red margin. Large empty surfaces only (hero, empty
-   states); never behind dense text. */
+/* Faint ruled lines. Large empty surfaces only (hero, empty states); never
+   behind dense text. The red margin line was removed (2026-12-18): it read as
+   a stray border on wide screens. */
 @utility ruled {
-  background-image:
-    linear-gradient(
-      90deg,
-      transparent 0 calc(max(5vw, 16px) - 14px),
-      color-mix(in srgb, var(--color-margin) 55%, transparent) 0
-        calc(max(5vw, 16px) - 12px),
-      transparent 0
-    ),
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 31px,
-      var(--color-rule) 31px 32px
-    );
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 31px,
+    color-mix(in srgb, var(--color-rule) 70%, transparent) 31px 32px
+  );
 }
 
 /* Pressed feel for tappable things. */

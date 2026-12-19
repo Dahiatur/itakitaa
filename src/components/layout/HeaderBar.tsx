@@ -68,7 +68,7 @@ export function HeaderBar({
   return (
     <header
       className={cx(
-        "sticky top-0 z-40 border-b-2 border-margin/70 transition-[background-color,box-shadow] duration-300",
+        "sticky top-0 z-40 border-b border-rule transition-[background-color,box-shadow] duration-300",
         scrolled
           ? "bg-paper/85 shadow-[0_8px_24px_-18px_rgb(20_26_51/0.35)] backdrop-blur-md"
           : "bg-paper",
