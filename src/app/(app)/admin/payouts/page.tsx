@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { AdminPayoutAction } from "@/components/admin/AdminPayoutAction";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listPendingPayouts,
@@ -27,7 +28,7 @@ export default async function AdminPayoutsPage(props: {
   const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/payouts");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "payouts.manage")) notFound();
 
   const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([

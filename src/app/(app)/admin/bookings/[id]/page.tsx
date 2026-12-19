@@ -10,6 +10,7 @@ import { DateTime } from "luxon";
 import { TIMEZONE } from "@/config/booking";
 import { disputeReasonLabel } from "@/config/completion";
 import { isHeldForCheck } from "@/lib/class-check";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminChatData } from "@/server/services/chat-service";
 import { listMaterials } from "@/server/services/materials-service";
@@ -172,7 +173,7 @@ export default async function AdminBookingDetailPage({
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?callbackUrl=/admin/bookings/${id}`);
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "bookings.manage")) notFound();
 
   const booking = await getAdminBookingDetail(id);
   if (!booking) notFound();

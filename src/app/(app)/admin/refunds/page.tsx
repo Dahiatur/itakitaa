@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { AdminRefundSend } from "@/components/admin/AdminRefundSend";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { groupRefundsForSending } from "@/lib/refund-queue";
 import {
@@ -41,7 +42,7 @@ export default async function AdminRefundsPage(props: {
   const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/refunds");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "refunds.manage")) notFound();
 
   const q = searchParams.q?.trim() ?? "";
   const [pending, recent] = await Promise.all([

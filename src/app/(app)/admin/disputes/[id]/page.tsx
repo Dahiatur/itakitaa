@@ -10,6 +10,7 @@ import {
   disputeReasonLabel,
   type DisputeOutcomeValue,
 } from "@/config/completion";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { disputeClock, suggestDisputeTemplate } from "@/lib/disputes";
 import { getAttendanceEvidence } from "@/server/services/attendance-queries";
@@ -37,7 +38,7 @@ export default async function AdminDisputeDetailPage({
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?callbackUrl=/admin/disputes/${id}`);
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "disputes.manage")) notFound();
 
   const dispute = await getDisputeById(id);
   if (!dispute) notFound();

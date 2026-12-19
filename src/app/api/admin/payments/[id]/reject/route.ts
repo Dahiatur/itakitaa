@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { rejectPaymentSchema } from "@/lib/validation/payment";
 import { rejectPayment } from "@/server/services/payment-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("payments.manage");
 
     const input = rejectPaymentSchema.parse(await readJson(request));
     const result = await rejectPayment(admin.id, id, input);

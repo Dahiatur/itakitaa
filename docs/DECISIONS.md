@@ -577,3 +577,15 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** Farhan asked why the border was there, why both sides were empty, and said the hero headline lines were too close.
 
 **Impact:** CSS only (`globals.css`, `tokens.css`, `HeaderBar.tsx`, home page). Every public page using `container-page` gets the wider column; admin and dashboard pages keep their own widths.
+
+## D079 — Admin quick safety fixes (admin review step 1)
+
+**Decision (2026-12-19, Farhan):** approved the step 1 plan from the admin review.
+
+- **Storage never crashes a page.** `storageDriver()` in `src/server/storage` returns null when production storage isn't set up (local disk in production, or R2 settings missing). Photo links then come back empty and pages show initials; uploads and class-material links answer a warm 503 (`STORAGE_UNAVAILABLE`); the admin Overview shows "File storage is not set up". Production switches to Cloudflare R2 once Farhan's keys arrive.
+- **Login lock.** Still 10 wrong passwords → 15 minutes, but failures older than an hour stop counting (uses `User.updatedAt`, no migration). Only someone who types the right password learns the account is locked ("Wait, reset your password, or log in with Google"); guessers keep seeing the usual message. The owner gets an email on each lock, and an admin lock writes an `ADMIN_LOGIN_LOCKED` audit row. Google sign-in and a password reset still get the owner in.
+- **Payout TrxID guard.** A payout TrxID may be shared by payouts to the same tutor (one bKash transfer for several classes), never with another tutor's payout, any refund, or any student payment. Checked inside the payout transaction behind a per-TrxID advisory lock.
+- **Permissions everywhere.** Every admin API route uses `requireAdminPermission(...)` and every admin page `adminCan(...)` with the permission of its menu item; a unit test fails if one is missed.
+- **Supabase.** `EXECUTE` on `public.rls_auto_enable()` revoked from `public`, `anon`, `authenticated` in production (script in project files `migrations/2026-12-19_prod_revoke_rls_auto_enable.sql`); the `ensure_rls` event trigger still enables RLS on new tables.
+
+**Why:** the 2026-12-19 admin review found production storage set to local disk (pages with media erroring), a sole-admin lockout risk, no payout TrxID guard, and admin routes that only checked "is an admin".

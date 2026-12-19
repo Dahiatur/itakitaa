@@ -1,5 +1,8 @@
+import { getAppUrl } from "@/lib/env";
+import { sendEmail } from "@/lib/email/provider";
 import { sendTrackedEmail } from "@/lib/email/tracked";
 import {
+  accountLockedEmail,
   resetPasswordEmail,
   verificationEmail,
 } from "@/lib/email/templates";
@@ -40,4 +43,19 @@ export async function sendPasswordResetEmail(input: AuthEmailInput): Promise<voi
     ...email,
   });
   if (result === "failed") throw new Error("Password reset email failed to send.");
+}
+
+/**
+ * Best effort: tells the owner their password login was paused (D079). Not
+ * tracked in EmailLog, which would need a new email type in the schema.
+ */
+export async function sendAccountLockedEmail(input: {
+  to: string;
+  name: string;
+}): Promise<void> {
+  const email = accountLockedEmail({
+    name: input.name,
+    resetUrl: `${getAppUrl()}/forgot-password`,
+  });
+  await sendEmail({ to: input.to, ...email });
 }

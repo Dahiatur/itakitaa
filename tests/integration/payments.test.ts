@@ -788,6 +788,65 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
   );
 
   it(
+    "lets one transfer pay several payouts to the same tutor, but nothing else (D079)",
+    async () => {
+      const trx = `BKHBATCH${suffix.slice(0, 4).toUpperCase()}`;
+      const payoutFor = async () => {
+        const booking = await confirmedBooking(220);
+        const result = await markNoShow(
+          admin.id,
+          booking.id,
+          { party: "STUDENT", note: "Tutor waited 30 minutes; student never came." },
+          { now: baseNow },
+          prisma,
+        );
+        return result.payoutId!;
+      };
+
+      const first = await payoutFor();
+      const second = await payoutFor();
+      await markPayoutPaid(admin.id, first, { trxId: trx }, { now: baseNow }, prisma);
+      await expect(
+        markPayoutPaid(admin.id, second, { trxId: ` ${trx.toLowerCase()} ` }, { now: baseNow }, prisma),
+      ).resolves.toMatchObject({ payoutId: second });
+
+      // Another tutor's payout can't reuse it.
+      const otherTutor = await seedUser({ key: "payout-other-tutor", role: "TUTOR" });
+      const otherProfile = await prisma.tutorProfile.create({
+        data: {
+          userId: otherTutor.id,
+          slug: `m5-other-tutor-${suffix}`,
+          bio: "A second tutor so payouts to two different people can be compared.",
+          hourlyRate: 220,
+          meetLink: tutorMeetLink,
+          status: "APPROVED",
+          approvedAt: new Date(),
+        },
+      });
+      profileIds.push(otherProfile.id);
+      const third = await payoutFor();
+      await prisma.payout.update({ where: { id: third }, data: { tutorId: otherProfile.id } });
+      await expect(
+        markPayoutPaid(admin.id, third, { trxId: trx }, { now: baseNow }, prisma),
+      ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED", status: 409 });
+
+      // Nor can any payout reuse a student's payment TrxID.
+      const paid = await submittedBooking(220);
+      const { trxId: studentTrx } = await prisma.payment.findUniqueOrThrow({
+        where: { id: paid.payment!.id },
+      });
+      const fourth = await payoutFor();
+      await expect(
+        markPayoutPaid(admin.id, fourth, { trxId: studentTrx! }, { now: baseNow }, prisma),
+      ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED" });
+      expect(
+        await prisma.payout.findUniqueOrThrow({ where: { id: fourth } }),
+      ).toMatchObject({ status: "PENDING", trxId: null });
+    },
+    90_000,
+  );
+
+  it(
     "blocks a confirm when the TrxID is already on another payment, unless the admin acknowledges it (D061)",
     async () => {
       const first = await submittedBooking(220);

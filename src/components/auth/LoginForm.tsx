@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { postJson } from "@/lib/client-api";
+import { ACCOUNT_LOCKED_MESSAGE } from "@/lib/login-lock";
 
 type LoginCodeResponse = {
   codeRequired: boolean;
@@ -20,6 +21,7 @@ const codeErrors: Record<string, string> = {
   CODE_INCORRECT: "That code is incorrect. Please check the SMS and try again.",
   CODE_EXPIRED: "That code has expired. Select “Send a new code”.",
   TOO_MANY_ATTEMPTS: "Too many incorrect attempts. Select “Send a new code”.",
+  ACCOUNT_LOCKED: ACCOUNT_LOCKED_MESSAGE,
 };
 
 const googleErrors: Record<string, string> = {

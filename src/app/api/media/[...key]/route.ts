@@ -1,8 +1,7 @@
-import { getStorageDriverName } from "@/lib/env";
 import { MATERIAL_ROOT } from "@/lib/materials";
 import { isSafeMediaKey } from "@/lib/upload-rules";
 import { readLocalObject } from "@/server/storage/local";
-import { contentTypeForKey } from "@/server/storage";
+import { contentTypeForKey, storageDriver } from "@/server/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ key: string[] }> },
 ) {
   const { key: keyParts } = await params;
-  if (getStorageDriverName() !== "local") {
+  if (storageDriver() !== "local") {
     return new Response("Not found", { status: 404 });
   }
 

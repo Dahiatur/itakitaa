@@ -1,6 +1,11 @@
 import { randomUUID } from "crypto";
 import { ApiError } from "@/lib/api";
-import { getR2Config, getStorageDriverName } from "@/lib/env";
+import {
+  getR2Config,
+  getStorageDriverName,
+  type StorageDriverName,
+} from "@/lib/env";
+import { logger } from "@/lib/logger";
 import {
   buildMediaKey,
   contentTypeForExtension,
@@ -24,10 +29,46 @@ export type UploadTicket = {
   fields: Record<string, string>;
 };
 
+let reportedMissingStorage = false;
+
+/**
+ * The storage driver in use, or null when file storage isn't set up (local
+ * disk in production, or R2 settings missing). Pages must keep working then,
+ * so callers fall back instead of crashing (D079). Logged once per instance.
+ */
+export function storageDriver(): StorageDriverName | null {
+  try {
+    const driver = getStorageDriverName();
+    if (driver === "r2") getR2Config();
+    return driver;
+  } catch (error) {
+    if (!reportedMissingStorage) {
+      reportedMissingStorage = true;
+      logger.error("File storage is not set up", error);
+    }
+    return null;
+  }
+}
+
+/** For uploads and downloads: the driver, or a warm 503 when storage is off. */
+export function requireStorageDriver(): StorageDriverName {
+  const driver = storageDriver();
+  if (!driver) {
+    throw new ApiError(
+      "STORAGE_UNAVAILABLE",
+      "File uploads are paused for a little while. Please try again later.",
+      503,
+    );
+  }
+  return driver;
+}
+
 export function getMediaUrl(key: string | null | undefined): string | null {
   if (!key || !isSafeMediaKey(key)) return null;
 
-  if (getStorageDriverName() === "r2") {
+  const driver = storageDriver();
+  if (!driver) return null;
+  if (driver === "r2") {
     return `${getR2Config().publicBaseUrl}/${key}`;
   }
 
@@ -57,7 +98,7 @@ export async function createUploadTicket(input: {
     id: randomUUID(),
   });
 
-  if (getStorageDriverName() === "r2") {
+  if (requireStorageDriver() === "r2") {
     const policy = buildR2PostPolicy({
       key,
       kind: input.kind,
@@ -89,7 +130,7 @@ export async function storeLocalUpload(input: {
   contentType: string;
   data: Buffer;
 }): Promise<{ key: string; previewUrl: string }> {
-  if (getStorageDriverName() !== "local") {
+  if (storageDriver() !== "local") {
     throw new ApiError(
       "UPLOAD_MODE_MISMATCH",
       "This upload path is only available in local development.",

@@ -1,7 +1,7 @@
 import { ApiError, assertSameOrigin, handleApiError, jsonOk } from "@/lib/api";
 import { requireVerifiedUser } from "@/lib/current-user";
-import { getStorageDriverName } from "@/lib/env";
 import { MATERIAL_MAX_BYTES, isOwnedMaterialKey } from "@/lib/materials";
+import { storageDriver } from "@/server/storage";
 import { writeLocalMaterial } from "@/server/storage/materials";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    if (getStorageDriverName() !== "local") {
+    if (storageDriver() !== "local") {
       throw new ApiError("NOT_FOUND", "Not found.", 404);
     }
     const user = await requireVerifiedUser();

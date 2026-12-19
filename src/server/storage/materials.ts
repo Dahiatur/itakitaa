@@ -1,9 +1,9 @@
-import { getStorageDriverName } from "@/lib/env";
 import {
   MATERIAL_LINK_SECONDS,
   MATERIAL_MAX_BYTES,
   MATERIAL_ROOT,
 } from "@/lib/materials";
+import { requireStorageDriver, storageDriver } from "@/server/storage";
 import { readLocalObject, writeLocalObject } from "@/server/storage/local";
 import { buildR2PostPolicy, buildR2SignedGetUrl } from "@/server/storage/r2";
 
@@ -25,7 +25,7 @@ export function materialUploadTicket(input: {
   contentType: string;
   localUploadUrl: string;
 }): MaterialUploadTicket {
-  if (getStorageDriverName() === "r2") {
+  if (requireStorageDriver() === "r2") {
     const policy = buildR2PostPolicy({
       key: input.key,
       kind: "video",
@@ -44,7 +44,7 @@ export function materialUploadTicket(input: {
 
 /** Reads an uploaded file back so the server can check and scan it. */
 export async function readMaterialObject(key: string): Promise<Uint8Array | null> {
-  if (getStorageDriverName() !== "r2") {
+  if (requireStorageDriver() !== "r2") {
     const data = await readLocalObject(key);
     return data ? new Uint8Array(data) : null;
   }
@@ -60,7 +60,7 @@ export async function readMaterialObject(key: string): Promise<Uint8Array | null
 }
 
 export async function writeLocalMaterial(key: string, data: Uint8Array) {
-  if (getStorageDriverName() !== "local" || !key.startsWith(`${MATERIAL_ROOT}/`)) {
+  if (storageDriver() !== "local" || !key.startsWith(`${MATERIAL_ROOT}/`)) {
     throw new Error("Local material uploads only work in development.");
   }
   await writeLocalObject(key, Buffer.from(data));
@@ -71,7 +71,7 @@ export async function writeLocalMaterial(key: string, data: Uint8Array) {
  * link in production, or null in development (the route streams it).
  */
 export function materialDownloadUrl(key: string, fileName: string): string | null {
-  if (getStorageDriverName() !== "r2") return null;
+  if (requireStorageDriver() !== "r2") return null;
   return buildR2SignedGetUrl({
     key,
     expiresInSeconds: MATERIAL_LINK_SECONDS,

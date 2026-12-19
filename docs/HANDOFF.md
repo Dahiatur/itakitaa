@@ -1,8 +1,16 @@
 # Handoff
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
-## Latest: 2026-12-18 — D078 home spacing
+## Latest: 2026-12-19 — D079 admin quick safety fixes
+
+- Use `storageDriver()` / `requireStorageDriver()` from `src/server/storage` instead of `getStorageDriverName()` in pages and routes: they don't throw when storage is missing.
+- Lock rules live in `src/lib/login-lock.ts`; `checkPasswordLogin` throws `ACCOUNT_LOCKED` only when the password was right.
+- Payout TrxID guard: `assertPayoutTrxIdUnused` in `payment-service.ts` (same tutor may share).
+- New admin route or page: check a named permission; `tests/unit/admin-permission-coverage.test.ts` enforces it.
+- Production still needs R2: STORAGE_DRIVER=r2 plus the five R2_* settings, a bucket CORS rule for itakitaa.vercel.app, and clearing the two dead media keys.
+
+## 2026-12-18 — D078 home spacing
 
 - `container-page` is now max-w-7xl with lg:px-10; the red margin line (`ruled`) and red header border are gone; display line height is 1.15.
 

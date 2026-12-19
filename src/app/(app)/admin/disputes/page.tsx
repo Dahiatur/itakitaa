@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { DisputeClockBadge } from "@/components/admin/DisputeClockBadge";
 import { DISPUTE_REPLY_HOURS, disputeReasonLabel } from "@/config/completion";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { compareDisputeClocks, disputeClock } from "@/lib/disputes";
 import { listOpenDisputes } from "@/server/services/dispute-queries";
@@ -46,7 +47,7 @@ function SideStatus({
 export default async function AdminDisputesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/disputes");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "disputes.manage")) notFound();
 
   const now = new Date();
   const disputes = (await listOpenDisputes())

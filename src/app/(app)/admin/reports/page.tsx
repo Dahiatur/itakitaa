@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminReportActions } from "@/components/admin/AdminReportActions";
 import { chatReportCategoryLabels } from "@/config/chat";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listOpenReports,
@@ -31,7 +32,7 @@ const reportStatusStyle: Record<string, string> = {
 export default async function AdminReportsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/reports");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "safety.manage")) notFound();
 
   const [openReports, recentReports] = await Promise.all([
     listOpenReports(),
