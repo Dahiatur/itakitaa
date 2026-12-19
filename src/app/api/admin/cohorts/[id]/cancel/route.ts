@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { cancelCohortSchema } from "@/lib/validation/cohort";
 import { cancelCohort } from "@/server/services/cohort-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("cohorts.manage");
 
     const input = cancelCohortSchema.parse(await readJson(request));
     const result = await cancelCohort(admin.id, id, input);

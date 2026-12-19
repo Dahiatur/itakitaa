@@ -109,6 +109,25 @@ export function resetPasswordEmail(input: { name: string; url: string }): {
   };
 }
 
+/** Sent when ten wrong passwords pause the password login (D079). */
+export function accountLockedEmail(input: { name: string; resetUrl: string }): {
+  subject: string;
+  html: string;
+  text: string;
+} {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  return {
+    subject: "We paused password login on your itakitaa account",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, someone kept trying your password</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">After 10 wrong passwords in a row we paused password login on your account for 15 minutes. If that was you, just wait and try again.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If it wasn't you, set a new password now. You can also log in with Google at any time.</p>
+      ${button(input.resetUrl, "Set a new password")}
+    `),
+    text: `Hi ${input.name},\n\nAfter 10 wrong passwords in a row we paused password login on your itakitaa account for 15 minutes. If that was you, wait and try again.\n\nIf it wasn't you, set a new password: ${input.resetUrl}\nYou can also log in with Google at any time.\n`,
+  };
+}
+
 export function tutorApprovedEmail(input: {
   name: string;
   url: string;

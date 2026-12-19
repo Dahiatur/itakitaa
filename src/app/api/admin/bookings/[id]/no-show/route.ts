@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { adminNoShowSchema } from "@/lib/validation/payment";
 import { markNoShow } from "@/server/services/payment-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("bookings.manage");
 
     const input = adminNoShowSchema.parse(await readJson(request));
     const result = await markNoShow(admin.id, id, input);

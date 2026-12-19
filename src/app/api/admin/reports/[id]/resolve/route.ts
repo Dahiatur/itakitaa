@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { resolveReportSchema } from "@/lib/validation/admin";
 import { resolveReport } from "@/server/services/moderation-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("safety.manage");
     const input = resolveReportSchema.parse(await readJson(request));
     const result = await resolveReport(admin.id, id, input);
 

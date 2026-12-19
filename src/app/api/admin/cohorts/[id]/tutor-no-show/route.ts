@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { cohortTutorNoShowSchema } from "@/lib/validation/payment";
 import { markCohortTutorNoShow } from "@/server/services/no-show-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("cohorts.manage");
 
     const input = cohortTutorNoShowSchema.parse(await readJson(request));
     const result = await markCohortTutorNoShow(admin.id, id, input);

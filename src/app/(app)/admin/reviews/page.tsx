@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminReviewActions } from "@/components/admin/AdminReviewActions";
 import { LOW_RATING_THRESHOLD, strikeTypeLabels } from "@/config/reviews";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { reviewerDisplayName } from "@/lib/reviews";
 import {
@@ -128,7 +129,7 @@ function StrikeCard({ strike }: { strike: ActiveStrikeRow }) {
 export default async function AdminReviewsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/reviews");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "safety.manage")) notFound();
 
   const [queue, strikes] = await Promise.all([
     getAdminReviewQueue(),

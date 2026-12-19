@@ -1127,6 +1127,51 @@ export type PayoutPaidResult = {
   paymentStatus: string;
 };
 
+type TrxClient = Pick<DbClient, "refund" | "payout" | "payment">;
+
+/**
+ * One bKash transfer pays one thing (D079, as D062 for refunds). A payout
+ * TrxID may be shared by payouts to the same tutor (one transfer for several
+ * classes, as in the weekly batch), but never with another tutor's payout,
+ * any refund, or any student payment.
+ */
+async function assertPayoutTrxIdUnused(
+  trxId: string,
+  tutorId: string,
+  client: TrxClient,
+): Promise<void> {
+  const [payout, refund, payment] = await Promise.all([
+    client.payout.findFirst({
+      where: { trxId, tutorId: { not: tutorId } },
+      select: { booking: { select: { code: true } } },
+    }),
+    client.refund.findFirst({
+      where: { trxId },
+      select: { booking: { select: { code: true } } },
+    }),
+    client.payment.findFirst({
+      where: { OR: [{ trxId }, { providerRef: trxId }] },
+      select: { booking: { select: { code: true } } },
+    }),
+  ]);
+
+  const clash = payout
+    ? `another tutor's payout on ${payout.booking.code}`
+    : refund
+      ? `a refund on ${refund.booking.code}`
+      : payment
+        ? `the student payment on ${payment.booking.code}`
+        : null;
+
+  if (clash) {
+    throw new ApiError(
+      "TRX_ID_ALREADY_USED",
+      `That transaction ID is already recorded for ${clash}. Check the bKash app for the ID of this payout.`,
+      409,
+    );
+  }
+}
+
 export async function markPayoutPaid(
   adminId: string,
   payoutId: string,
@@ -1145,6 +1190,7 @@ export async function markPayoutPaid(
       amount: true,
       status: true,
       bookingId: true,
+      tutorId: true,
       booking: {
         select: {
           id: true,
@@ -1188,6 +1234,11 @@ export async function markPayoutPaid(
 
   await client.$transaction(
     async (tx) => {
+      // Two admins entering the same TrxID at once wait for each other here,
+      // so the second one sees the first one's payout.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trx:${trxId}`}))`;
+      await assertPayoutTrxIdUnused(trxId, payout.tutorId, tx);
+
       const update = await tx.payout.updateMany({
         where: { id: payoutId, status: "PENDING" },
         data: {

@@ -117,8 +117,21 @@ export function adminHealthAlerts(input: {
   counts: Pick<AdminQueueCounts, "overduePayments" | "underFilledCohorts"> &
     Partial<Pick<AdminQueueCounts, "heldClasses">>;
   production: boolean;
+  /** False when file storage isn't set up (D079). Defaults to true. */
+  storageReady?: boolean;
 }): AdminAlert[] {
   const alerts: AdminAlert[] = [];
+
+  if (input.storageReady === false) {
+    alerts.push({
+      id: "storage-not-ready",
+      tone: "warning",
+      title: "File storage is not set up",
+      detail: "Tutor photos and videos don't show, and uploads are paused, until Cloudflare R2 is connected.",
+      href: "/admin/settings#launch",
+      action: "See launch checks",
+    });
+  }
 
   if (input.counts.overduePayments > 0) {
     const n = input.counts.overduePayments;

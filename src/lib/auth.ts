@@ -8,6 +8,12 @@ import { prisma } from "@/lib/db";
 import { getAuthSecret, getGoogleAuthConfig } from "@/lib/env";
 import { parseGoogleProfile } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
+import {
+  ACCOUNT_LOCKED_MESSAGE,
+  isLoginLocked,
+  nextFailedLoginState,
+} from "@/lib/login-lock";
+import { sendAccountLockedEmail } from "@/lib/email/auth-emails";
 import { loginSchema } from "@/lib/validation/auth";
 import { ApiError } from "@/lib/api";
 import {
@@ -38,24 +44,46 @@ async function findUserForLogin(email: string) {
 
 async function recordFailedLogin(user: {
   id: string;
+  email: string;
+  name: string;
+  role: string;
   failedLoginCount: number;
+  updatedAt: Date;
 }): Promise<void> {
-  const nextCount = user.failedLoginCount + 1;
-  if (nextCount >= 10) {
+  const now = new Date();
+  const next = nextFailedLoginState(user, now);
+  if (!next.locked) {
     await prisma.user.update({
       where: { id: user.id },
-      data: {
-        failedLoginCount: 0,
-        lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
-      },
+      data: { failedLoginCount: next.failedLoginCount },
     });
     return;
   }
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { failedLoginCount: nextCount },
+    data: { failedLoginCount: 0, lockedUntil: next.lockedUntil },
   });
+  logger.warn("Password login locked", { userId: user.id, role: user.role });
+
+  // Tell the owner, and leave a trail for admin accounts (D079). Neither may
+  // break the login response.
+  try {
+    if (user.role === "ADMIN") {
+      await prisma.auditLog.create({
+        data: {
+          actorId: null,
+          action: "ADMIN_LOGIN_LOCKED",
+          entityType: "User",
+          entityId: user.id,
+          metadata: { lockedUntil: next.lockedUntil.toISOString() },
+        },
+      });
+    }
+    await sendAccountLockedEmail({ to: user.email, name: user.name });
+  } catch (error) {
+    logger.error("Could not record or announce a login lock", error, { userId: user.id });
+  }
 }
 
 /**
@@ -72,11 +100,15 @@ export async function checkPasswordLogin(email: string, password: string) {
   }
   if (!user) return null;
 
-  if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+  if (isLoginLocked(user, new Date())) {
+    // Only someone who knows the password learns about the lock; a guesser
+    // keeps seeing the usual "didn't match" (D079). Guesses don't extend it.
+    if (passwordMatches) {
+      throw new ApiError("ACCOUNT_LOCKED", ACCOUNT_LOCKED_MESSAGE, 423);
+    }
     return null;
   }
-
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
   if (!passwordMatches) {
     await recordFailedLogin(user);
     return null;
@@ -176,7 +208,13 @@ export const authOptions: NextAuthOptions = {
         if (!parsed.success) return null;
 
         const { email, password, code } = parsed.data;
-        const user = await checkPasswordLogin(email, password);
+        let user: Awaited<ReturnType<typeof checkPasswordLogin>>;
+        try {
+          user = await checkPasswordLogin(email, password);
+        } catch (error) {
+          if (error instanceof ApiError) throw new Error(error.code);
+          throw error;
+        }
         if (!user) return null;
 
         let phoneCodeVerified = false;

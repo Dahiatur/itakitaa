@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   AUDIT_PAGE_SIZE,
@@ -51,7 +52,7 @@ export default async function AdminAuditPage(props: {
   const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/audit");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "audit.view")) notFound();
 
   const filters = {
     q: searchParams.q?.trim() ?? "",

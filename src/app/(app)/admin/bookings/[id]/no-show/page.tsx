@@ -7,6 +7,7 @@ import { AdminChatTranscript } from "@/components/admin/AdminChatTranscript";
 import { AdminNoShowDecision } from "@/components/admin/AdminNoShowDecision";
 import { TIMEZONE } from "@/config/booking";
 import { TUTOR_NO_SHOW_GOODWILL_BDT } from "@/config/payments";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { completionSplit } from "@/lib/money";
@@ -34,7 +35,7 @@ export default async function AdminNoShowPage({
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?callbackUrl=/admin/bookings/${id}/no-show`);
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "bookings.manage")) notFound();
 
   const booking = await getAdminBookingDetail(id);
   if (!booking) notFound();

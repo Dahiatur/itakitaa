@@ -4,7 +4,7 @@ import {
   jsonOk,
   readJson,
 } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { resolveDisputeSchema } from "@/lib/validation/admin";
 import { resolveDispute } from "@/server/services/dispute-service";
 
@@ -17,7 +17,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("disputes.manage");
     const input = resolveDisputeSchema.parse(await readJson(request));
     const result = await resolveDispute(admin.id, id, input);
 

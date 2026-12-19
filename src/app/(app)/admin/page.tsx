@@ -14,6 +14,7 @@ import {
   getAdminQueueCounts,
 } from "@/server/services/admin-overview-service";
 import { getPlatformSettings } from "@/server/settings-cache";
+import { storageDriver } from "@/server/storage";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -43,7 +44,12 @@ export default async function AdminPage() {
     getPlatformSettings(),
     adminCan(user, "audit.view") ? listAuditLogs({ page: 1 }) : Promise.resolve(null),
   ]);
-  const alerts = adminHealthAlerts({ settings, counts, production: isProductionDeployment() });
+  const alerts = adminHealthAlerts({
+    settings,
+    counts,
+    production: isProductionDeployment(),
+    storageReady: storageDriver() !== null,
+  });
   const now = new Date().getTime();
 
   const queues = ADMIN_NAV.flatMap((group) => group.items)

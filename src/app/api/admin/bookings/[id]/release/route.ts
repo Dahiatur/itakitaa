@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assertSameOrigin, handleApiError, jsonOk, readJson } from "@/lib/api";
-import { requireAdmin } from "@/lib/current-user";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { releaseHeldBooking } from "@/server/services/completion-service";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function POST(
   const { id } = await params;
   try {
     assertSameOrigin(request);
-    const admin = await requireAdmin();
+    const admin = await requireAdminPermission("bookings.manage");
     const input = releaseSchema.parse(await readJson(request));
     const result = await releaseHeldBooking(admin.id, id, { note: input.reason });
     return jsonOk({

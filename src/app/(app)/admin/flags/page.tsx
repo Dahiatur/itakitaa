@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminFlagActions } from "@/components/admin/AdminFlagActions";
+import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   FLAG_TYPE_LABEL,
@@ -44,7 +45,7 @@ const statusStyle: Record<string, string> = {
 export default async function AdminFlagsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?callbackUrl=/admin/flags");
-  if (user.role !== "ADMIN") notFound();
+  if (!adminCan(user, "safety.manage")) notFound();
 
   const [openFlags, recentFlags, recentImages] = await Promise.all([
     listOpenFlags(),
