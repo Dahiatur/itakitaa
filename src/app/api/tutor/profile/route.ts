@@ -2,7 +2,11 @@ import { ApiError, assertSameOrigin, handleApiError, jsonOk, readJson } from "@/
 import { requireVerifiedUser } from "@/lib/current-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { tutorProfileSchema } from "@/lib/validation/tutor";
-import { saveTutorProfile } from "@/server/services/tutor-service";
+import { submitTutorEdit } from "@/server/services/tutor-edit-service";
+import {
+  getTutorProfileByUserId,
+  saveTutorProfile,
+} from "@/server/services/tutor-service";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +36,16 @@ export async function POST(request: Request) {
 
     const body = await readJson(request);
     const input = tutorProfileSchema.parse(body);
+    // Approved tutors don't write to the live profile: an admin reviews first (D084).
+    const current = await getTutorProfileByUserId(user.id);
+    if (current?.status === "APPROVED") {
+      const { outcome } = await submitTutorEdit(user.id, input);
+      return jsonOk({
+        profile: { id: current.id, slug: current.slug, status: current.status },
+        outcome,
+      });
+    }
+
     const profile = await saveTutorProfile(user.id, input);
 
     return jsonOk({

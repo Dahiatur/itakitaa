@@ -472,6 +472,60 @@ export function tutorRejectedEmail(input: {
   };
 }
 
+export function tutorEditApprovedEmail(input: {
+  name: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  return {
+    subject: "Your profile changes are live",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, your changes are live.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">We reviewed the changes to your tutor profile and approved them. Students now see the new version.</p>
+      ${button(input.url, "See my profile")}
+    `),
+    text: `Hi ${input.name},\n\nWe approved the changes to your itakitaa profile. Students now see the new version.\n\n${input.url}\n`,
+  };
+}
+
+export function tutorEditRejectedEmail(input: {
+  name: string;
+  reason: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const reason = escapeHtml(input.reason);
+  return {
+    subject: "About the changes to your itakitaa profile",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, a small fix needed.</h1>
+      <p style="margin:0 0 12px;line-height:1.6;">We couldn't approve your latest profile changes yet. Here's what our team noticed:</p>
+      <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your profile is still live as it was. Fix this and send your changes again whenever you're ready.</p>
+      ${button(input.url, "Update my profile")}
+    `),
+    text: `Hi ${input.name},\n\nWe couldn't approve your latest profile changes yet.\n\nWhat we noticed:\n${input.reason}\n\nYour profile is still live as it was. Send your changes again: ${input.url}\n`,
+  };
+}
+
+export function meetLinkChangedEmail(input: {
+  name: string;
+  courseName: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const course = escapeHtml(input.courseName);
+  return {
+    subject: "Your class has a new Meet link",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, your class link changed.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Your tutor moved <strong>${course}</strong> to a new Google Meet room. Join from your booking page, not from an older email.</p>
+      ${button(input.url, "Open my booking")}
+    `),
+    text: `Hi ${input.name},\n\nYour tutor moved ${input.courseName} to a new Google Meet room. Join from your booking page, not from an older email:\n${input.url}\n`,
+  };
+}
+
 export function tutorSuspendedEmail(input: {
   name: string;
   reason: string;

@@ -2,9 +2,14 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-22 — D084 full-width pages
+## Latest: 2026-12-22 — D085 full-width pages
 
 - `container-page` is max-w-[120rem] with lg:px-[60px]; app pages no longer set their own page max-width.
+
+## 2026-12-22 — D084 approved tutors edit with review
+
+- `tutor-edit-service.ts` (submit, approve, reject), `src/lib/tutor-edit.ts` (diff and checks), `TutorProfileEdit` table. Routes `/api/admin/tutor-edits/[id]/approve|reject`.
+- Migration `20261222030000_d084_tutor_profile_edits` is additive and must be applied to prod before the code goes live.
 
 ## 2026-12-22 — D083 R2 presigned PUT and private bucket
 

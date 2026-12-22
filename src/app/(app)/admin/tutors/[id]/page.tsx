@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import { AdminReasonAction } from "@/components/admin/AdminReasonAction";
 import { AdminTutorActions } from "@/components/admin/AdminTutorActions";
+import { AdminTutorEditReview } from "@/components/admin/AdminTutorEditReview";
 import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
 import { Badge } from "@/components/kit/Badge";
 import { TutorProfileSummary } from "@/components/tutor/TutorProfileSummary";
@@ -12,9 +13,15 @@ import { strikeTypeLabels, type StrikeTypeValue } from "@/config/reviews";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { getTutorApprovalBlockers } from "@/lib/tutor-rules";
+import { checksForChanges, diffTutorProfile } from "@/lib/tutor-edit";
 import { getMediaUrl } from "@/server/storage";
 import { getTutorRecord, listAdminNotes } from "@/server/services/people-queries";
 import { getTutorProfileById, readinessFromProfile } from "@/server/services/tutor-service";
+import {
+  coursesKeptOnRemoval,
+  getLatestTutorEdit,
+  liveProfileInput,
+} from "@/server/services/tutor-edit-service";
 import { getPayoutAccount } from "@/server/services/payout-account-service";
 import { formatBkashNumber } from "@/lib/payouts";
 
@@ -68,6 +75,11 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
   ]);
   if (!record) notFound();
 
+  const latest = profile.status === "APPROVED" ? await getLatestTutorEdit(id) : null;
+  const pending = latest?.status === "PENDING" && latest.proposed ? latest : null;
+  const changes = pending?.proposed ? diffTutorProfile(liveProfileInput(profile), pending.proposed) : [];
+  const kept = pending?.proposed ? await coursesKeptOnRemoval(id, pending.proposed) : [];
+
   const blockers = getTutorApprovalBlockers(readinessFromProfile(profile));
   const status = STATUS[profile.status] ?? { label: profile.status, tone: "neutral" as const };
 
@@ -108,6 +120,26 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
         <p role="note" className="mt-5 rounded-xl bg-margin-soft px-4 py-3 text-sm text-margin-text">
           <strong>On fraud watch</strong> since {dateTime.format(record.user.fraudWatchAt)}: {record.user.fraudWatchReason}
         </p>
+      ) : null}
+
+      {pending?.proposed ? (
+        <AdminTutorEditReview
+          key={pending.id}
+          editId={pending.id}
+          sentAt={dateTime.format(pending.createdAt)}
+          changes={changes.map((change) => {
+            const media = change.field === "photoKey" ? "image" : change.field === "demoVideoKey" ? "video" : null;
+            return {
+              field: change.field,
+              label: change.label,
+              media,
+              before: media ? getMediaUrl(change.before) : change.before,
+              after: media ? getMediaUrl(change.after) : change.after,
+            };
+          })}
+          checks={checksForChanges(changes)}
+          keptCourses={kept}
+        />
       ) : null}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">

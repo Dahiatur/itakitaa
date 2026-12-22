@@ -395,10 +395,17 @@ export async function confirmPayment(
     payment.amount,
     payment.booking.commissionPercent,
   );
-  const meetLink = payment.booking.tutor.meetLink;
+  let meetLink = payment.booking.tutor.meetLink;
 
   await client.$transaction(
     async (tx) => {
+      // Locked, so a link change approved at the same moment (D084) can't leave
+      // this booking on the old room.
+      const [tutor] = await tx.$queryRaw<{ meetLink: string | null }[]>`
+        SELECT "meetLink" FROM "TutorProfile" WHERE "id" = ${payment.booking.tutor.id} FOR SHARE
+      `;
+      meetLink = tutor?.meetLink ?? null;
+
       const paymentUpdate = await tx.payment.updateMany({
         where: { id: paymentId, status: "SUBMITTED" },
         data: {

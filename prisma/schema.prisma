@@ -400,9 +400,36 @@ model TutorProfile {
   materials            ClassMaterial[]
   payoutAccountChanges PayoutAccountChange[]
   payoutTransfers      PayoutTransfer[]
+  edits                TutorProfileEdit[]
 
   @@index([status])
   @@index([hourlyRate])
+}
+
+enum TutorEditStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REPLACED // the tutor sent a newer version, or took the change back
+}
+
+/// Changes an approved tutor asked for (D084). The live profile stays as it is
+/// until an admin approves. At most one PENDING row per tutor (partial unique
+/// index in the migration). Rows are never deleted.
+model TutorProfileEdit {
+  id           String          @id @default(cuid())
+  tutorId      String
+  data         Json // the whole proposed profile (TutorProfileInput)
+  status       TutorEditStatus @default(PENDING)
+  reason       String? // why an admin asked for changes
+  reviewedById String?
+  reviewedAt   DateTime?       @db.Timestamptz(3)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+
+  tutor TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, createdAt])
+  @@index([status])
 }
 
 model TutorCourse {

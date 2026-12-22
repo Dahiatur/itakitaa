@@ -30,7 +30,16 @@ export type TutorProfileFormInitial = {
   courses: Array<{ courseName: string; universityCode?: string | null }>;
 };
 
-type ProfileResponse = { profile: { id: string; slug: string; status: string } };
+type ProfileResponse = {
+  profile: { id: string; slug: string; status: string };
+  outcome?: "sent" | "withdrawn" | "unchanged";
+};
+
+const OUTCOME_NOTES = {
+  sent: "Sent for review. Your live profile stays as it is until we approve the changes.",
+  withdrawn: "That matches your live profile, so we took your waiting change back.",
+  unchanged: "Nothing has changed yet, so there's nothing to review.",
+} as const;
 type SubmitResponse = {
   profile: { id: string; status: string };
   message: string;
@@ -39,6 +48,8 @@ type SubmitResponse = {
 export function TutorProfileForm(props: {
   initial: TutorProfileFormInitial;
   rejectionReason?: string | null;
+  /** An approved tutor: changes go to review, the live profile stays (D084). */
+  live?: boolean;
 }) {
   const router = useRouter();
   const { initial } = props;
@@ -109,7 +120,7 @@ export function TutorProfileForm(props: {
     };
   }
 
-  async function persist(): Promise<boolean> {
+  async function persist(): Promise<ProfileResponse | null> {
     setFormError(null);
     setFieldErrors({});
     setNotice(null);
@@ -123,7 +134,7 @@ export function TutorProfileForm(props: {
       }
       setFieldErrors(errors);
       setFormError("Some details need attention. Please check the notes below.");
-      return false;
+      return null;
     }
 
     const result = await postJson<ProfileResponse>(
@@ -134,11 +145,20 @@ export function TutorProfileForm(props: {
     if (!result.ok) {
       setFormError(result.error.message);
       setFieldErrors(result.error.fields ?? {});
-      return false;
+      return null;
     }
 
-    return true;
+    return result.data;
   }
+
+  async function handleSendChanges() {
+    setBusy("submit");
+    const saved = await persist();
+    setBusy(null);
+    if (!saved?.outcome) return;
+    setNotice(OUTCOME_NOTES[saved.outcome]);
+    router.refresh();
+      }
 
   async function handleSave() {
     setBusy("save");
@@ -185,13 +205,13 @@ export function TutorProfileForm(props: {
           <p className="font-semibold">Our team has requested changes.</p>
           <p className="mt-1">{props.rejectionReason}</p>
           <p className="mt-1">
-            Please update your profile and resubmit when you&apos;re ready.
+            Please update your profile and send it again when you&apos;re ready.
           </p>
         </div>
       ) : null}
 
-      {formError ? <div className="error-box">{formError}</div> : null}
-      {notice ? <div className="success-box">{notice}</div> : null}
+      {formError && !props.live ? <div className="error-box">{formError}</div> : null}
+      {notice && !props.live ? <div className="success-box">{notice}</div> : null}
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">The basics</h2>
@@ -521,31 +541,50 @@ export function TutorProfileForm(props: {
         </div>
       </section>
 
-      <div className="card p-5">
-        <p className="text-sm leading-6 text-muted">
-          You can save a draft at any time. Once you submit, our team will
-          review your profile and email you when it is live or if changes are
-          needed.
-        </p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+      {props.live ? (
+        <div className="card p-5">
+          {formError ? <div className="error-box mb-3">{formError}</div> : null}
+          {notice ? <div className="success-box mb-3">{notice}</div> : null}
+          <p className="text-sm leading-6 text-muted">
+            Our team checks every change before students see it, and emails you
+            when it&apos;s done. Your profile stays live meanwhile.
+          </p>
           <button
             type="button"
-            className="btn-primary w-full sm:w-auto"
+            className="btn-primary mt-4 w-full sm:w-auto"
             disabled={busy !== null}
-            onClick={() => void handleSubmit()}
+            onClick={() => void handleSendChanges()}
           >
-            {busy === "submit" ? "Sending for review…" : "Submit for review"}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary w-full sm:w-auto"
-            disabled={busy !== null}
-            onClick={() => void handleSave()}
-          >
-            {busy === "save" ? "Saving…" : "Save draft"}
+            {busy === "submit" ? "Sending…" : "Send changes for review"}
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="card p-5">
+          <p className="text-sm leading-6 text-muted">
+            You can save a draft at any time. Once you submit, our team will
+            review your profile and email you when it is live or if changes are
+            needed.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+            <button
+              type="button"
+              className="btn-primary w-full sm:w-auto"
+              disabled={busy !== null}
+              onClick={() => void handleSubmit()}
+            >
+              {busy === "submit" ? "Sending for review…" : "Submit for review"}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary w-full sm:w-auto"
+              disabled={busy !== null}
+              onClick={() => void handleSave()}
+            >
+              {busy === "save" ? "Saving…" : "Save draft"}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
