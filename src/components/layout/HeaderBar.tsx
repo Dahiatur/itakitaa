@@ -74,7 +74,7 @@ export function HeaderBar({
           : "bg-paper",
       )}
     >
-      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
+      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] [&>:first-child]:justify-self-start">
         <Logo />
 
         <nav aria-label="Main" className="hidden min-w-0 items-center lg:flex">
@@ -103,7 +103,7 @@ export function HeaderBar({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 lg:justify-self-end">
           {signedIn ? null : (
             <>
               <Link
