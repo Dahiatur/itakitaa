@@ -54,7 +54,7 @@ describe("file storage that isn't set up (D079)", () => {
     });
     await expect(upload).rejects.toMatchObject({ status: 503, code: "STORAGE_UNAVAILABLE" });
     expect(() =>
-      materialUploadTicket({ key: "class-materials/u/x.pdf", contentType: "application/pdf", localUploadUrl: "/x" }),
+      materialUploadTicket({ key: "class-materials/u/x.pdf", contentType: "application/pdf", size: 10, localUploadUrl: "/x" }),
     ).toThrow(ApiError);
     expect(() => materialDownloadUrl("class-materials/u/x.pdf", "x.pdf")).toThrow(ApiError);
     expect(() => requireStorageDriver()).toThrow("File uploads are paused");

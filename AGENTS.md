@@ -8,7 +8,7 @@ Read `/docs/HANDOFF.md` and `/docs/PROGRESS.md` first in every session.
 - Prisma + Supabase Postgres.
 - NextAuth (Credentials, JWT sessions) with a DB user check on protected actions.
 - Pusher Channels for chat (polling fallback in dev).
-- Cloudflare R2 via presigned POST (local disk fallback in dev).
+- Cloudflare R2 via presigned PUT (local disk fallback in dev).
 - Resend for email (console provider in dev).
 - Vercel hosting + Vercel Cron.
 - Vitest 5 for unit/integration tests on Node 22.12+.

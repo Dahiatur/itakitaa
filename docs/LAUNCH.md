@@ -44,6 +44,7 @@ separately for Preview, with a **non-production database**).
 | `R2_ACCESS_KEY_ID` | R2 API token access key |
 | `R2_SECRET_ACCESS_KEY` | R2 API token secret |
 | `R2_BUCKET` | Bucket name, for example `itakitaa-media` |
+| `R2_PRIVATE_BUCKET` | Second bucket with public access off, for class materials, for example `itakitaa-private` |
 | `R2_PUBLIC_BASE_URL` | Public bucket host, `https://media.your-domain` |
 | `PUSHER_APP_ID` | Pusher Channels app id |
 | `PUSHER_SECRET` | Pusher secret |
@@ -90,35 +91,32 @@ cron task up to three times using the stored rendered payload (M7).
 
 ---
 
-## 3. Cloudflare R2 (photos and demo videos)
+## 3. Cloudflare R2 (photos, demo videos, class materials)
 
-1. Create a bucket, for example `itakitaa-media`.
-2. Create an R2 API token with **Object Read & Write** for that bucket only.
-3. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and
-   `R2_BUCKET`.
-4. Enable public access. Prefer a **custom domain** (`media.your-domain`) over the
-   shared `r2.dev` host, which is rate-limited and not meant for production.
-   Set `R2_PUBLIC_BASE_URL` to that `https://` origin.
-5. Add a CORS policy on the bucket so the browser can POST directly to the
-   presigned URL:
+1. Create two buckets, for example `itakitaa-media` (public) and
+   `itakitaa-private` (class materials, public access stays off).
+2. Create an R2 API token with **Object Read & Write** for those two buckets only.
+3. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+   and `R2_PRIVATE_BUCKET`.
+4. Enable public access on the media bucket only. Prefer a **custom domain**
+   (`media.your-domain`) over the shared `r2.dev` host, which is rate-limited and
+   not meant for production. Set `R2_PUBLIC_BASE_URL` to that `https://` origin.
+5. Add this CORS policy to **both** buckets so the browser can PUT to the
+   presigned URL (R2 does not support POST form uploads):
 
 ```json
 [
   {
     "AllowedOrigins": ["https://<your-domain>"],
-    "AllowedMethods": ["GET", "POST"],
-    "AllowedHeaders": ["*"],
-    "ExposeHeaders": ["ETag"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type", "if-none-match"],
     "MaxAgeSeconds": 3600
   }
 ]
 ```
 
-   Add the local origin only if you are testing R2 from development:
-
-   ```json
-   "AllowedOrigins": ["https://<your-domain>", "http://localhost:3000"]
-   ```
+   Add `http://localhost:3000` to the origins only if you are testing R2 from
+   development.
 
 6. Set `STORAGE_DRIVER=r2` and redeploy.
 7. Smoke test: log in as a tutor, upload a real JPG/PNG photo and an MP4 demo

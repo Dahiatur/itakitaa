@@ -175,6 +175,7 @@ export function evaluateLaunchReadiness(
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
     "R2_BUCKET",
+    "R2_PRIVATE_BUCKET",
     "R2_PUBLIC_BASE_URL",
   ];
   const missingR2 = r2Keys.filter((key) => !value(env, key));
@@ -183,6 +184,12 @@ export function evaluateLaunchReadiness(
     "Every R2_* value is set",
     missingR2.length === 0,
     `Missing: ${missingR2.join(", ") || "none"}.`,
+  );
+  required(
+    "r2-private-bucket",
+    "R2_PRIVATE_BUCKET is not the public bucket",
+    value(env, "R2_PRIVATE_BUCKET") !== value(env, "R2_BUCKET"),
+    "Class materials need their own bucket with public access off.",
   );
   required(
     "r2-public-url",

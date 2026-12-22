@@ -223,6 +223,7 @@ export async function createMaterialUpload(input: {
       contentType,
     }),
     contentType,
+    size: input.size,
     localUploadUrl: `/api/bookings/${booking.id}/materials/local`,
   });
 }

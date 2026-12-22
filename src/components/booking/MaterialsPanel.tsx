@@ -33,7 +33,7 @@ type Ticket = {
   mode: "local" | "r2";
   uploadUrl: string;
   key: string;
-  fields: Record<string, string>;
+  headers: Record<string, string>;
 };
 
 const addedAt = new Intl.DateTimeFormat("en-GB", {
@@ -96,13 +96,16 @@ export function MaterialsPanel(props: {
     }
 
     try {
-      const form = new FormData();
-      for (const [name, value] of Object.entries(start.data.fields)) {
-        form.append(name, value);
+      let response: Response;
+      if (start.data.mode === "local") {
+        const form = new FormData();
+        form.append("key", start.data.key);
+        form.append("file", file);
+        response = await fetch(start.data.uploadUrl, { method: "POST", body: form });
+      } else {
+        const { uploadUrl, headers } = start.data;
+        response = await fetch(uploadUrl, { method: "PUT", headers, body: file });
       }
-      if (start.data.mode === "local") form.append("key", start.data.key);
-      form.append("file", file);
-      const response = await fetch(start.data.uploadUrl, { method: "POST", body: form });
       if (!response.ok) throw new Error(String(response.status));
     } catch {
       setBusy(null);

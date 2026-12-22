@@ -55,7 +55,7 @@ Tutor photos and demo videos use local disk by default:
 STORAGE_DRIVER="local"
 ```
 
-Files are written to `.uploads` (gitignored) and served by a dev-only media route. Production requires `STORAGE_DRIVER="r2"` plus `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_PUBLIC_BASE_URL`. The app refuses the local driver in production.
+Files are written to `.uploads` (gitignored) and served by a dev-only media route. Production requires `STORAGE_DRIVER="r2"` plus `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PRIVATE_BUCKET`, and `R2_PUBLIC_BASE_URL`. The app refuses the local driver in production.
 
 ### 3. Generate the client and apply the database migration
 
@@ -179,7 +179,7 @@ The first request opens a database connection. With the session pooler, later pa
 You are logged in as a student or tutor. Only the account whose email matches `ADMIN_EMAIL` can open `/admin`. Log out and log in with the admin account. Student accounts intentionally get a 404 on admin routes.
 
 **Upload fails or the video is rejected**
-Photos must be JPG, PNG, or WebP under 5 MB. Demo videos must be MP4, WebM, or MOV under 50 MB. HTML and documents are rejected on purpose. In development, confirm `STORAGE_DRIVER="local"` and that `.uploads/` is writable. In production, the R2 bucket must allow the signed POST and `R2_PUBLIC_BASE_URL` must point at the bucket's public host.
+Photos must be JPG, PNG, or WebP under 5 MB. Demo videos must be MP4, WebM, or MOV under 50 MB. HTML and documents are rejected on purpose. In development, confirm `STORAGE_DRIVER="local"` and that `.uploads/` is writable. In production, the R2 buckets must allow the signed PUT and `R2_PUBLIC_BASE_URL` must point at the bucket's public host.
 
 **`EPERM ... query_engine-windows.dll.node` during build**
 Stop the dev server before running `npm run build`. Windows locks the Prisma engine while the dev server is running.

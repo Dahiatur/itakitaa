@@ -36,6 +36,7 @@ const completeProductionEnv: Record<string, string> = {
   R2_ACCOUNT_ID: "account",
   R2_ACCESS_KEY_ID: "access",
   R2_SECRET_ACCESS_KEY: "secret",
+  R2_PRIVATE_BUCKET: "private",
   R2_BUCKET: "itakitaa-media",
   R2_PUBLIC_BASE_URL: "https://media.itakitaa.com",
   PUSHER_APP_ID: "123",
