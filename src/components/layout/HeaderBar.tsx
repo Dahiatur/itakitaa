@@ -86,9 +86,8 @@ export function HeaderBar({
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "group relative min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[0.9375rem] font-semibold transition-colors xl:px-2.5",
+                  "group relative min-h-11 items-center whitespace-nowrap rounded-full px-2 text-base font-semibold text-ink transition-colors xl:px-4 2xl:px-5",
                   link.wideOnly ? "hidden xl:inline-flex" : "inline-flex",
-                  active ? "text-ink" : "text-ink/70 hover:text-ink",
                 )}
               >
                 {link.label}
@@ -109,7 +108,7 @@ export function HeaderBar({
             <>
               <Link
                 href="/login"
-                className="hidden min-h-11 items-center whitespace-nowrap px-2 text-[0.9375rem] font-semibold text-ink/70 hover:text-ink sm:inline-flex"
+                className="hidden min-h-11 items-center whitespace-nowrap px-2 text-base font-semibold text-ink hover:text-ballpoint sm:inline-flex"
               >
                 Log in
               </Link>
