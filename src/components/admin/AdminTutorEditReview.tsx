@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postJson } from "@/lib/client-api";
 import { TUTOR_REVIEW_CHECKS, type TutorReviewCheckKey } from "@/lib/people";
+import { ProtectedVideo } from "@/components/kit/ProtectedVideo";
 
 type Change = {
   field: string;
@@ -161,7 +162,7 @@ function Side(props: { title: string; media: Change["media"]; value: string | nu
       ) : props.media === "image" ? (
         <img src={props.value} alt={`${props.title} profile photo`} className="mt-1 size-28 rounded-xl object-cover" />
       ) : props.media === "video" ? (
-        <video src={props.value} controls preload="metadata" className="mt-1 w-full rounded-lg" />
+        <ProtectedVideo src={props.value} preload="metadata" className="mt-1 w-full rounded-lg" />
       ) : (
         <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{props.value}</p>
       )}

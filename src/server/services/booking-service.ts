@@ -630,17 +630,61 @@ export async function getBookingForParticipant(
   });
 }
 
-export async function listStudentBookings(
-  studentId: string,
+const dashboardBookingSelect = {
+  id: true,
+  status: true,
+  startAt: true,
+  endAt: true,
+  holdExpiresAt: true,
+  cohortId: true,
+  studentConfirmedAt: true,
+  tutorConfirmedAt: true,
+  courseName: true,
+  sessionFee: true,
+  discountAmount: true,
+  meetLink: true,
+  cohort: { select: { title: true } },
+  tutor: { select: { user: { select: { name: true, avatarKey: true } } } },
+  student: { select: { name: true } },
+  payment: { select: { amountDue: true } },
+} satisfies Prisma.BookingSelect;
+
+export type DashboardBookingRow = Prisma.BookingGetPayload<{
+  select: typeof dashboardBookingSelect;
+}>;
+
+/**
+ * One person's bookings for their dashboard: everything still open (soonest
+ * first) and a short history. Open and finished are read separately so a busy
+ * history can never push today's class off the page.
+ */
+export async function listDashboardBookings(
+  userId: string,
+  side: "student" | "tutor",
   client: DbClient = prisma,
-  take = 5,
-): Promise<BookingListRow[]> {
-  return client.booking.findMany({
-    where: { studentId },
-    select: bookingListSelect,
-    orderBy: [{ createdAt: "desc" }],
-    take,
-  });
+): Promise<DashboardBookingRow[]> {
+  const who: Prisma.BookingWhereInput =
+    side === "student" ? { studentId: userId } : { tutor: { userId } };
+  const [open, closed] = await Promise.all([
+    client.booking.findMany({
+      where: {
+        ...who,
+        status: {
+          in: ["PENDING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED", "COMPLETION_PENDING", "DISPUTED"],
+        },
+      },
+      select: dashboardBookingSelect,
+      orderBy: { startAt: "asc" },
+      take: 200,
+    }),
+    client.booking.findMany({
+      where: { ...who, status: { in: ["COMPLETED", "CANCELLED", "EXPIRED"] } },
+      select: dashboardBookingSelect,
+      orderBy: { startAt: "desc" },
+      take: side === "student" ? 8 : 30,
+    }),
+  ]);
+  return [...open, ...closed];
 }
 
 export async function listTutorBookings(
