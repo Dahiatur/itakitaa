@@ -1,8 +1,13 @@
 # Handoff
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
-## Latest: 2026-12-23 — D090 dropped courses are removed
+## Latest: 2026-12-23 — D092 server next to the database
+
+- `vercel.json` pins functions to `syd1`. Check with the second half of the `x-vercel-id` header, or `latencyMs` on `/api/health` (warm: single digits; it was 209ms from `iad1`).
+- `src/app/(app)/admin/loading.tsx` gives instant feedback on a section click. Keep a `loading.tsx` below any layout that has its own menu.
+
+## 2026-12-23 — D090 dropped courses are removed
 
 - `applyTutorProfile` deletes every dropped course; bookings and classes keep `courseName`, `courseId` empties. No migration.
 
@@ -623,7 +628,7 @@ Production requires `EMAIL_PROVIDER=resend`, `STORAGE_DRIVER=r2`, real `DATABASE
 - Runtime uses the session pooler on `5432` with `connection_limit=1&connect_timeout=15&pool_timeout=20`; migrations use `5432`. The transaction pooler on `6543` was about 5x slower from this network and caused prepared-statement errors. Restart `npm run dev` after changing `.env`.
 - `getCurrentUser()` is wrapped in React `cache()` so the header and page share one DB lookup. The header uses the JWT for display only; protected pages still do the DB ban/suspension/session check.
 - Admin queue counts are one raw SQL query, not six sequential Prisma counts.
-- The Supabase project is in `ap-southeast-2` (Sydney). If latency becomes a problem later, a project in Singapore or Mumbai is much closer to Bangladesh; the app already works on the session pooler.
+- The Supabase project is in `ap-southeast-2` (Sydney) and `vercel.json` runs the app there too (`syd1`, D092). If the database moves to Singapore or Mumbai, move `regions` with it.
 - A database connection error during login used to look like a wrong password. Login now retries once and shows a database message instead. Check the terminal for the real Prisma error.
 - The active-booking partial unique index is raw SQL. Do not reset or format it away.
 - Money is integer taka; percentages floor. No floats.

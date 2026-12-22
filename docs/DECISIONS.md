@@ -683,3 +683,9 @@ Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288p
 ## D090 — A dropped course is removed, even if it was booked before
 
 D084 kept a course listed forever once any booking or group class had used it, including cancelled ones. Now the tutor's course list is exactly what they saved. Bookings and classes hold their own copy of the course name, and their `courseId` empties (`ON DELETE SET NULL`), so sessions already made still go ahead under that name. The admin is told before approving when a dropped course has sessions still to come.
+
+## D092 — The server runs in Sydney, next to the database
+
+**Problem (2026-12-23, Farhan: admin pages take a long time to load):** Vercel's default region is Washington (`iad1`) and the database is in Sydney, so each database call took 209ms and a new connection 1.8s. Pages make 4 to 31 calls, one after another on a single connection. The queries themselves take a few milliseconds.
+**Decision:** `vercel.json` pins functions to `syd1` (Hobby allows one region). The admin panel gets its own `loading.tsx`, because the shared one sits above the admin menu and never showed on a section click.
+**Why not Singapore or Mumbai:** closer to users, but only one trip per page crosses that distance; the 4 to 31 database trips matter more. Moving the database there as well would be faster still, and needs a data migration.
