@@ -90,7 +90,7 @@ Import from `@/components/kit`. See every part live at `/dev/ui` (dev only, 404 
 | `Price` | whole taka in the display face, `/hr`, `/seat`, Bangla digits with `locale="bn"` |
 | `SeatMeter` | seat ladder: one perforated tab per real seat, taken seats hatched, next seat highlighted, prices via `seatPrices` (D075) |
 | `Receipt`, `ReceiptRow` | thermal-paper card with a zigzag edge, for money summaries only (D075) |
-| `TutorSummaryCard` | proof, price, next slot; stars only from 3 reviews |
+| `TutorSummaryCard` | "✓ Verified" after the name, price, next slot; stars only from 3 reviews |
 | `CourseSearch` | GET form to `/search` plus course chips; works without JavaScript |
 | `SlotPicker` (client) | day strip and time chips on native radios, 48px targets |
 | `PayPanel` | bKash Send Money steps, amount highlighted, copy buttons, refund note |

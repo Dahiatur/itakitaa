@@ -52,7 +52,7 @@ export function rankCourseShowcase(
 }
 
 /**
- * Public search row → compact card. The stamp only claims what approval really
+ * Public search row → compact card. "Verified" only claims what approval really
  * checks (a university email); course grades are not verified yet.
  */
 export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
@@ -66,7 +66,7 @@ export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
     studyLine: studyLine || null,
     photoUrl: tutor.photoUrl,
     hourlyRate: tutor.hourlyRate,
-    proof: "Verified tutor",
+    verified: true,
     ratingAvg: tutor.ratingAvg,
     ratingCount: tutor.ratingCount,
   };

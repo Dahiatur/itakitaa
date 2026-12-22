@@ -17,6 +17,7 @@ export { Receipt, ReceiptRow } from "./Receipt";
 export { SeatMeter } from "./SeatMeter";
 export { Skeleton, TutorCardSkeleton } from "./Skeleton";
 export { Stamp } from "./Stamp";
+export { VerifiedMark } from "./VerifiedMark";
 export { TutorSummaryCard, type TutorSummary } from "./TutorSummaryCard";
 export { cx } from "./cx";
 // Client components

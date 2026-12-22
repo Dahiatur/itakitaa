@@ -12,6 +12,7 @@ import {
   Receipt,
   ReceiptRow,
   Stamp,
+  VerifiedMark,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
 import { findUniversityByName } from "@/config/universities";
@@ -83,15 +84,16 @@ export function PublicTutorProfileView({
             />
             <div className="min-w-0">
               <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
-                {tutor.name}
+                {tutor.name} <VerifiedMark className="align-middle" />
               </h1>
               {studyLine ? (
                 <p className="mt-0.5 text-muted">{studyLine}</p>
               ) : null}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Stamp animate>Verified tutor</Stamp>
-                {tutor.videoUrl ? <Stamp>Demo reviewed</Stamp> : null}
-              </div>
+              {tutor.videoUrl ? (
+                <div className="mt-2">
+                  <Stamp animate>Demo reviewed</Stamp>
+                </div>
+              ) : null}
             </div>
           </header>
 
