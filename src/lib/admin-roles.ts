@@ -30,6 +30,8 @@ export const ADMIN_PERMISSIONS = [
   "audit.view",
   "settings.manage",
   "design.manage",
+  /** Reset another admin's two-factor login (D080). Owners only. */
+  "security.manage",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

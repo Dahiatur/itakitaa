@@ -16,6 +16,7 @@ const adminUserDetailSelect = {
   phoneVerifiedAt: true,
   fraudWatchAt: true,
   fraudWatchReason: true,
+  totpEnabledAt: true,
   isBanned: true,
   bannedReason: true,
   suspendedUntil: true,

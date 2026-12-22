@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { loginCodeRequired } from "@/server/services/phone-verification-service";
+import { adminSessionState } from "@/lib/admin-session";
 
 export const currentUserSelect = {
   id: true,
@@ -60,9 +61,41 @@ export const getCurrentUser = cache(
       return null;
     }
 
+    // Admins (D080): signed in within 12 hours, two-factor code accepted, and
+    // not signed out everywhere since. Uses the role in the database, so a
+    // newly promoted account logs in again before it can act as an admin.
+    if (user.role === "ADMIN") {
+      if (adminSessionState({ role: user.role, authAt: session.authAt, adminVerifiedAt: session.adminVerifiedAt }, Date.now()) !== "verified") {
+        return null;
+      }
+      if (loggedInBefore(session.authAt, user.sessionInvalidBefore)) return null;
+    }
+
     return user;
   },
 );
+
+function loggedInBefore(authAt: number | undefined, cutoff: Date | null): boolean {
+  return Boolean(cutoff && (typeof authAt !== "number" || authAt < cutoff.getTime()));
+}
+
+/**
+ * An admin who passed the password or Google step and still owes the
+ * two-factor code (D080). Only the code and setup routes use this.
+ */
+export async function getAdminAwaitingCode(): Promise<CurrentUser | null> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: currentUserSelect });
+  if (!user || user.role !== "ADMIN" || user.isBanned) return null;
+  if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) return null;
+  if (loggedInBefore(session.authAt, user.sessionInvalidBefore)) return null;
+  const state = adminSessionState(
+    { role: session.user.role, authAt: session.authAt, adminVerifiedAt: session.adminVerifiedAt },
+    Date.now(),
+  );
+  return state === "needs-code" ? user : null;
+}
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

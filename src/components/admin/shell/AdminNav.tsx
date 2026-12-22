@@ -11,6 +11,7 @@ import {
   IdentificationCard,
   GearSix,
   Gift,
+  LockKey,
   Money,
   PaintBrush,
   Scales,
@@ -47,6 +48,7 @@ const ICONS: Record<AdminNavIcon, Icon> = {
   settings: GearSix,
   design: PaintBrush,
   referrals: Gift,
+  security: LockKey,
 };
 
 export type AdminNavBadges = Partial<Record<string, number>>;

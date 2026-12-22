@@ -194,3 +194,10 @@ export const fraudWatchSchema = z.object({
   on: z.boolean(),
   reason: shortReason,
 });
+
+/** Admin two-factor login (D080). */
+export const adminCodeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app."),
+});
+
+export const twoFactorResetSchema = adminCodeSchema.extend({ reason: shortReason });

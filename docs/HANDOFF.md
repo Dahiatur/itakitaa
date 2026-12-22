@@ -1,8 +1,16 @@
 # Handoff
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
-## Latest: 2026-12-19 — D079 admin quick safety fixes
+## Latest: 2026-12-22 — D080 admin two-factor login
+
+- Admin rules live in `src/lib/admin-session.ts` (`adminSessionState`); the proxy and `getCurrentUser` both use it. An admin session without an accepted code is "not logged in" for `getCurrentUser`; only `/login/admin` and `/api/auth/admin-two-factor/setup` use `getAdminAwaitingCode()`.
+- The code is checked through the NextAuth session update (`action: "verifyAdminCode"`), like the student SMS step.
+- `ADMIN_TOTP_KEY` (64 hex) is required in production and must be the same in preview and production, because previews share the production database. Changing it switches off every admin's setup.
+- Service: `src/server/services/admin-two-factor-service.ts`. Tests: `tests/unit/admin-two-factor.test.ts`, `tests/integration/admin-two-factor.test.ts`.
+- Backup admin: not yet chosen; promote with a DB update plus an `AuditLog` row, then they set up at first login.
+
+## 2026-12-19 — D079 admin quick safety fixes
 
 - Use `storageDriver()` / `requireStorageDriver()` from `src/server/storage` instead of `getStorageDriverName()` in pages and routes: they don't throw when storage is missing.
 - Lock rules live in `src/lib/login-lock.ts`; `checkPasswordLogin` throws `ACCOUNT_LOCKED` only when the password was right.

@@ -24,6 +24,42 @@ import {
   findUserByGoogleId,
   resolveGoogleSignIn,
 } from "@/server/services/google-auth-service";
+import { adminSessionState } from "@/lib/admin-session";
+import { checkAdminLoginCode } from "@/server/services/admin-two-factor-service";
+
+/** A fresh login: start the clock and forget any earlier admin code (D080). */
+function startLogin(token: JWT): void {
+  token.authAt = Date.now();
+  delete token.adminVerifiedAt;
+  delete token.adminUsedRecoveryCode;
+}
+
+/** The admin's second step (D080): a code from the app or a recovery code. */
+async function verifyAdminCode(token: JWT, update: { code?: unknown; recoveryCode?: unknown }): Promise<JWT> {
+  if (!token.uid || token.role !== "ADMIN") return token;
+  const state = adminSessionState(token, Date.now());
+  if (state === "verified") return token;
+  if (state === "expired") {
+    token.updateError = "ADMIN_SESSION_ENDED";
+    return token;
+  }
+  const code = typeof update.code === "string" ? update.code.trim() : "";
+  const recoveryCode = typeof update.recoveryCode === "string" ? update.recoveryCode.trim() : "";
+  if (!recoveryCode && !/^\d{6}$/.test(code)) {
+    token.updateError = "ADMIN_CODE_REQUIRED";
+    return token;
+  }
+  try {
+    const result = await checkAdminLoginCode(token.uid, recoveryCode ? { recoveryCode } : { code });
+    token.adminVerifiedAt = Date.now();
+    token.adminUsedRecoveryCode = result.method === "recovery";
+  } catch (error) {
+    // A wrong code must not end the session, so report it instead of throwing.
+    token.updateError = error instanceof ApiError ? error.code : "UNKNOWN";
+    if (!(error instanceof ApiError)) logger.error("Could not check admin code", error);
+  }
+  return token;
+}
 
 async function findUserForLogin(email: string) {
   let lastError: unknown;
@@ -157,9 +193,14 @@ async function applySessionUpdate(token: JWT, data: unknown): Promise<JWT> {
       token.uid = user.id;
       token.role = user.role as AppRole;
       token.phoneCodeVerified = false;
+      startLogin(token);
       delete token.pendingGoogle;
     }
     return token;
+  }
+
+  if (update.action === "verifyAdminCode") {
+    return verifyAdminCode(token, update as { code?: unknown; recoveryCode?: unknown });
   }
 
   if (update.action === "verifyPhoneCode") {
@@ -264,6 +305,7 @@ export const authOptions: NextAuthOptions = {
         if (appUser) {
           token.uid = appUser.id;
           token.role = appUser.role as AppRole;
+          startLogin(token);
           delete token.pendingGoogle;
         } else if (identity) {
           delete token.uid;
@@ -286,6 +328,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.uid = user.id;
         token.role = user.role;
+        startLogin(token);
         token.phoneCodeVerified = user.phoneCodeVerified ?? false;
       }
       return token;
@@ -307,6 +350,9 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role ?? "STUDENT";
         session.iat = token.iat;
         session.phoneCodeVerified = token.phoneCodeVerified ?? false;
+        session.authAt = token.authAt;
+        session.adminVerifiedAt = token.adminVerifiedAt;
+        session.adminUsedRecoveryCode = token.adminUsedRecoveryCode;
       }
       return session;
     },

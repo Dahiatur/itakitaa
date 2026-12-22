@@ -128,6 +128,31 @@ export function accountLockedEmail(input: { name: string; resetUrl: string }): {
   };
 }
 
+/**
+ * Security alert for an admin account (D080): two-factor turned on, a
+ * recovery code used, a phone changed, a reset by another admin.
+ */
+export function adminSecurityAlertEmail(input: {
+  name: string;
+  headline: string;
+  detail: string;
+  whenText: string;
+  securityUrl: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  return {
+    subject: `Security alert on your itakitaa admin account: ${input.headline}`,
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, ${escapeHtml(input.headline.toLowerCase())}</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">${escapeHtml(input.detail)}</p>
+      <p style="margin:0 0 8px;line-height:1.6;">When: ${escapeHtml(input.whenText)} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If this wasn't you or your team, reset your password now and ask the other admin to reset your two-factor login.</p>
+      ${button(input.securityUrl, "Open admin security")}
+    `),
+    text: `Hi ${input.name},\n\n${input.headline}.\n${input.detail}\nWhen: ${input.whenText} (Dhaka time).\n\nIf this wasn't you or your team, reset your password now and ask the other admin to reset your two-factor login.\n\nAdmin security: ${input.securityUrl}\n`,
+  };
+}
+
 export function tutorApprovedEmail(input: {
   name: string;
   url: string;
