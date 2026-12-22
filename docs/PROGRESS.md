@@ -883,3 +883,5 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 - GitHub push access worked on retry: M9 (`541b84c`), M10 (`72aa0ac`), D030 (`bd17703`), and D044 (`6ef0de1`) are all on `origin/main`. If a future push fails with a credential prompt, run it from a shell that has GitHub access; the agent environment stores no credentials.
 - Vercel project (needed for the production deploy; the cron plan depends on Hobby vs Pro).
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.
+
+- 2026-12-23: D090, a course a tutor drops is removed even if a booking or class used it. Unit and integration tests pass.

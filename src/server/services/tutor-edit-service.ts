@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { ACTIVE_BOOKING_STATUSES } from "@/config/booking";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
@@ -61,17 +62,23 @@ export async function getLatestTutorEdit(tutorId: string, client: PrismaClient =
 }
 
 /**
- * Courses the change drops that stay listed anyway, because a booking or group
- * class uses them. Shown to the admin so an approval holds no surprise.
+ * Courses the change drops that a booking or group class was made for. Those
+ * still go ahead under the same name, so the admin is told before approving.
  */
-export async function coursesKeptOnRemoval(
+export async function coursesInUseOnRemoval(
   tutorId: string,
   proposed: TutorProfileInput,
   client: PrismaClient = prisma,
 ): Promise<string[]> {
   const wanted = new Set(proposed.courses.map((c) => c.courseName.toLowerCase()));
   const used = await client.tutorCourse.findMany({
-    where: { tutorId, OR: [{ bookings: { some: {} } }, { cohorts: { some: {} } }] },
+    where: {
+      tutorId,
+      OR: [
+        { bookings: { some: { status: { in: [...ACTIVE_BOOKING_STATUSES] } } } },
+        { cohorts: { some: { status: "OPEN", endAt: { gt: new Date() } } } },
+      ],
+    },
     select: { courseName: true },
   });
   return used.map((c) => c.courseName).filter((name) => !wanted.has(name.toLowerCase()));
