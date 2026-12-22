@@ -158,8 +158,9 @@ is a fallback, not the launch configuration.
 
 1. Import the repository. Framework preset: **Next.js**. Node: **20.x**.
 2. Build command: `npm run build` (runs `prisma generate` first).
-3. Choose the closest region (Singapore `sin1` is a reasonable default for
-   Bangladesh; the database is in `ap-southeast-2`).
+3. The function region comes from `vercel.json` (`syd1`, Sydney), because the
+   database is in `ap-southeast-2`. Keep the two together: one page makes 4 to
+   31 database calls. If the database moves, change `regions` with it.
 4. Add every variable from section 1 to Production.
 5. Deploy, then run migrations from a machine with `DIRECT_URL`:
 
@@ -210,8 +211,8 @@ Every task is idempotent; a delayed sweep never sells a held slot twice. Run the
 authenticated endpoint twice by hand and compare counts before trusting the
 schedule.
 
-`vercel.json` is deliberately not committed because the correct cron setting
-depends on the plan. Commit the one you choose.
+The committed `vercel.json` sets only the region (D092). The two examples keep
+that setting and add a cron; copying one over it is safe.
 
 ---
 
