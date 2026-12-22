@@ -2,18 +2,21 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-23 — D088 dashboard redesign (PR 45, do not merge yet)
+## Latest: 2026-12-23 — D089 dashboard redesign (PR 45)
 
 - `src/components/dashboard/` holds both dashboards; sorting rules are in `src/lib/dashboard.ts`.
-- D086 here (video downloads) collides with PR 46 D086 (footer). Renumber whichever merges second.
 
-## 2026-12-23 — D087 tutor profile redesign (PR 45, do not merge yet)
+## 2026-12-23 — D088 tutor profile redesign (PR 45)
 
 - `TutorProfileForm.tsx` now holds the rail, sections and action bar.
 
-## 2026-12-23 — D086 no video downloads
+## 2026-12-23 — D087 no video downloads
 
 - All players go through `src/components/kit/ProtectedVideo.tsx`. Hides options only; the R2 file address is still public.
+
+## 2026-12-22 — D086 footer
+
+- No decorative red lines anywhere (keep it so). Footer wordmark is text-white/25. "Made in Bangladesh" removed from footer and emails.
 
 ## 2026-12-22 — D085 full-width pages
 

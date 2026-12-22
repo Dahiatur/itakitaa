@@ -31,13 +31,18 @@ export function BookingForm({
   tutor,
   slotGroups,
   truncated,
+  initialCourse,
 }: {
   tutor: BookingTutorSummary;
   slotGroups: SlotDisplayGroup[];
   truncated: boolean;
+  /** Course name picked on the profile card. */
+  initialCourse?: string;
 }) {
   const router = useRouter();
-  const [courseId, setCourseId] = useState(tutor.courses[0]?.id ?? "");
+  const [courseId, setCourseId] = useState(
+    (tutor.courses.find((c) => c.courseName === initialCourse) ?? tutor.courses[0])?.id ?? "",
+  );
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

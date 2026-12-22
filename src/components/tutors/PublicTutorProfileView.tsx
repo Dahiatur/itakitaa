@@ -7,16 +7,12 @@ import {
   Badge,
   Button,
   ButtonLink,
-  Chip,
   Price,
-  Receipt,
-  ReceiptRow,
+  RatingStars,
   Stamp,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
-import { findUniversityByName } from "@/config/universities";
 import { MIN_REVIEWS_FOR_RATING, shouldShowRating } from "@/lib/format";
-import { subjectsForTutor } from "@/lib/seo-landing";
 import type { PublicCohort } from "@/server/services/cohort-service";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
@@ -72,125 +68,140 @@ export function PublicTutorProfileView({
         />
       </div>
 
-      <div className="mt-3 grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
-        <article className="min-w-0">
-          <header className="flex items-start gap-4">
-            <Avatar
-              name={tutor.name}
-              photoUrl={tutor.photoUrl}
-              alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
-              className="size-20 rounded-[1rem] text-[1.75rem] sm:size-22"
-            />
-            <div className="min-w-0">
-              <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
+      <div className="mt-3 grid gap-x-10 gap-y-12 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[auto_1fr] lg:gap-x-14">
+          <header className="min-w-0 grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-8 2xl:grid-cols-[20rem_minmax(0,1fr)]">
+            <div className="relative w-full max-w-sm xl:max-w-none">
+              {/* A large square portrait: the tutor is the first thing on the page. */}
+              <Avatar
+                name={tutor.name}
+                photoUrl={tutor.photoUrl}
+                alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
+                className="aspect-square w-full rounded-[1.5rem] text-[5rem]"
+              />
+              {tutor.videoUrl ? (
+                <span className="absolute bottom-3 left-3 rounded-lg bg-paper p-1.5 shadow-card">
+                  <Stamp animate>Demo reviewed</Stamp>
+                </span>
+              ) : null}
+            </div>
+
+            <div className="min-w-0 self-center">
+              <h1 className="text-[2rem] font-bold leading-[1.05] text-balance sm:text-[2.75rem]">
                 {tutor.name}
               </h1>
               {studyLine ? (
-                <p className="mt-0.5 text-muted">{studyLine}</p>
+                <p className="mt-2 text-[1.125rem] text-muted">{studyLine}</p>
               ) : null}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Stamp animate>Verified tutor</Stamp>
-                {tutor.videoUrl ? <Stamp>Demo reviewed</Stamp> : null}
-              </div>
+
+              <dl className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-rule py-3">
+                <div>
+                  <dt className="sr-only">Rating</dt>
+                  <dd>
+                    {showRating ? (
+                      <a href="#reviews-heading" className="group flex flex-wrap items-center gap-2">
+                        <RatingStars value={tutor.ratingAvg} size="size-5" />
+                        <span className="font-display text-title font-bold">
+                          {tutor.ratingAvg.toFixed(1)}
+                        </span>
+                        <span className="text-small text-muted underline-offset-2 group-hover:underline">
+                          {tutor.ratingCount} reviews
+                        </span>
+                      </a>
+                    ) : (
+                      <Badge tone="brand">
+                        {tutor.ratingCount === 0
+                          ? "New tutor"
+                          : `${tutor.ratingCount} review${tutor.ratingCount === 1 ? "" : "s"} so far`}
+                      </Badge>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Sessions</dt>
+                  <dd className="flex items-baseline gap-1.5">
+                    <span className="font-display text-title font-bold">
+                      {tutor.sessionsCompleted}
+                    </span>
+                    <span className="text-small text-muted">
+                      session{tutor.sessionsCompleted === 1 ? "" : "s"} completed
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
+              <section className="mt-5" aria-labelledby="about-heading">
+                <h2 id="about-heading" className="sr-only">
+                  About {firstName}
+                </h2>
+                <p className="max-w-[62ch] whitespace-pre-line leading-relaxed wrap-break-word">
+                  {tutor.bio}
+                </p>
+              </section>
             </div>
           </header>
 
-          <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-rule py-3">
-            <div className="flex items-baseline gap-1.5">
-              <dt className="sr-only">Rating</dt>
-              <dd className="flex items-baseline gap-1.5">
-                {showRating ? (
-                  <>
-                    <Star
-                      aria-hidden
-                      weight="fill"
-                      className="size-4 self-center"
-                    />
-                    <span className="font-display text-title font-bold">
-                      {tutor.ratingAvg.toFixed(1)}
-                    </span>
-                    <span className="text-small text-muted">
-                      from {tutor.ratingCount} reviews
-                    </span>
-                  </>
-                ) : (
-                  <Badge tone="brand">
-                    {tutor.ratingCount === 0
-                      ? "New tutor"
-                      : `${tutor.ratingCount} review${tutor.ratingCount === 1 ? "" : "s"} so far`}
-                  </Badge>
-                )}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt className="sr-only">Sessions</dt>
-              <dd className="flex items-baseline gap-1.5">
-                <span className="font-display text-title font-bold">
-                  {tutor.sessionsCompleted}
-                </span>
-                <span className="text-small text-muted">
-                  session{tutor.sessionsCompleted === 1 ? "" : "s"} completed
-                </span>
-              </dd>
-            </div>
-          </dl>
-
-          <section className="mt-6" aria-labelledby="about-heading">
-            <h2 id="about-heading" className="text-title font-bold">
-              About {firstName}
-            </h2>
-            <p className="mt-2 whitespace-pre-line border-l-[3px] border-margin pl-3">
-              {tutor.bio}
+        {/* Courses: under the portrait on phones, a column of their own beside the profile. */}
+        <aside
+          className="md:col-start-2 md:row-span-2 md:row-start-1"
+          aria-labelledby="courses-heading"
+        >
+          <h2 id="courses-heading" className="text-[1.5rem] font-bold">
+            Courses
+          </h2>
+          <p className="mt-1 text-small text-muted">{bookingNote}</p>
+          {tutor.courses.length > 0 ? (
+            <ul className="mt-4 grid gap-3">
+              {tutor.courses.map((course) => (
+                <li
+                  key={`${course.courseName}-${course.universityCode ?? ""}`}
+                  className="rounded-[1rem] border border-rule bg-paper p-4"
+                >
+                  <h3 className="font-bold leading-snug">{course.courseName}</h3>
+                  {course.universityCode ? (
+                    <p className="text-small text-muted">{course.universityCode}</p>
+                  ) : null}
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Price amount={tutor.hourlyRate} per="hour" />
+                    {booking.href && !booking.sample ? (
+                      <ButtonLink
+                        href={`${booking.href}?course=${encodeURIComponent(course.courseName)}`}
+                        size="sm"
+                        aria-label={`Book a session for ${course.courseName}`}
+                      >
+                        Book
+                      </ButtonLink>
+                    ) : (
+                      <Button size="sm" disabled aria-label={`Booking unavailable for ${course.courseName}`}>
+                        Book
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-muted">
+              We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
             </p>
-          </section>
+          )}
+        </aside>
 
-          <section className="mt-6" aria-labelledby="courses-heading">
-            <h2 id="courses-heading" className="text-title font-bold">
-              Courses {firstName} teaches
-            </h2>
-            {tutor.courses.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {tutor.courses.map((course) => (
-                  <li
-                    key={`${course.courseName}-${course.universityCode ?? ""}`}
-                  >
-                    <Chip>
-                      {course.courseName}
-                      {course.universityCode ? (
-                        <span className="text-muted">
-                          · {course.universityCode}
-                        </span>
-                      ) : null}
-                    </Chip>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-muted">
-                We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
-              </p>
-            )}
-            <MoreTutorsLinks tutor={tutor} />
-          </section>
+        <div className="min-w-0 md:col-start-1 *:first:mt-0">
 
-          <section className="mt-6" aria-labelledby="demo-heading">
-            <h2 id="demo-heading" className="text-title font-bold">
-              Hear how {firstName} explains
-            </h2>
-            {tutor.videoUrl ? (
-              <div className="mt-3">
+          {tutor.videoUrl ? (
+            <section className="mt-12 max-w-3xl" aria-labelledby="demo-heading">
+              <h2 id="demo-heading" className="text-[1.5rem] font-bold">
+                Hear how {firstName} explains
+              </h2>
+              <div className="mt-4">
                 <DemoVideo src={tutor.videoUrl} tutorFirstName={firstName} />
               </div>
-            ) : (
-              <p className="mt-2 text-muted">
-                The video couldn&apos;t be loaded. Please refresh the page.
-              </p>
-            )}
-          </section>
+            </section>
+          ) : null}
 
           {cohorts.length > 0 ? (
-            <section className="mt-8" aria-labelledby="classes-heading">
-              <h2 id="classes-heading" className="text-title font-bold">
+            <section className="mt-12" aria-labelledby="classes-heading">
+              <h2 id="classes-heading" className="text-[1.5rem] font-bold">
                 Upcoming group classes
               </h2>
               <p className="mt-1 text-muted">
@@ -208,14 +219,14 @@ export function PublicTutorProfileView({
             </section>
           ) : null}
 
-          <section className="mt-8" aria-labelledby="reviews-heading">
-            <h2 id="reviews-heading" className="text-title font-bold">
+          <section className="mt-12" aria-labelledby="reviews-heading">
+            <h2 id="reviews-heading" className="scroll-mt-24 text-[1.5rem] font-bold">
               Reviews
             </h2>
             {tutor.reviews.length > 0 ? (
-              <ul className="mt-3 divide-y divide-rule border-y border-rule">
+              <ul className="mt-4 grid gap-3 xl:grid-cols-2">
                 {tutor.reviews.map((review) => (
-                  <li key={review.id} className="py-4">
+                  <li key={review.id} className="rounded-[1rem] border border-rule p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-semibold">
                         {review.reviewerName}
@@ -225,18 +236,7 @@ export function PublicTutorProfileView({
                       </span>
                     </div>
                     <p className="mt-0.5 flex items-center gap-2 text-small text-muted">
-                      <span
-                        role="img"
-                        aria-label={`${review.rating} out of 5`}
-                        className="tracking-[0.1em] text-ink"
-                      >
-                        {"★".repeat(Math.max(0, Math.min(5, review.rating)))}
-                        <span className="text-rule">
-                          {"★".repeat(
-                            5 - Math.max(0, Math.min(5, review.rating)),
-                          )}
-                        </span>
-                      </span>
+                      <RatingStars value={review.rating} />
                       {review.courseName}
                     </p>
                     {review.comment ? (
@@ -255,37 +255,8 @@ export function PublicTutorProfileView({
               </p>
             )}
           </section>
-        </article>
+        </div>
 
-        {/* Desktop: booking card beside the profile. */}
-        <aside className="hidden md:block">
-          <Receipt className="sticky top-24">
-            <Price
-              amount={tutor.hourlyRate}
-              per="hour"
-              className="text-[1.75rem]"
-            />
-            <p className="mt-2 text-small text-muted">{bookingNote}</p>
-            <div className="mt-3">
-              <ReceiptRow label="Session" value={`${SESSION_MINUTES} min on Google Meet`} />
-              <ReceiptRow label="Pay with" value="bKash" />
-              <ReceiptRow label="Tutor is paid" value="After the session" />
-            </div>
-            <BookAction
-              href={booking.href}
-              sample={booking.sample}
-              className="mt-4"
-              block
-            />
-            <p className="mt-3 text-small text-muted">
-              Your payment is held until the session takes place. If your tutor
-              doesn&apos;t attend, you receive a full refund.
-            </p>
-            <p className="mt-3 text-center">
-              <span className="stamp">Payment held by itakitaa</span>
-            </p>
-          </Receipt>
-        </aside>
       </div>
 
       {/* Phones: sticky bar above the bottom navigation. */}
@@ -336,33 +307,5 @@ function BookAction({
     <Button disabled block={block} className={className}>
       No open times
     </Button>
-  );
-}
-
-/** Links to the subject and university pages this tutor appears on (D073). */
-function MoreTutorsLinks({ tutor }: { tutor: PublicTutorProfile }) {
-  const university = findUniversityByName(tutor.university);
-  const links = [
-    ...subjectsForTutor(tutor).map((subject) => ({
-      href: `/subjects/${subject.slug}`,
-      label: `More ${subject.shortName} tutors`,
-    })),
-    ...(university
-      ? [{ href: `/universities/${university.slug}`, label: `More tutors from ${university.shortName}` }]
-      : []),
-  ];
-  if (links.length === 0) return null;
-  return (
-    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-small">
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className="font-semibold text-ballpoint underline-offset-2 hover:underline"
-        >
-          {link.label}
-        </Link>
-      ))}
-    </p>
   );
 }

@@ -20,12 +20,18 @@ export const dynamic = "force-dynamic";
 
 export default async function BookTutorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ course?: string }>;
 }) {
   const { slug } = await params;
+  const { course } = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=/book/${slug}`);
+  if (!user) {
+    const back = course ? `/book/${slug}?course=${encodeURIComponent(course)}` : `/book/${slug}`;
+    redirect(`/login?callbackUrl=${encodeURIComponent(back)}`);
+  }
 
   if (!user.emailVerifiedAt) {
     return (
@@ -133,6 +139,7 @@ export default async function BookTutorPage({
           }}
           slotGroups={slotGroups}
           truncated={slots.length > shown.length}
+          initialCourse={course}
         />
       </div>
 

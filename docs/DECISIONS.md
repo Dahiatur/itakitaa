@@ -657,17 +657,25 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Impact:** CSS class changes only.
 
-## D086 — Videos offer no download
+## D086 — No decorative red lines; brighter footer wordmark; rights line
+
+**Decision (2026-12-22, Farhan: "Remove that red line forever"):** red is never used as a decorative line, rule or bar (footer margin line, tutor-bio bar and admin design preview header removed). Red stays for warnings and errors. The big footer wordmark is 25% white, so it reads on the dark footer whatever brand colour is set. "Made in Bangladesh" is removed from the footer and emails; the footer says "All rights reserved".
+
+**Impact:** class and copy changes only.
+
+Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288px wide instead of a share of the row, the bio is two lines and long unbroken words wrap. The "Verified tutor" stamp is removed everywhere, with no replacement for now. Ratings show as five amber stars filled to the score (still only after 3 reviews). Navbar links are 16px in full ink with wider gaps, centred. Profile courses are small cards with price and a Book button that preselects the course. The "More tutors" links under the courses are removed (the footer still links the subject and university pages). Profile page redesigned: large portrait beside name, rating and bio; course cards, demo, classes and reviews below; booking card stays on the right. The empty demo-video message no longer shows. The desktop booking receipt card is removed; the right column lists the courses vertically under "Courses" (phones keep the sticky booking bar).
+
+
+## D087 — Videos offer no download
 
 **Decision (2026-12-23, Farhan: "No one should be able to download the demo video."):** every player is `ProtectedVideo`: no download, cast, speed or picture-in-picture options and no right-click menu. A unit test bans a plain `<video>` elsewhere.
 
 - **Not covered:** the file sits at a permanent public address, so someone who reads it in developer tools can still save it, and nothing stops screen recording. Short-lived signed links from a private bucket would stop shared links working; it is not built.
 
-## D087 — Tutor profile page redesign
+## D088 — Tutor profile page redesign
 
-**Decision (2026-12-23, Farhan: "Redesign Tutor profile dashboard. Proper design and user friendly."):** not merged until he has seen it. A summary rail (identity, ready checklist, public page) beside short titled sections; the save or send button stays in reach; leaving with unsaved edits warns. No API or schema change.
+**Decision (2026-12-23, Farhan: "Redesign Tutor profile dashboard. Proper design and user friendly."):** merged on his "Merge" (2026-12-23). A summary rail (identity, ready checklist, public page) beside short titled sections; the save or send button stays in reach; leaving with unsaved edits warns. No API or schema change.
 
-## D088 — Student and tutor dashboard redesign
+## D089 — Student and tutor dashboard redesign
 
-**Decision (2026-12-23, Farhan: "Redesign tutor and Student dashboard."):** not merged until he has seen it. Both lead with the next session and a single "To do" list (pay, confirm, disputes, ratings, session notes); tutors also get a setup checklist until the profile is approved, weekly hours are set and the bKash number is confirmed. The student's three count tiles are gone. A group class is one row for the tutor, not one per seat. Join shows only in the 15-minutes-before-to-end window that counts for payout release (D074). No schema or API change.
-
+**Decision (2026-12-23, Farhan: "Redesign tutor and Student dashboard."):** merged on his "Merge" (2026-12-23). Both lead with the next session and a single "To do" list (pay, confirm, disputes, ratings, session notes); tutors also get a setup checklist until the profile is approved, weekly hours are set and the bKash number is confirmed. The student's three count tiles are gone. A group class is one row for the tutor, not one per seat. Join shows only in the 15-minutes-before-to-end window that counts for payout release (D074). No schema or API change.

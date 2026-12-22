@@ -18,6 +18,7 @@
   --color-ballpoint-dark: #1a2a99; /* hover / pressed */
   --color-ballpoint-soft: #e9ecfb; /* tinted fills, selection */
 
+  --color-star: #f59e0b; /* rating stars only */
   --color-highlighter: #ddf54a; /* ONE mark per screen, behind ink text only */
   --color-highlighter-soft: #f4fbc9;
   --color-highlighter-ink: #4d5a00; /* readable olive text on highlighter-soft */

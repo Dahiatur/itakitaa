@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CaretRight, CheckCircle, Circle, Clock, Star } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, CheckCircle, Circle, Clock } from "@phosphor-icons/react/dist/ssr";
 import { SignOutButton } from "@/components/layout/SignOutButton";
-import { Avatar } from "@/components/kit";
+import { Avatar, RatingStars } from "@/components/kit";
 import { shouldShowRating } from "@/lib/format";
 import type { TutorPayoutSummary } from "@/server/services/payout-queries";
 import type { TutorRatingSummary } from "@/server/services/review-queries";
@@ -206,21 +206,6 @@ const reviewDate = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-function Stars({ rating, className = "size-3.5" }: { rating: number; className?: string }) {
-  return (
-    <span className="inline-flex" aria-label={`${rating} out of 5`} role="img">
-      {[1, 2, 3, 4, 5].map((value) => (
-        <Star
-          key={value}
-          aria-hidden
-          weight="fill"
-          className={`${className} ${value <= rating ? "text-ink" : "text-rule"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
 /** A tutor's own rating and latest visible reviews (D071). */
 export function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
   const showAverage = shouldShowRating(summary.ratingCount);
@@ -240,7 +225,7 @@ export function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
               </span>
             ) : null}
             <span className="pb-0.5 text-small text-muted">
-              {showAverage ? <Stars rating={Math.round(summary.ratingAvg)} /> : null}
+              {showAverage ? <RatingStars value={summary.ratingAvg} size="size-3.5" /> : null}
               <span className="block">
                 {summary.ratingCount} review{summary.ratingCount === 1 ? "" : "s"}
                 {showAverage ? "" : " · your average shows publicly from 3"}
@@ -254,7 +239,7 @@ export function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
           {summary.latest.map((review) => (
             <li key={review.id} className="px-4 py-3 sm:px-5">
               <div className="flex items-center justify-between gap-2">
-                <Stars rating={review.rating} />
+                <RatingStars value={review.rating} size="size-3.5" />
                 <span className="text-small text-muted">
                   {reviewDate.format(review.createdAt)}
                 </span>

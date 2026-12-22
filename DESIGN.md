@@ -12,7 +12,7 @@ Every university student in Bangladesh has used a senior's photocopied notes: bl
 | --- | --- | --- | --- |
 | Ballpoint blue | `ballpoint` (#2337C6) | Brand, links, buttons, the logo, selected chips | Large background fills |
 | Highlighter | `highlighter` (#DDF54A) via the `hl` utility | The one thing on a screen that matters most: the key phrase, the amount to send, seats left | More than one per screen. Never as text colour, only behind ink text |
-| Margin red | `margin` (#D93A30), `margin-text` (#C23329) for small text | Warnings, deadlines, the report path | Decoration, prices, success |
+| Margin red | `margin` (#D93A30), `margin-text` (#C23329) for small text | Warnings, deadlines, the report path | Decoration (no red lines, rules or bars anywhere), prices, success |
 | Stamp | `stamp` utility | Verification that says what was checked: "✓ ID checked", "✓ Got A+ in EEE 101" | A vague tick with no claim behind it |
 | Ruled lines | `ruled` utility | Big quiet surfaces: hero, empty states | Behind dense text, forms or tables |
 

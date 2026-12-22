@@ -66,7 +66,7 @@ describe("toTutorSummary", () => {
     const s = toTutorSummary(base);
     expect(s.href).toBe("/tutors/sample-a");
     expect(s.studyLine).toBe("EEE, SUST · Year 4");
-    expect(s.proof).toBe("Verified tutor");
+    expect(s.proof).toBeUndefined();
     expect(s.ratingCount).toBe(2);
   });
 

@@ -4,9 +4,10 @@ Last updated: 2026-12-22
 
 ## Status
 
-- D088 (student and tutor dashboard redesign): **built — lint, typecheck and unit tests pass; local browser check at 390px, 768px and 1440px. Waiting for Farhan to see it before merge.**
-- D087 (tutor profile page redesign): **built — lint, typecheck and 506 unit tests pass; local browser check at 390px, 768px and 1440px. Waiting for Farhan to see it before merge.**
-- D086 (no download options on videos): **built — lint, typecheck and 506 unit tests pass; controls checked in headless Chromium.**
+- D089 (student and tutor dashboard redesign): **built — lint, typecheck and unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
+- D088 (tutor profile page redesign): **built — lint, typecheck and 506 unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
+- D087 (no download options on videos): **built — lint, typecheck and 506 unit tests pass; controls checked in headless Chromium.**
+- D086 (no decorative red lines, brighter footer wordmark, rights line): **done — lint, typecheck and unit tests pass; local smoke at 390px and 1536px**
 - D085 (narrower side space on all pages): **done — lint, typecheck and unit tests pass; local smoke at 390px, 1536px and 1920px**
 - D084 (approved tutors edit their profile, admin reviews each change): **built — lint, typecheck, 505 unit tests and 137 integration tests (Postgres 16) pass; local click-through at 390px (tutor sends a change, admin approves, public profile updates). Production needs the additive migration `20261222030000_d084_tutor_profile_edits` before deploy.**
 - D083 (R2 uploads by presigned PUT, private bucket for class materials): **built — lint, typecheck and 503 unit tests pass. Not yet tried against live R2; that waits on the API token keys.**
