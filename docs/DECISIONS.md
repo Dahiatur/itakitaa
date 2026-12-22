@@ -663,3 +663,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 - **Not covered:** the file sits at a permanent public address, so someone who reads it in developer tools can still save it, and nothing stops screen recording. Short-lived signed links from a private bucket would stop shared links working; it is not built.
 
+## D087 — Tutor profile page redesign
+
+**Decision (2026-12-23, Farhan: "Redesign Tutor profile dashboard. Proper design and user friendly."):** not merged until he has seen it. A summary rail (identity, ready checklist, public page) beside short titled sections; the save or send button stays in reach; leaving with unsaved edits warns. No API or schema change.
+

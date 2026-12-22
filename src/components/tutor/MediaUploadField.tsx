@@ -22,6 +22,7 @@ export function MediaUploadField(props: {
   valueUrl: string | null;
   disabled?: boolean;
   onChange: (value: { key: string | null; url: string | null }) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -43,8 +44,10 @@ export function MediaUploadField(props: {
     }
 
     setUploading(true);
+    props.onBusyChange?.(true);
     const result = await uploadTutorMedia(file, props.kind);
     setUploading(false);
+    props.onBusyChange?.(false);
 
     if (inputRef.current) inputRef.current.value = "";
 
@@ -74,7 +77,7 @@ export function MediaUploadField(props: {
             <img
               src={props.valueUrl}
               alt="Your profile photo"
-              className="h-24 w-24 rounded-full border border-line object-cover"
+              className="h-20 w-20 rounded-full border border-line object-cover"
             />
           ) : (
             <ProtectedVideo
@@ -92,13 +95,13 @@ export function MediaUploadField(props: {
           id={inputId}
           type="file"
           accept={ACCEPT[props.kind]}
-          className="sr-only"
+          className="peer sr-only"
           disabled={props.disabled || uploading}
           onChange={(event) => void handleFile(event.target.files?.[0])}
         />
         <label
           htmlFor={inputId}
-          className={`btn-secondary min-h-10 cursor-pointer px-3 py-2 text-sm ${
+          className={`btn-secondary min-h-11 cursor-pointer px-3 py-2 text-sm peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ballpoint ${
             props.disabled || uploading ? "opacity-60" : ""
           }`}
         >
@@ -118,7 +121,7 @@ export function MediaUploadField(props: {
             type="button"
             onClick={remove}
             disabled={props.disabled || uploading}
-            className="btn-ghost min-h-10 px-3 py-2 text-sm"
+            className="btn-ghost min-h-11 px-3 py-2 text-sm"
           >
             Remove
           </button>

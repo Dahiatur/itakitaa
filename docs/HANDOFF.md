@@ -2,7 +2,11 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-23 — D086 no video downloads
+## Latest: 2026-12-23 — D087 tutor profile redesign (PR 45, do not merge yet)
+
+- `TutorProfileForm.tsx` now holds the rail, sections and action bar.
+
+## 2026-12-23 — D086 no video downloads
 
 - All players go through `src/components/kit/ProtectedVideo.tsx`. Hides options only; the R2 file address is still public.
 
