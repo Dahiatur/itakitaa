@@ -6,6 +6,7 @@ import {
   ArrowsCounterClockwise,
   CalendarCheck,
   ChalkboardTeacher,
+  ChartLine,
   ClockCounterClockwise,
   Flag,
   IdentificationCard,
@@ -49,6 +50,7 @@ const ICONS: Record<AdminNavIcon, Icon> = {
   settings: GearSix,
   design: PaintBrush,
   referrals: Gift,
+  finance: ChartLine,
   security: LockKey,
   team: UserPlus,
 };

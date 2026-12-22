@@ -12,6 +12,8 @@ import { retryFailedEmails } from "@/server/services/email-retry-service";
 import { sendDueReviewRequests } from "@/server/services/review-service";
 import { expirePaymentReviews } from "@/server/services/payment-service";
 import { qualifyReferrals } from "@/server/services/referral-service";
+import { buildDueWeeklyBatch } from "@/server/services/payout-batch-service";
+import { remindMissingPayoutNumbers } from "@/server/services/payout-account-service";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +95,10 @@ async function runTasks() {
   const reminders = await sendDueReminders({ now });
   const reviewRequests = await sendDueReviewRequests({ now });
   const referrals = await qualifyReferrals({ now });
+  // After auto-release, so classes that finished before Saturday midnight
+  // are in this week's batch (D081).
+  const payoutBatch = await buildDueWeeklyBatch({ now });
+  const payoutNumberReminders = await remindMissingPayoutNumbers({ now });
   const emailRetries = await retryFailedEmails({ now });
 
   return {
@@ -115,6 +121,10 @@ async function runTasks() {
       reviewRequestsFailed: reviewRequests.failed,
       referralsQualified: referrals.qualified,
       referralsHeld: referrals.held,
+      payoutBatchBuilt: payoutBatch.built,
+      payoutBatchTutors: payoutBatch.transfers,
+      payoutsHeld: payoutBatch.held,
+      payoutNumberReminders: payoutNumberReminders.sent,
       emailsRetried: emailRetries.sent,
       emailRetryErrors: emailRetries.failed,
     },

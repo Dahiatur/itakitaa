@@ -1127,7 +1127,7 @@ export type PayoutPaidResult = {
   paymentStatus: string;
 };
 
-type TrxClient = Pick<DbClient, "refund" | "payout" | "payment">;
+export type TrxClient = Pick<DbClient, "refund" | "payout" | "payment" | "payoutTransfer">;
 
 /**
  * One bKash transfer pays one thing (D079, as D062 for refunds). A payout
@@ -1135,12 +1135,12 @@ type TrxClient = Pick<DbClient, "refund" | "payout" | "payment">;
  * classes, as in the weekly batch), but never with another tutor's payout,
  * any refund, or any student payment.
  */
-async function assertPayoutTrxIdUnused(
+export async function assertPayoutTrxIdUnused(
   trxId: string,
   tutorId: string,
   client: TrxClient,
 ): Promise<void> {
-  const [payout, refund, payment] = await Promise.all([
+  const [payout, refund, payment, transfer] = await Promise.all([
     client.payout.findFirst({
       where: { trxId, tutorId: { not: tutorId } },
       select: { booking: { select: { code: true } } },
@@ -1153,11 +1153,18 @@ async function assertPayoutTrxIdUnused(
       where: { OR: [{ trxId }, { providerRef: trxId }] },
       select: { booking: { select: { code: true } } },
     }),
+    // A weekly batch send (D081) is one transfer for one tutor in one week.
+    client.payoutTransfer.findFirst({
+      where: { trxId, tutorId: { not: tutorId } },
+      select: { tutor: { select: { user: { select: { name: true } } } } },
+    }),
   ]);
 
   const clash = payout
     ? `another tutor's payout on ${payout.booking.code}`
-    : refund
+    : transfer
+      ? `the weekly payout to ${transfer.tutor.user.name}`
+      : refund
       ? `a refund on ${refund.booking.code}`
       : payment
         ? `the student payment on ${payment.booking.code}`
@@ -1191,6 +1198,7 @@ export async function markPayoutPaid(
       status: true,
       bookingId: true,
       tutorId: true,
+      transfer: { select: { status: true } },
       booking: {
         select: {
           id: true,
@@ -1230,6 +1238,14 @@ export async function markPayoutPaid(
     );
   }
 
+  if (payout.transfer?.status === "PENDING") {
+    throw new ApiError(
+      "PAYOUT_IN_BATCH",
+      "This payout is in this week's batch. Send it there with the tutor's other classes.",
+      409,
+    );
+  }
+
   let paymentStatus = "HELD";
 
   await client.$transaction(
@@ -1240,7 +1256,11 @@ export async function markPayoutPaid(
       await assertPayoutTrxIdUnused(trxId, payout.tutorId, tx);
 
       const update = await tx.payout.updateMany({
-        where: { id: payoutId, status: "PENDING" },
+        where: {
+          id: payoutId,
+          status: "PENDING",
+          OR: [{ transferId: null }, { transfer: { status: { not: "PENDING" } } }],
+        },
         data: {
           status: "PAID",
           trxId,

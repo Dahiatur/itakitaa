@@ -2,7 +2,15 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-22 — D082 admin team roles and invites
+## Latest: 2026-12-22 — D081 weekly payouts and Finance
+
+- Rules live in `src/lib/payouts.ts` (Sunday cut-off in Dhaka, hold reasons, grouping); services: `payout-account-service.ts` (number + confirm link), `payout-batch-service.ts` (build, mark sent, mark failed), `payout-queries.ts` (pages), `finance-service.ts` (figures, check line, CSV rows).
+- The cron tick builds the batch on Sunday only (`buildDueWeeklyBatch`), and emails tutors with money waiting but no number once (`remindMissingPayoutNumbers`). Admins can build early from /admin/payouts.
+- A payout in an open batch can't be paid alone (`PAYOUT_IN_BATCH`); "Pay now" needs a reason. A failed send clears `Payout.transferId` so it waits for the next batch.
+- New permission `finance.view` (Owner, Finance). New pages: /tutor/payouts, /payout-number/confirm, /admin/finance, /admin/payouts/batches/[id].
+- Migration `20261222010000_d081_payouts_finance` is additive (3 tables, 5 TutorProfile columns, Payout.transferId, 4 EmailType values). Prod script: project files `migrations/2026-12-22_prod_d081_payouts_finance.sql`.
+
+## 2026-12-22 — D082 admin team roles and invites
 
 - Roles are stored in `User.adminRole`; `adminCan(user, ...)` needs `role` and `adminRole` (both in `currentUserSelect`). New admins only come from `/join-team` invites (or `npm run seed:admin`, which sets Owner).
 - Team logic is in `src/server/services/admin-team-service.ts`; page `/admin/team`; routes under `/api/admin/team` and `/api/team-invite/accept`.

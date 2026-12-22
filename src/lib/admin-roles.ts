@@ -22,6 +22,7 @@ export const ADMIN_PERMISSIONS = [
   "payments.manage",
   "refunds.manage",
   "payouts.manage",
+  "finance.view",
   "tutors.review",
   "users.manage",
   "disputes.manage",
@@ -50,6 +51,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, ReadonlySet<AdminPermission>> = {
     "payments.manage",
     "refunds.manage",
     "payouts.manage",
+    "finance.view",
   ]),
   SUPPORT: new Set<AdminPermission>([
     "overview.view",

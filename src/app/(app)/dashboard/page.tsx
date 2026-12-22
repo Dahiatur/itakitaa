@@ -38,6 +38,11 @@ import {
   listRecentNotesForStudent,
 } from "@/server/services/session-note-service";
 import { getPlatformSettings } from "@/server/settings-cache";
+import { prisma } from "@/lib/db";
+import {
+  getTutorPayoutSummary,
+  type TutorPayoutSummary,
+} from "@/server/services/payout-queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -205,6 +210,11 @@ export default async function DashboardPage() {
     user.role === "TUTOR" ? await listTutorBookings(user.id, undefined, 8) : [];
   const tutorRating =
     user.role === "TUTOR" ? await getTutorRatingSummary(user.id) : null;
+  const tutorProfile =
+    user.role === "TUTOR"
+      ? await prisma.tutorProfile.findUnique({ where: { userId: user.id }, select: { id: true } })
+      : null;
+  const payoutSummary = tutorProfile ? await getTutorPayoutSummary(tutorProfile.id, { now }) : null;
   const { upcoming, past } = splitStudentBookings(studentRows, now);
   const toRow = (b: (typeof studentRows)[number]): ListRow => ({
     ...b,
@@ -466,6 +476,7 @@ export default async function DashboardPage() {
           </Panel>
           </div>
           <div className="space-y-6">
+            {payoutSummary ? <TutorPayoutCard summary={payoutSummary} /> : null}
             {tutorRating ? <TutorRatingCard summary={tutorRating} /> : null}
             <AccountCard user={user} />
             <HelpCard />
@@ -536,6 +547,65 @@ function AccountCard({
       </dl>
       <div className="border-t border-rule px-4 py-2 text-small sm:px-5">
         <SignOutButton />
+      </div>
+    </Panel>
+  );
+}
+
+const payoutDay = new Intl.DateTimeFormat("en-BD", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+/** "Next payout: Sunday, ৳X for N classes" (D081). */
+function TutorPayoutCard({ summary }: { summary: TutorPayoutSummary }) {
+  const amount = summary.waiting.amount + summary.inBatch.amount;
+  const count = summary.waiting.count + summary.inBatch.count;
+  return (
+    <Panel
+      id="payout-heading"
+      title="Next payout"
+      action={
+        <Link
+          href="/tutor/payouts"
+          className="text-small font-semibold text-ballpoint hover:text-ballpoint-dark"
+        >
+          Payouts
+        </Link>
+      }
+    >
+      <div className="px-4 py-4 sm:px-5">
+        {!summary.hasNumber ? (
+          <div className="rounded-card bg-highlighter-soft p-3 text-small leading-6">
+            <p className="font-semibold">Add your bKash number</p>
+            <p className="mt-0.5">We pay every Sunday to a number you confirm.</p>
+            <Link href="/tutor/payouts" className="mt-2 inline-block font-semibold text-ballpoint">
+              Add it now
+            </Link>
+          </div>
+        ) : amount === 0 ? (
+          <p className="text-small text-muted">
+            Nothing waiting. Payouts go out every Sunday for classes finished by Saturday night.
+          </p>
+        ) : (
+          <>
+            <p className="font-display text-[1.75rem] font-bold leading-none">৳{amount}</p>
+            <p className="mt-1.5 text-small text-muted">
+              {summary.inBatch.count > 0 && summary.waiting.count === 0
+                ? `Being sent now, for ${count} class${count === 1 ? "" : "es"}.`
+                : summary.inBatch.count > 0
+                  ? `৳${summary.inBatch.amount} being sent now, ৳${summary.waiting.amount} on ${payoutDay.format(summary.nextPayoutDay)}.`
+                  : `${payoutDay.format(summary.nextPayoutDay)}, for ${count} class${count === 1 ? "" : "es"}.`}
+            </p>
+            {summary.hold === "NUMBER_CHANGED" ? (
+              <p className="mt-2 text-small text-margin-text">New number: payouts wait 72 hours.</p>
+            ) : summary.hold ? (
+              <p className="mt-2 text-small text-margin-text">On hold. See Payouts.</p>
+            ) : null}
+          </>
+        )}
       </div>
     </Panel>
   );

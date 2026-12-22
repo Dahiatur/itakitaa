@@ -41,6 +41,7 @@ export async function Header() {
       { href: "/tutor/profile", label: "Tutor profile" },
       { href: "/tutor/availability", label: "Weekly hours" },
       { href: "/tutor/classes", label: "My group classes" },
+      { href: "/tutor/payouts", label: "Payouts" },
     ];
   }
   if (user) {
