@@ -11,8 +11,7 @@ import {
   Badge,
   ButtonLink,
   Price,
-  Illustration,
-} from "@/components/kit";
+  Illustration, RatingStars } from "@/components/kit";
 import {
   BOOKING_STATUS_LABEL,
   BOOKING_STATUS_TONE,
@@ -664,21 +663,6 @@ const reviewDate = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
 });
 
-function Stars({ rating, className = "size-3.5" }: { rating: number; className?: string }) {
-  return (
-    <span className="inline-flex" aria-label={`${rating} out of 5`} role="img">
-      {[1, 2, 3, 4, 5].map((value) => (
-        <Star
-          key={value}
-          aria-hidden
-          weight="fill"
-          className={`${className} ${value <= rating ? "text-ink" : "text-rule"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
 /** Completed sessions the student hasn't rated yet (D071). */
 function RateRecentPanel({ rows }: { rows: AwaitingReviewRow[] }) {
   return (
@@ -731,7 +715,7 @@ function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
               {showAverage ? summary.ratingAvg.toFixed(1) : "—"}
             </span>
             <span className="pb-0.5 text-small text-muted">
-              {showAverage ? <Stars rating={Math.round(summary.ratingAvg)} /> : null}
+              {showAverage ? <RatingStars value={summary.ratingAvg} size="size-3.5" /> : null}
               <span className="block">
                 {summary.ratingCount} review{summary.ratingCount === 1 ? "" : "s"}
                 {showAverage ? "" : " · your average shows publicly from 3"}
@@ -745,7 +729,7 @@ function TutorRatingCard({ summary }: { summary: TutorRatingSummary }) {
           {summary.latest.map((review) => (
             <li key={review.id} className="px-4 py-3 sm:px-5">
               <div className="flex items-center justify-between gap-2">
-                <Stars rating={review.rating} />
+                <RatingStars value={review.rating} size="size-3.5" />
                 <span className="text-small text-muted">
                   {reviewDate.format(review.createdAt)}
                 </span>

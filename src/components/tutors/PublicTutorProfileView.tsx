@@ -11,6 +11,7 @@ import {
   Price,
   Receipt,
   ReceiptRow,
+  RatingStars,
   Stamp,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
@@ -102,11 +103,7 @@ export function PublicTutorProfileView({
               <dd className="flex items-baseline gap-1.5">
                 {showRating ? (
                   <>
-                    <Star
-                      aria-hidden
-                      weight="fill"
-                      className="size-4 self-center"
-                    />
+                    <RatingStars value={tutor.ratingAvg} size="size-5" className="self-center" />
                     <span className="font-display text-title font-bold">
                       {tutor.ratingAvg.toFixed(1)}
                     </span>
@@ -226,18 +223,7 @@ export function PublicTutorProfileView({
                       </span>
                     </div>
                     <p className="mt-0.5 flex items-center gap-2 text-small text-muted">
-                      <span
-                        role="img"
-                        aria-label={`${review.rating} out of 5`}
-                        className="tracking-[0.1em] text-ink"
-                      >
-                        {"★".repeat(Math.max(0, Math.min(5, review.rating)))}
-                        <span className="text-rule">
-                          {"★".repeat(
-                            5 - Math.max(0, Math.min(5, review.rating)),
-                          )}
-                        </span>
-                      </span>
+                      <RatingStars value={review.rating} />
                       {review.courseName}
                     </p>
                     {review.comment ? (

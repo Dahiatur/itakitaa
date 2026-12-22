@@ -1,6 +1,6 @@
-import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { Avatar, Price } from "@/components/kit";
+import { Avatar, Price, RatingStars } from "@/components/kit";
 import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
@@ -70,11 +70,7 @@ export function TutorProfileCard({
         <div className="mt-auto pt-4">
           {showRating ? (
             <p className="mb-1.5 flex items-center gap-1.5 text-body font-semibold">
-              <Star
-                aria-hidden
-                weight="fill"
-                className="size-5 text-ballpoint"
-              />
+              <RatingStars value={tutor.ratingAvg} />
               {tutor.ratingAvg.toFixed(1)}
               <span className="font-normal text-muted">
                 ({tutor.ratingCount}{" "}
