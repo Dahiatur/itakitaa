@@ -8,12 +8,15 @@ import { AuthCard } from "@/components/auth/AuthCard";
 import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { postJson } from "@/lib/client-api";
 import { ACCOUNT_LOCKED_MESSAGE } from "@/lib/login-lock";
+import { ADMIN_SESSION_ENDED_MESSAGE, adminCodePath } from "@/lib/admin-session";
 
 type LoginCodeResponse = {
   codeRequired: boolean;
   maskedPhone?: string;
   firstTime?: boolean;
   message?: string;
+  /** Admins confirm with their authenticator app next (D080). */
+  adminCodeNext?: boolean;
 };
 
 const codeErrors: Record<string, string> = {
@@ -39,8 +42,10 @@ export function LoginForm({
   callbackUrl,
   googleEnabled = false,
   initialError,
+  adminSessionEnded = false,
 }: {
   registered?: boolean;
+  adminSessionEnded?: boolean;
   callbackUrl?: string;
   googleEnabled?: boolean;
   initialError?: string;
@@ -76,7 +81,7 @@ export function LoginForm({
     return result.data;
   }
 
-  async function finishSignIn(withCode?: string) {
+  async function finishSignIn(withCode?: string, adminCodeNext = false) {
     const result = await signIn("credentials", {
       email,
       password,
@@ -96,7 +101,7 @@ export function LoginForm({
       return;
     }
 
-    router.push(safeCallback);
+    router.push(adminCodeNext ? adminCodePath(safeCallback) : safeCallback);
     router.refresh();
   }
 
@@ -118,7 +123,7 @@ export function LoginForm({
     }
 
     if (!step.codeRequired) {
-      await finishSignIn();
+      await finishSignIn(undefined, step.adminCodeNext === true);
       return;
     }
 
@@ -149,6 +154,8 @@ export function LoginForm({
         </p>
       }
     >
+      {adminSessionEnded ? <div className="success-box mb-4">{ADMIN_SESSION_ENDED_MESSAGE}</div> : null}
+
       {registered ? (
         <div className="success-box mb-4">
           Your account has been created. Please check your email for a verification link.

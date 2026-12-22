@@ -15,6 +15,12 @@ declare module "next-auth" {
     pendingGoogle?: { email: string; name: string };
     /** Error code from the last session update, such as a wrong SMS code. */
     updateError?: string;
+    /** When the password or Google step finished, in ms (D080). */
+    authAt?: number;
+    /** When an admin's two-factor code was accepted, in ms (D080). */
+    adminVerifiedAt?: number;
+    /** The admin got in with a recovery code this login (D080). */
+    adminUsedRecoveryCode?: boolean;
   }
 
   interface User {
@@ -23,6 +29,9 @@ declare module "next-auth" {
     phoneCodeVerified?: boolean;
     pendingGoogle?: { sub: string; email: string; name: string };
     updateError?: string;
+    authAt?: number;
+    adminVerifiedAt?: number;
+    adminUsedRecoveryCode?: boolean;
   }
 }
 
@@ -34,5 +43,8 @@ declare module "next-auth/jwt" {
     phoneCodeVerified?: boolean;
     pendingGoogle?: { sub: string; email: string; name: string };
     updateError?: string;
+    authAt?: number;
+    adminVerifiedAt?: number;
+    adminUsedRecoveryCode?: boolean;
   }
 }

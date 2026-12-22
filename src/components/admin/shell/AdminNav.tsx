@@ -11,6 +11,7 @@ import {
   IdentificationCard,
   GearSix,
   Gift,
+  LockKey,
   Money,
   PaintBrush,
   Scales,
@@ -48,6 +49,7 @@ const ICONS: Record<AdminNavIcon, Icon> = {
   settings: GearSix,
   design: PaintBrush,
   referrals: Gift,
+  security: LockKey,
   team: UserPlus,
 };
 

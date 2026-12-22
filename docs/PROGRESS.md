@@ -5,6 +5,7 @@ Last updated: 2026-12-22
 ## Status
 
 - D082 (admin team roles, invites, admin-only layout): **built — lint, typecheck, 466 unit tests and 117 integration tests (Postgres 16) pass; local browser check at 390px and 1440px as Owner, Support and a newly invited Operations admin. Invites stay closed until D080 two-factor is live. Production migration waits on Farhan's OK.**
+- D080 (admin two-factor login, 12-hour admin sessions, Security page, owner reset): **built — lint, typecheck, 474 unit tests and the D080 integration tests (Postgres 16) pass; local smoke at 390px and 1440px of setup, wrong code, recovery mode, the code step blocking admin APIs (401) and the Security page. ADMIN_TOTP_KEY set in Vercel (production and preview) and the migration applied to production on 2026-12-22 (additive; script in project files migrations/2026-12-22_prod_d080_admin_two_factor.sql). Goes live at merge.**
 - D079 (admin quick safety fixes: storage fallback, login lock, payout TrxID guard, permission checks): **done — lint, typecheck, 457 unit tests and 111 integration tests (Postgres 16) pass; production-build smoke at 390px of a tutor page with storage off, the locked-login message and the Overview alert. R2 switch waits on Farhan's Cloudflare keys.**
 - D078 (wider page column, no red margin line, roomier hero headline): **done — lint, typecheck and 443 unit tests pass; local smoke at 390px, 1440px and 1920px**
 - D077 (no rates or commission in public copy, fees clause in Terms, For parents page removed): **done — lint, typecheck and unit tests pass**

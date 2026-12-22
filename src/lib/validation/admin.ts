@@ -222,3 +222,10 @@ export const acceptAdminInviteSchema = z.object({
     .min(12, "Use at least 12 characters. This account can confirm payments.")
     .max(100, "That password is a little too long."),
 });
+
+/** Admin two-factor login (D080). */
+export const adminCodeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app."),
+});
+
+export const twoFactorResetSchema = adminCodeSchema.extend({ reason: shortReason });
