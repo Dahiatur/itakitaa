@@ -656,3 +656,9 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** Farhan asked for less space on both sides everywhere, not just the home page (follows D078).
 
 **Impact:** CSS class changes only.
+
+## D086 — No decorative red lines; brighter footer wordmark; rights line
+
+**Decision (2026-12-22, Farhan: "Remove that red line forever"):** red is never used as a decorative line, rule or bar (footer margin line, tutor-bio bar and admin design preview header removed). Red stays for warnings and errors. The big footer wordmark is 25% white, so it reads on the dark footer whatever brand colour is set. "Made in Bangladesh" is removed from the footer and emails; the footer says "All rights reserved" and that the name and logo may not be used without permission.
+
+**Impact:** class and copy changes only.

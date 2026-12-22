@@ -139,7 +139,7 @@ export function PublicTutorProfileView({
             <h2 id="about-heading" className="text-title font-bold">
               About {firstName}
             </h2>
-            <p className="mt-2 whitespace-pre-line border-l-[3px] border-margin pl-3">
+            <p className="mt-2 whitespace-pre-line border-l-[3px] border-rule pl-3">
               {tutor.bio}
             </p>
           </section>
