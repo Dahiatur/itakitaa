@@ -326,7 +326,7 @@ export default async function HomePage() {
           ) : null}
         </div>
         {featured.length > 0 ? (
-          <Carousel label="Featured tutors" className="reveal mt-6">
+          <Carousel label="Featured tutors" className="reveal mt-6" itemClassName="w-[75%] max-w-72 sm:w-72">
             {featured.map((tutor) => (
               <TutorProfileCard key={tutor.id} tutor={tutor} />
             ))}

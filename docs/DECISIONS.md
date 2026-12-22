@@ -662,3 +662,5 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Decision (2026-12-22, Farhan: "Remove that red line forever"):** red is never used as a decorative line, rule or bar (footer margin line, tutor-bio bar and admin design preview header removed). Red stays for warnings and errors. The big footer wordmark is 25% white, so it reads on the dark footer whatever brand colour is set. "Made in Bangladesh" is removed from the footer and emails; the footer says "All rights reserved".
 
 **Impact:** class and copy changes only.
+
+Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288px wide instead of a share of the row, the bio is two lines and long unbroken words wrap.

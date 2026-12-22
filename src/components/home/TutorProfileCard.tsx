@@ -29,7 +29,7 @@ export function TutorProfileCard({
         <Avatar
           name={tutor.name}
           photoUrl={tutor.photoUrl}
-          className="size-full text-[3.5rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="size-full text-[2.75rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
         <Stamp className="absolute left-3 top-3 bg-paper/95 [--tilt:-4deg]">
           Verified tutor
@@ -49,7 +49,7 @@ export function TutorProfileCard({
         ) : null}
         {uniYear ? <p className="text-small text-muted">{uniYear}</p> : null}
         {tutor.bio ? (
-          <p className="mt-2 line-clamp-3 text-small text-ink/80">
+          <p className="mt-2 line-clamp-2 break-words text-small text-ink/80">
             {tutor.bio}
           </p>
         ) : null}
@@ -89,7 +89,7 @@ export function TutorProfileCard({
             <Price
               amount={tutor.hourlyRate}
               per="hour"
-              className="text-[1.75rem]"
+              className="text-[1.5rem]"
             />
             <span className="flex items-center gap-1 text-small font-semibold text-ballpoint">
               View profile
