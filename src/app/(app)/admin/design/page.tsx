@@ -92,7 +92,7 @@ export default async function AdminDesignPage() {
     .slice(0, 10);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Design"
         description="Colours, corners, the announcement bar and the home page. Changes show in the preview first; Publish puts them live for everyone and records them in the audit log."

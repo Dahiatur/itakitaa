@@ -18,7 +18,7 @@ export default async function AdminStatementPage() {
   if (!adminCan(user, "payments.manage")) notFound();
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         eyebrow="Payments"
         title="Match a bKash statement"

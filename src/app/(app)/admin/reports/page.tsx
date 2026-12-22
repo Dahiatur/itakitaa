@@ -40,7 +40,7 @@ export default async function AdminReportsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="pill bg-brand-soft text-brand-dark">Admin</span>

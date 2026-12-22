@@ -49,7 +49,7 @@ export default async function AdminPaymentsPage(props: {
   const now = new Date();
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <AdminPageHeader
         title="Payments to confirm"
         description={`Oldest first. Each payment has ${PAYMENT_REVIEW_HOURS} hours of review time; after that the booking expires and a full refund is queued.`}

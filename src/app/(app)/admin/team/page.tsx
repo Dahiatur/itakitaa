@@ -36,7 +36,7 @@ export default async function AdminTeamPage() {
   const owners = members.filter((m) => m.adminRole === "OWNER").length;
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         title="Team"
         description="Who can open the admin panel, and what each person may do. Changes apply from their next click."

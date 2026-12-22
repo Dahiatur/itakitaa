@@ -105,7 +105,7 @@ export default async function AdminSettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Settings"
         description="Rules the team can change without a code release. Every change needs a reason, goes live at once, and is written to the audit log."

@@ -76,7 +76,7 @@ export default async function AdminPage() {
   const waiting = queues.reduce((sum, queue) => sum + queue.value, 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Overview"
         description={

@@ -42,7 +42,7 @@ export default async function TutorPayoutsPage() {
   const coming = summary.inBatch.amount + summary.waiting.amount;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="pill bg-brand-soft text-brand-dark">Tutor</span>

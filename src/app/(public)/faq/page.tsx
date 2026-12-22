@@ -40,7 +40,7 @@ export default function FaqPage() {
         </div>
       </section>
 
-      <div className="container-page max-w-3xl space-y-12 py-12">
+      <div className="container-page space-y-12 py-12">
         {SECTIONS.map((section) => (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="scroll-mt-24">
             <h2 id={`${section.id}-heading`} className="text-[1.75rem] font-bold">

@@ -49,7 +49,7 @@ export default async function AdminUsersPage(props: {
   const pages = Math.max(1, Math.ceil(total / USER_LIST_PAGE_SIZE));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         title="Accounts"
         description="Every student, tutor and admin. Open one for the full timeline, team notes and actions."

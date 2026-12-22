@@ -48,7 +48,7 @@ export default async function TutorClassesPage() {
   const window = cohortStartWindow(now);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="pill bg-brand-soft text-brand-dark">Tutor</span>

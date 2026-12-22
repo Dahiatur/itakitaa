@@ -68,7 +68,7 @@ export default async function AdminSafetyCasePage(props: {
   const openCount = user.flags.length + user.reportsAgainst.length + lowRatings.length;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <AdminPageHeader
         eyebrow="Safety case"
         title={user.name}

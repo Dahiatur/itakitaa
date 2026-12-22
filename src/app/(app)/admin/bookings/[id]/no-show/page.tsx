@@ -60,7 +60,7 @@ export default async function AdminNoShowPage({
   const amountDue = booking.payment?.amountDue ?? booking.sessionFee;
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="pill bg-accent-soft text-accent">No-show decision</span>
