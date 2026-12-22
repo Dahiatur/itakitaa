@@ -46,7 +46,7 @@ export default async function InvitePage() {
   const message = `I've been using itakitaa for tutoring from university students who've already passed the course. Sign up with my code ${summary.code} and get ৳${summary.friendDiscount} off your first session: ${link}`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <header>
         <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">Invite friends</h1>
         <p className="mt-1 text-muted">

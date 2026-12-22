@@ -77,7 +77,7 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
   })).filter((d) => d.slots.length > 0);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         eyebrow="Tutor"
         title={profile.user.name}

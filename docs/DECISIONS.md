@@ -637,3 +637,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Decision:** Uploads are presigned PUTs. R2 does not support the S3 POST form uploads the app used before, so they would all have failed. The signature fixes the content type and exact size and sends `If-None-Match: *`, so a link cannot replace a file that already passed the contact scan. Class materials go to `R2_PRIVATE_BUCKET`, which has no public access. If it is unset or equals `R2_BUCKET`, material sharing pauses; it never falls back to the public bucket.
 
 **Impact:** Both buckets need a CORS rule allowing `PUT` with `content-type` and `if-none-match`. The media bucket uses its `r2.dev` URL for now, which is rate-limited; move to a custom domain once one exists (only `R2_PUBLIC_BASE_URL` changes).
+
+## D084 — Pages use nearly the full screen width
+
+**Decision (2026-12-22, Farhan):** `container-page` widens to 1600px with 32px side padding on large screens, and app pages (dashboard, tutor, admin, FAQ) drop their own narrower page caps so their edges line up with the header. Text paragraphs, login and sign-up cards, and small single-message or single-form screens keep their narrow measure.
+
+**Why:** Farhan asked for less space on both sides everywhere, not just the home page (follows D078).
+
+**Impact:** CSS class changes only.

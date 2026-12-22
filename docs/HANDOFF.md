@@ -2,7 +2,11 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-22 — D083 R2 presigned PUT and private bucket
+## Latest: 2026-12-22 — D084 full-width pages
+
+- `container-page` is max-w-[100rem] with lg:px-8; app pages no longer set their own page max-width.
+
+## 2026-12-22 — D083 R2 presigned PUT and private bucket
 
 - Uploads are presigned PUTs (`buildR2SignedPutUrl`); R2 rejects S3 POST forms. Local mode still POSTs a form.
 - Class materials live in `R2_PRIVATE_BUCKET`; media in `R2_BUCKET`. No fallback between them.

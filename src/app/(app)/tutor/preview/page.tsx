@@ -30,7 +30,7 @@ export default async function TutorPreviewPage() {
   if (!profile) redirect("/tutor/profile");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="pill bg-cream text-muted">Owner preview</span>

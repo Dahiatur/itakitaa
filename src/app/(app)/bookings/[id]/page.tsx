@@ -226,7 +226,7 @@ export default async function BookingDetailPage({
       : null;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link
         href="/dashboard"
         className="flex min-h-11 w-fit items-center gap-1.5 text-small font-semibold text-ballpoint hover:text-ballpoint-dark"

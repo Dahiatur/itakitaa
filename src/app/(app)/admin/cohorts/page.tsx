@@ -51,7 +51,7 @@ export default async function AdminCohortsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <span className="pill bg-brand-soft text-brand-dark">Admin</span>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Group classes</h1>
       <p className="mt-1 text-sm leading-6 text-muted">

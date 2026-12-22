@@ -35,7 +35,7 @@ export default async function AdminSafetyInboxPage() {
   const cases = await listSafetyCases({ now });
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         title="Safety inbox"
         description={`One row per person with something open: flagged chat messages, safety reports, and low ratings from the last ${SAFETY_LOW_RATING_DAYS} days. Fraud watch and repeat flaggers come first.`}

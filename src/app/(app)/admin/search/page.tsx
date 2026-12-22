@@ -67,7 +67,7 @@ export default async function AdminSearchPage(props: {
   const total = results ? adminSearchTotal(results) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="space-y-5">
       <AdminPageHeader
         title="Search"
         description="Find a student or tutor by name, email or phone, a booking or class by its code, or a bKash payment by TrxID or sender number."

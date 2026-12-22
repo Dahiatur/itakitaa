@@ -1,6 +1,6 @@
 export default function AppLoading() {
   return (
-    <div className="mx-auto max-w-2xl animate-pulse space-y-4" aria-busy="true">
+    <div className="animate-pulse space-y-4" aria-busy="true">
       <span className="sr-only">Loading your page…</span>
       <div className="h-4 w-28 rounded-sm bg-line/70" />
       <div className="card space-y-3 p-5 sm:p-6">

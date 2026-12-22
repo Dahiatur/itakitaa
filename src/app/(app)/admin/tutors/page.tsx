@@ -45,7 +45,7 @@ export default async function AdminTutorsPage(props: {
   const { rows, counts } = await listTutorsForAdmin(view, q);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         title="Tutors"
         description="Review new profiles with the checklist, and open any tutor for their sessions, earnings, strikes and notes."

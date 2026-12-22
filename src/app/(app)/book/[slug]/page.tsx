@@ -103,7 +103,7 @@ export default async function BookTutorPage({
   const slotGroups = groupSlotsForDisplay(shown);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link
         href={`/tutors/${tutor.slug}`}
         className="text-sm font-semibold text-brand hover:text-brand-dark"

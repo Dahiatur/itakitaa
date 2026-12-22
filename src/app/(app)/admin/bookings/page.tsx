@@ -73,7 +73,7 @@ export default async function AdminBookingsPage(props: {
   const pages = Math.max(1, Math.ceil(total / ADMIN_BOOKINGS_PAGE_SIZE));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <AdminPageHeader
         title="Bookings"
         description="Every session, 1-on-1 and group-class seats. Open one for its timeline, payment, join log, chat and actions."

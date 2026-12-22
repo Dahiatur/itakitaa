@@ -58,7 +58,7 @@ export default async function AdminCohortPage({ params }: { params: Promise<{ id
   const today = DateTime.now().setZone(TIMEZONE).toISODate() ?? "";
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <AdminPageHeader
         eyebrow={`Group class · ${cohort.code}`}
         title={cohort.title}
