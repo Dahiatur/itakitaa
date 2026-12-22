@@ -271,11 +271,26 @@ describe("admin roles", () => {
     expect(roleCan("SUPPORT", "payments.manage")).toBe(false);
   });
 
-  it("treats every admin as an owner until roles are stored, and nobody else as an admin", () => {
-    expect(adminRoleOf({ role: "ADMIN" })).toBe("OWNER");
-    expect(adminRoleOf({ role: "TUTOR" })).toBeNull();
-    expect(adminCan({ role: "STUDENT" }, "overview.view")).toBe(false);
-    expect(adminCan({ role: "ADMIN" }, "settings.manage")).toBe(true);
+  it("reads each admin's stored role, and nobody else is an admin (D082)", () => {
+    expect(adminRoleOf({ role: "ADMIN", adminRole: "FINANCE" })).toBe("FINANCE");
+    expect(adminRoleOf({ role: "TUTOR", adminRole: "OWNER" })).toBeNull();
+    expect(adminCan({ role: "STUDENT", adminRole: null }, "overview.view")).toBe(false);
+    expect(adminCan({ role: "ADMIN", adminRole: "OWNER" }, "settings.manage")).toBe(true);
+    expect(adminCan({ role: "ADMIN", adminRole: "SUPPORT" }, "payouts.manage")).toBe(false);
+  });
+
+  it("gives an admin with no stored role no access at all", () => {
+    expect(adminRoleOf({ role: "ADMIN", adminRole: null })).toBeNull();
+    for (const permission of ADMIN_PERMISSIONS) {
+      expect(adminCan({ role: "ADMIN", adminRole: null }, permission)).toBe(false);
+    }
+  });
+
+  it("keeps the team page for owners only", () => {
+    expect(roleCan("OWNER", "team.manage")).toBe(true);
+    for (const role of ADMIN_ROLES.filter((r) => r !== "OWNER")) {
+      expect(roleCan(role, "team.manage")).toBe(false);
+    }
   });
 });
 

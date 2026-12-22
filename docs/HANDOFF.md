@@ -1,6 +1,13 @@
 # Handoff
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
+
+## Latest: 2026-12-22 — D082 admin team roles and invites
+
+- Roles are stored in `User.adminRole`; `adminCan(user, ...)` needs `role` and `adminRole` (both in `currentUserSelect`). New admins only come from `/join-team` invites (or `npm run seed:admin`, which sets Owner).
+- Team logic is in `src/server/services/admin-team-service.ts`; page `/admin/team`; routes under `/api/admin/team` and `/api/team-invite/accept`.
+- `TEAM_INVITES_OPEN` (`src/config/admin-team.ts`) is false until D080 two-factor makes setup required for invited admins.
+- Public chrome is wrapped in `PublicChrome`, which hides on `/admin`. The phone bottom-bar spacer moved from `body` padding into that wrapper.
 
 ## Latest: 2026-12-19 — D079 admin quick safety fixes
 
