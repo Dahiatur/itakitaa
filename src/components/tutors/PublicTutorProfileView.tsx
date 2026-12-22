@@ -74,12 +74,12 @@ export function PublicTutorProfileView({
         <article className="min-w-0">
           <header className="grid gap-6 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[24rem_minmax(0,1fr)]">
             <div className="relative w-full max-w-md xl:max-w-none">
-              {/* A tall portrait: the tutor is the first thing on the page. */}
+              {/* A large square portrait: the tutor is the first thing on the page. */}
               <Avatar
                 name={tutor.name}
                 photoUrl={tutor.photoUrl}
                 alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
-                className="aspect-5/4 w-full rounded-[1.5rem] text-[6rem] sm:aspect-square xl:aspect-4/5"
+                className="aspect-square w-full rounded-[1.5rem] text-[6rem]"
               />
               {tutor.videoUrl ? (
                 <span className="absolute bottom-3 left-3 rounded-lg bg-paper p-1.5 shadow-card">
