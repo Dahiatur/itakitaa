@@ -242,6 +242,7 @@ const tutorRowSelect = {
     },
   },
   _count: { select: { courses: true } },
+  edits: { where: { status: "PENDING" }, select: { createdAt: true }, take: 1 },
 } satisfies Prisma.TutorProfileSelect;
 
 export type AdminTutorRow = Prisma.TutorProfileGetPayload<{ select: typeof tutorRowSelect }>;
@@ -264,15 +265,26 @@ export async function listTutorsForAdmin(
     : {};
   const statuses = [...TUTOR_VIEWS[view].statuses];
 
-  const [rows, grouped] = await Promise.all([
+  // A live tutor with a change waiting is also in the review queue (D084).
+  const liveWithChange: Prisma.TutorProfileWhereInput = {
+    status: "APPROVED",
+    edits: { some: { status: "PENDING" } },
+  };
+  const inView: Prisma.TutorProfileWhereInput =
+    view === "waiting"
+      ? { OR: [{ status: { in: statuses } }, liveWithChange] }
+      : { status: { in: statuses } };
+
+  const [rows, grouped, changeCount] = await Promise.all([
     client.tutorProfile.findMany({
-      where: { ...search, status: { in: statuses } },
+      where: { AND: [search, inView] },
       // The review queue is first come, first served; the rest newest first.
       orderBy: view === "waiting" ? [{ updatedAt: "asc" }] : [{ updatedAt: "desc" }],
       take: 100,
       select: tutorRowSelect,
     }),
     client.tutorProfile.groupBy({ by: ["status"], where: search, _count: { _all: true } }),
+    client.tutorProfile.count({ where: { AND: [search, liveWithChange] } }),
   ]);
 
   const byStatus = new Map(grouped.map((g) => [g.status, g._count._all]));
@@ -282,6 +294,12 @@ export async function listTutorsForAdmin(
       TUTOR_VIEWS[key].statuses.reduce((sum, s) => sum + (byStatus.get(s) ?? 0), 0),
     ]),
   ) as Record<TutorView, number>;
+  counts.waiting += changeCount;
+
+  if (view === "waiting") {
+    const since = (row: AdminTutorRow) => (row.edits[0]?.createdAt ?? row.updatedAt).getTime();
+    rows.sort((a, b) => since(a) - since(b));
+  }
 
   return { rows, counts };
 }

@@ -54,7 +54,7 @@ function statusLockMessage(status: TutorStatus): string {
     case "PENDING_REVIEW":
       return "Your profile is with our review team right now. You can edit it once the review is done.";
     case "APPROVED":
-      return "Your profile is already approved. If you need to change something, message support and we'll help.";
+      return "Your profile is live. Send your changes from the profile page and our team will review them.";
     case "SUSPENDED":
       return "Your profile is paused right now. Please contact support so we can sort it out together.";
     default:
@@ -110,7 +110,7 @@ async function pickSlug(
   return chooseUniqueSlug(base, (candidate) => taken.has(candidate));
 }
 
-function assertOwnedMediaKeys(
+export function assertOwnedMediaKeys(
   input: TutorProfileInput,
   userId: string,
 ): void {
@@ -133,6 +133,94 @@ function assertOwnedMediaKeys(
       400,
       { demoVideoKey: "Please upload your video again." },
     );
+  }
+}
+
+/**
+ * Writes a validated profile: the user's study fields, the tutor profile and its
+ * course list. `slug` is only used when the profile does not exist yet.
+ */
+export async function applyTutorProfile(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  input: TutorProfileInput,
+  slug: string,
+): Promise<void> {
+  await tx.user.update({
+    where: { id: userId },
+    data: {
+      gender: input.gender,
+      university: input.university,
+      department: input.department,
+      year: input.year,
+      avatarKey: input.photoKey,
+    },
+  });
+
+  const profile = await tx.tutorProfile.upsert({
+    where: { userId },
+    create: {
+      userId,
+      slug,
+      bio: input.bio,
+      hourlyRate: input.hourlyRate,
+      meetLink: input.meetLink,
+      demoVideoKey: input.demoVideoKey,
+      status: "DRAFT",
+    },
+    update: {
+      bio: input.bio,
+      hourlyRate: input.hourlyRate,
+      meetLink: input.meetLink,
+      demoVideoKey: input.demoVideoKey,
+    },
+    select: { id: true },
+  });
+
+  const existing = await tx.tutorCourse.findMany({
+    where: { tutorId: profile.id },
+    select: {
+      id: true,
+      courseName: true,
+      universityCode: true,
+      _count: { select: { bookings: true, cohorts: true } },
+    },
+  });
+
+  const byName = new Map(
+    existing.map((course) => [course.courseName.toLowerCase(), course]),
+  );
+  const keep = new Set<string>();
+
+  for (const course of dedupeCourses(input.courses)) {
+    const key = course.courseName.toLowerCase();
+    keep.add(key);
+    const match = byName.get(key);
+
+    if (match) {
+      if ((match.universityCode || "") !== (course.universityCode || "")) {
+        await tx.tutorCourse.update({
+          where: { id: match.id },
+          data: { universityCode: course.universityCode || null },
+        });
+      }
+      continue;
+    }
+
+    await tx.tutorCourse.create({
+      data: {
+        tutorId: profile.id,
+        courseName: course.courseName,
+        universityCode: course.universityCode || null,
+      },
+    });
+  }
+
+  // Never break a booking or group class by deleting a course that is in use.
+  for (const course of existing) {
+    if (keep.has(course.courseName.toLowerCase())) continue;
+    if (course._count.bookings > 0 || course._count.cohorts > 0) continue;
+    await tx.tutorCourse.delete({ where: { id: course.id } });
   }
 }
 
@@ -170,88 +258,16 @@ export async function saveTutorProfile(
 
   assertOwnedMediaKeys(input, userId);
 
-  const courses = dedupeCourses(input.courses);
   const slug = user.tutorProfile ? null : await pickSlug(client, user.name);
 
   await client.$transaction(
-    async (tx) => {
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          gender: input.gender,
-          university: input.university,
-          department: input.department,
-          year: input.year,
-          avatarKey: input.photoKey,
-        },
-      });
-
-      const profile = await tx.tutorProfile.upsert({
-        where: { userId },
-        create: {
-          userId,
-          slug: slug ?? `${slugify(user.name)}-${Date.now().toString(36)}`,
-          bio: input.bio,
-          hourlyRate: input.hourlyRate,
-          meetLink: input.meetLink,
-          demoVideoKey: input.demoVideoKey,
-          status: "DRAFT",
-        },
-        update: {
-          bio: input.bio,
-          hourlyRate: input.hourlyRate,
-          meetLink: input.meetLink,
-          demoVideoKey: input.demoVideoKey,
-        },
-        select: { id: true },
-      });
-
-      const existing = await tx.tutorCourse.findMany({
-        where: { tutorId: profile.id },
-        select: {
-          id: true,
-          courseName: true,
-          universityCode: true,
-          _count: { select: { bookings: true } },
-        },
-      });
-
-      const byName = new Map(
-        existing.map((course) => [course.courseName.toLowerCase(), course]),
-      );
-      const keep = new Set<string>();
-
-      for (const course of courses) {
-        const key = course.courseName.toLowerCase();
-        keep.add(key);
-        const match = byName.get(key);
-
-        if (match) {
-          if ((match.universityCode || "") !== (course.universityCode || "")) {
-            await tx.tutorCourse.update({
-              where: { id: match.id },
-              data: { universityCode: course.universityCode || null },
-            });
-          }
-          continue;
-        }
-
-        await tx.tutorCourse.create({
-          data: {
-            tutorId: profile.id,
-            courseName: course.courseName,
-            universityCode: course.universityCode || null,
-          },
-        });
-      }
-
-      // Never break a historical booking by deleting a course that is in use.
-      for (const course of existing) {
-        if (keep.has(course.courseName.toLowerCase())) continue;
-        if (course._count.bookings > 0) continue;
-        await tx.tutorCourse.delete({ where: { id: course.id } });
-      }
-    },
+    (tx) =>
+      applyTutorProfile(
+        tx,
+        userId,
+        input,
+        slug ?? `${slugify(user.name)}-${Date.now().toString(36)}`,
+      ),
     { maxWait: 5_000, timeout: 20_000 },
   );
 

@@ -51,7 +51,9 @@ export async function readAdminQueueCounts(
 ): Promise<AdminQueueCounts> {
   const [row] = await client.$queryRaw<RawCounts[]>`
     SELECT
-      (SELECT COUNT(*) FROM "TutorProfile" WHERE "status" = 'PENDING_REVIEW') AS "pendingTutors",
+      (SELECT COUNT(*) FROM "TutorProfile" t WHERE t."status" = 'PENDING_REVIEW'
+        OR (t."status" = 'APPROVED' AND EXISTS (
+          SELECT 1 FROM "TutorProfileEdit" e WHERE e."tutorId" = t."id" AND e."status" = 'PENDING'))) AS "pendingTutors",
       (SELECT COUNT(*) FROM "Payment" WHERE "status" = 'SUBMITTED') AS "submittedPayments",
       (SELECT COUNT(*) FROM "Payment"
         WHERE "status" = 'SUBMITTED'

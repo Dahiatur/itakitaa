@@ -7,7 +7,12 @@ import { TutorProfileForm } from "@/components/tutor/TutorProfileForm";
 import { TutorProfileSummary } from "@/components/tutor/TutorProfileSummary";
 import { getCurrentUser } from "@/lib/current-user";
 import { canEditTutorProfile } from "@/lib/tutor-rules";
+import { diffTutorProfile } from "@/lib/tutor-edit";
 import { getMediaUrl } from "@/server/storage";
+import {
+  getLatestTutorEdit,
+  liveProfileInput,
+} from "@/server/services/tutor-edit-service";
 import { getTutorProfileByUserId } from "@/server/services/tutor-service";
 
 export const metadata: Metadata = {
@@ -85,35 +90,47 @@ export default async function TutorProfilePage(props: {
   }
 
   const profile = await getTutorProfileByUserId(user.id);
-  const editable = !profile || canEditTutorProfile(profile.status);
-  const photoUrl = getMediaUrl(user.avatarKey);
-  const videoUrl = getMediaUrl(profile?.demoVideoKey);
+  const approved = profile?.status === "APPROVED";
+  const editable = !profile || canEditTutorProfile(profile.status) || approved;
   const submittedNow =
     searchParams.submitted === "1" && profile?.status === "PENDING_REVIEW";
+
+  // An approved tutor's form starts from what they last sent, so a waiting or
+  // turned-down change isn't lost. The live profile is what students see.
+  const edit = approved ? await getLatestTutorEdit(profile.id) : null;
+  const unsettled =
+    edit && (edit.status === "PENDING" || edit.status === "REJECTED") ? edit : null;
+  const live = profile ? liveProfileInput(profile) : null;
+  const draft = unsettled?.proposed ?? live;
+  const waitingFields =
+    unsettled?.status === "PENDING" && live && unsettled.proposed
+      ? diffTutorProfile(live, unsettled.proposed).map((change) => change.label)
+      : [];
+
+  const photoKey = draft?.photoKey ?? user.avatarKey ?? null;
+  const videoKey = draft?.demoVideoKey ?? null;
+  const photoUrl = getMediaUrl(user.avatarKey);
+  const videoUrl = getMediaUrl(profile?.demoVideoKey);
 
   const initial = {
     name: user.name,
     email: user.email,
-    bio: profile?.bio ?? "",
-    hourlyRate: profile?.hourlyRate ?? 150,
-    meetLink: profile?.meetLink ?? "",
-    university: profile?.user.university ?? user.university ?? "",
-    department: profile?.user.department ?? user.department ?? "",
-    year: profile?.user.year ?? user.year ?? null,
-    gender: (profile?.user.gender ?? user.gender ?? "") as
+    bio: draft?.bio ?? "",
+    hourlyRate: draft?.hourlyRate ?? 150,
+    meetLink: draft?.meetLink ?? "",
+    university: draft?.university || (user.university ?? ""),
+    department: draft?.department || (user.department ?? ""),
+    year: draft?.year || (user.year ?? null),
+    gender: (draft?.gender ?? user.gender ?? "") as
       | "MALE"
       | "FEMALE"
       | "OTHER"
       | "",
-    photoKey: user.avatarKey ?? null,
-    photoUrl,
-    demoVideoKey: profile?.demoVideoKey ?? null,
-    demoVideoUrl: videoUrl,
-    courses:
-      profile?.courses.map((course) => ({
-        courseName: course.courseName,
-        universityCode: course.universityCode,
-      })) ?? [],
+    photoKey,
+    photoUrl: getMediaUrl(photoKey),
+    demoVideoKey: videoKey,
+    demoVideoUrl: getMediaUrl(videoKey),
+    courses: draft?.courses ?? [],
   };
 
   return (
@@ -125,7 +142,9 @@ export default async function TutorProfilePage(props: {
             Your tutor profile
           </h1>
           <p className="mt-1 text-sm text-muted">
-            This is what students will see once it&apos;s approved.
+            {approved
+              ? "Change anything below. We check it before students see it."
+              : "This is what students will see once it\u0027s approved."}
           </p>
         </div>
         {profile ? (
@@ -179,6 +198,17 @@ export default async function TutorProfilePage(props: {
         </div>
       ) : null}
 
+      {waitingFields.length > 0 && unsettled ? (
+        <div className="card mt-5 border-highlight p-5" role="status">
+          <h2 className="text-lg font-bold">Changes waiting for review</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Sent {dateTime.format(unsettled.createdAt)}: {waitingFields.join(", ")}.
+            Students still see your current profile. You can keep editing below;
+            sending again replaces what&apos;s waiting.
+          </p>
+        </div>
+      ) : null}
+
       {profile?.status === "SUSPENDED" ? (
         <div className="card mt-5 border-danger/20 bg-danger-soft p-5">
           <h2 className="text-lg font-bold text-danger">Your profile is suspended</h2>
@@ -214,6 +244,7 @@ export default async function TutorProfilePage(props: {
 
       {editable ? (
         <div className="mt-6">
+          {approved ? null : (
           <div className="card mb-5 p-5">
             <h2 className="text-base font-bold">Before you submit</h2>
             <ul className="mt-2 space-y-1 text-sm leading-6 text-muted">
@@ -225,11 +256,17 @@ export default async function TutorProfilePage(props: {
               <li>• A verified university email</li>
             </ul>
           </div>
+          )}
 
           <TutorProfileForm
+            live={approved}
             initial={initial}
             rejectionReason={
-              profile?.status === "REJECTED" ? profile.rejectionReason : null
+              profile?.status === "REJECTED"
+                ? profile.rejectionReason
+                : unsettled?.status === "REJECTED"
+                  ? unsettled.reason
+                  : null
             }
           />
         </div>
