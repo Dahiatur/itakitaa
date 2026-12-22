@@ -679,3 +679,7 @@ Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288p
 ## D089 — Student and tutor dashboard redesign
 
 **Decision (2026-12-23, Farhan: "Redesign tutor and Student dashboard."):** merged on his "Merge" (2026-12-23). Both lead with the next session and a single "To do" list (pay, confirm, disputes, ratings, session notes); tutors also get a setup checklist until the profile is approved, weekly hours are set and the bKash number is confirmed. The student's three count tiles are gone. A group class is one row for the tutor, not one per seat. Join shows only in the 15-minutes-before-to-end window that counts for payout release (D074). No schema or API change.
+
+## D090 — A dropped course is removed, even if it was booked before
+
+D084 kept a course listed forever once any booking or group class had used it, including cancelled ones. Now the tutor's course list is exactly what they saved. Bookings and classes hold their own copy of the course name, and their `courseId` empties (`ON DELETE SET NULL`), so sessions already made still go ahead under that name. The admin is told before approving when a dropped course has sessions still to come.

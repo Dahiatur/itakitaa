@@ -21,7 +21,7 @@ export function AdminTutorEditReview(props: {
   sentAt: string;
   changes: Change[];
   checks: TutorReviewCheckKey[];
-  keptCourses: string[];
+  coursesInUse: string[];
 }) {
   const router = useRouter();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
@@ -69,10 +69,10 @@ export function AdminTutorEditReview(props: {
         ))}
       </ul>
 
-      {props.keptCourses.length > 0 ? (
-        <p className="mt-3 rounded-xl bg-margin-soft px-3 py-2 text-sm text-margin-text">
-          Stays listed even if you approve, because a booking or group class uses it:{" "}
-          {props.keptCourses.join(", ")}.
+      {props.coursesInUse.length > 0 ? (
+        <p className="mt-3 rounded-xl border border-rule bg-panel px-3 py-2 text-sm">
+          {props.coursesInUse.join(", ")} has sessions or a group class already set up. Those still go ahead, and an open
+          class keeps selling seats. No new one-on-one bookings once you approve.
         </p>
       ) : null}
 

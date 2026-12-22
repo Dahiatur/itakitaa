@@ -12,6 +12,7 @@ import { sendMeetLinkChangedEmail } from "@/lib/email/tutor-emails";
 import { saveTutorProfile } from "@/server/services/tutor-service";
 import {
   approveTutorEdit,
+  coursesInUseOnRemoval,
   getLatestTutorEdit,
   rejectTutorEdit,
   submitTutorEdit,
@@ -153,6 +154,51 @@ describeWithDatabase("approved tutor profile changes (D084)", () => {
     await expect(approveTutorEdit(adminId, id, ALL_CHECKS, prisma)).rejects.toMatchObject({
       code: "STATUS_CHANGED",
     });
+  });
+
+  it("takes a dropped course off the profile even when a booking and a class used it", async () => {
+    const kept = { courseName: "Signals and Systems", universityCode: "EEE 201" };
+    const used = { courseName: "Control Systems" };
+    const change = async (courses: TutorProfileInput["courses"]) => {
+      const now = await live();
+      await submitTutorEdit(userId, { ...base(), meetLink: now.meetLink!, hourlyRate: now.hourlyRate, courses }, prisma);
+    };
+    await change([kept, used]);
+    await approveTutorEdit(adminId, await pendingId(), ALL_CHECKS, prisma);
+    const courseId = (await live()).courses.find((c) => c.courseName === used.courseName)!.id;
+    const link = { courseId, courseName: used.courseName };
+    const booking = await prisma.booking.findFirstOrThrow({ where: { tutorId } });
+    await prisma.booking.update({ where: { id: booking.id }, data: { ...link, status: "CANCELLED" } });
+    const startAt = new Date(Date.now() + 172_800_000);
+    const cohort = await prisma.cohort.create({
+      data: {
+        ...link,
+        code: `ED-C-${suffix}`,
+        tutorId,
+        title: "Revision class",
+        startAt,
+        endAt: new Date(startAt.getTime() + 3_600_000),
+        durationMinutes: 60,
+        seatPrice: 200,
+        capacity: 10,
+        minSeats: 3,
+        commissionPercent: 25,
+      },
+    });
+
+    await change([kept]);
+    const proposed = (await getLatestTutorEdit(tutorId, prisma))!.proposed!;
+    expect(await coursesInUseOnRemoval(tutorId, proposed, prisma)).toEqual([used.courseName]);
+    await approveTutorEdit(adminId, await pendingId(), ALL_CHECKS, prisma);
+
+    expect((await live()).courses.map((c) => c.courseName)).toEqual([kept.courseName]);
+    // The booking and the class keep the course's name and still stand.
+    for (const row of [
+      await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+      await prisma.cohort.findUniqueOrThrow({ where: { id: cohort.id } }),
+    ]) {
+      expect(row).toMatchObject({ courseId: null, courseName: used.courseName });
+    }
   });
 
   it("won't apply a change to a paused tutor", async () => {

@@ -18,7 +18,7 @@ import { getMediaUrl } from "@/server/storage";
 import { getTutorRecord, listAdminNotes } from "@/server/services/people-queries";
 import { getTutorProfileById, readinessFromProfile } from "@/server/services/tutor-service";
 import {
-  coursesKeptOnRemoval,
+  coursesInUseOnRemoval,
   getLatestTutorEdit,
   liveProfileInput,
 } from "@/server/services/tutor-edit-service";
@@ -78,7 +78,7 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
   const latest = profile.status === "APPROVED" ? await getLatestTutorEdit(id) : null;
   const pending = latest?.status === "PENDING" && latest.proposed ? latest : null;
   const changes = pending?.proposed ? diffTutorProfile(liveProfileInput(profile), pending.proposed) : [];
-  const kept = pending?.proposed ? await coursesKeptOnRemoval(id, pending.proposed) : [];
+  const inUse = pending?.proposed ? await coursesInUseOnRemoval(id, pending.proposed) : [];
 
   const blockers = getTutorApprovalBlockers(readinessFromProfile(profile));
   const status = STATUS[profile.status] ?? { label: profile.status, tone: "neutral" as const };
@@ -138,7 +138,7 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
             };
           })}
           checks={checksForChanges(changes)}
-          keptCourses={kept}
+          coursesInUse={inUse}
         />
       ) : null}
 

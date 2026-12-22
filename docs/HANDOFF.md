@@ -2,7 +2,11 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-23 — D089 dashboard redesign (PR 45)
+## Latest: 2026-12-23 — D090 dropped courses are removed
+
+- `applyTutorProfile` deletes every dropped course; bookings and classes keep `courseName`, `courseId` empties. No migration.
+
+## 2026-12-23 — D089 dashboard redesign (PR 45)
 
 - `src/components/dashboard/` holds both dashboards; sorting rules are in `src/lib/dashboard.ts`.
 

@@ -183,7 +183,6 @@ export async function applyTutorProfile(
       id: true,
       courseName: true,
       universityCode: true,
-      _count: { select: { bookings: true, cohorts: true } },
     },
   });
 
@@ -216,10 +215,10 @@ export async function applyTutorProfile(
     });
   }
 
-  // Never break a booking or group class by deleting a course that is in use.
+  // Bookings and classes keep their own copy of the course name, and their
+  // link to this row just empties, so a dropped course can always go (D090).
   for (const course of existing) {
     if (keep.has(course.courseName.toLowerCase())) continue;
-    if (course._count.bookings > 0 || course._count.cohorts > 0) continue;
     await tx.tutorCourse.delete({ where: { id: course.id } });
   }
 }
