@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   ButtonLink,
-  Chip,
   Price,
   Receipt,
   ReceiptRow,
@@ -15,9 +14,7 @@ import {
   Stamp,
 } from "@/components/kit";
 import { SESSION_MINUTES } from "@/config/booking";
-import { findUniversityByName } from "@/config/universities";
 import { MIN_REVIEWS_FOR_RATING, shouldShowRating } from "@/lib/format";
-import { subjectsForTutor } from "@/lib/seo-landing";
 import type { PublicCohort } from "@/server/services/cohort-service";
 import type { PublicTutorProfile } from "@/server/services/search-service";
 import { CohortSummaryCard } from "@/components/cohorts/CohortSummaryCard";
@@ -147,19 +144,32 @@ export function PublicTutorProfileView({
               Courses {firstName} teaches
             </h2>
             {tutor.courses.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-1.5">
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {tutor.courses.map((course) => (
                   <li
                     key={`${course.courseName}-${course.universityCode ?? ""}`}
+                    className="flex flex-col rounded-[1rem] border border-rule bg-paper p-4"
                   >
-                    <Chip>
-                      {course.courseName}
-                      {course.universityCode ? (
-                        <span className="text-muted">
-                          · {course.universityCode}
-                        </span>
-                      ) : null}
-                    </Chip>
+                    <h3 className="font-bold leading-snug">{course.courseName}</h3>
+                    {course.universityCode ? (
+                      <p className="text-small text-muted">{course.universityCode}</p>
+                    ) : null}
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                      <Price amount={tutor.hourlyRate} per="hour" />
+                      {booking.href && !booking.sample ? (
+                        <ButtonLink
+                          href={`${booking.href}?course=${encodeURIComponent(course.courseName)}`}
+                          size="sm"
+                          aria-label={`Book a session for ${course.courseName}`}
+                        >
+                          Book
+                        </ButtonLink>
+                      ) : (
+                        <Button size="sm" disabled aria-label={`Booking unavailable for ${course.courseName}`}>
+                          Book
+                        </Button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -168,7 +178,6 @@ export function PublicTutorProfileView({
                 We couldn&apos;t load this tutor&apos;s courses. Please refresh the page.
               </p>
             )}
-            <MoreTutorsLinks tutor={tutor} />
           </section>
 
           <section className="mt-6" aria-labelledby="demo-heading">
@@ -323,33 +332,5 @@ function BookAction({
     <Button disabled block={block} className={className}>
       No open times
     </Button>
-  );
-}
-
-/** Links to the subject and university pages this tutor appears on (D073). */
-function MoreTutorsLinks({ tutor }: { tutor: PublicTutorProfile }) {
-  const university = findUniversityByName(tutor.university);
-  const links = [
-    ...subjectsForTutor(tutor).map((subject) => ({
-      href: `/subjects/${subject.slug}`,
-      label: `More ${subject.shortName} tutors`,
-    })),
-    ...(university
-      ? [{ href: `/universities/${university.slug}`, label: `More tutors from ${university.shortName}` }]
-      : []),
-  ];
-  if (links.length === 0) return null;
-  return (
-    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-small">
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className="font-semibold text-ballpoint underline-offset-2 hover:underline"
-        >
-          {link.label}
-        </Link>
-      ))}
-    </p>
   );
 }
