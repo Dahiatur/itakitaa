@@ -1,17 +1,12 @@
 import { createHash, createHmac } from "crypto";
 import { getR2Config } from "@/lib/env";
-import { maxBytesFor, type UploadKind } from "@/lib/upload-rules";
 
 /**
- * Cloudflare R2 speaks the S3 POST policy API. Signing the policy here avoids
- * pulling the whole AWS SDK into the app for two upload buttons.
+ * Cloudflare R2 speaks the S3 API with query-string (presigned) signing. It
+ * does not support S3 POST form uploads, so uploads are presigned PUTs (D083).
+ * Signing here avoids pulling the whole AWS SDK into the app.
  */
-export type R2PostPolicy = {
-  uploadUrl: string;
-  fields: Record<string, string>;
-  key: string;
-  publicUrl: string;
-};
+const UPLOAD_LINK_SECONDS = 15 * 60;
 
 function hmac(key: Buffer | string, value: string): Buffer {
   return createHmac("sha256", key).update(value, "utf8").digest();
@@ -21,79 +16,11 @@ function amzDateString(date: Date): string {
   return date.toISOString().replace(/[:-]|\.\d{3}/g, "");
 }
 
-export function buildR2PostPolicy(input: {
-  key: string;
-  contentType: string;
-  kind: UploadKind;
-  /** Overrides the size cap for the kind (class materials, D067). */
-  maxBytes?: number;
-  now?: Date;
-}): R2PostPolicy {
-  const config = getR2Config();
-  const now = input.now ?? new Date();
-  const amzDate = amzDateString(now);
-  const dateStamp = amzDate.slice(0, 8);
-  const credential = `${config.accessKeyId}/${dateStamp}/auto/s3/aws4_request`;
-  const expiresInSeconds = 15 * 60;
-  const expiration = new Date(
-    now.getTime() + expiresInSeconds * 1000,
-  ).toISOString();
-
-  const policy = {
-    expiration,
-    conditions: [
-      { bucket: config.bucket },
-      ["eq", "$key", input.key],
-      { "x-amz-algorithm": "AWS4-HMAC-SHA256" },
-      { "x-amz-credential": credential },
-      { "x-amz-date": amzDate },
-      { "Content-Type": input.contentType },
-      ["content-length-range", 1, input.maxBytes ?? maxBytesFor(input.kind)],
-    ],
-  };
-
-  const encodedPolicy = Buffer.from(JSON.stringify(policy), "utf8").toString(
-    "base64",
-  );
-
-  const signingKey = hmac(
-    hmac(
-      hmac(hmac(`AWS4${config.secretAccessKey}`, dateStamp), "auto"),
-      "s3",
-    ),
-    "aws4_request",
-  );
-  const signature = createHmac("sha256", signingKey)
-    .update(encodedPolicy, "utf8")
-    .digest("hex");
-
-  const host = `${config.accountId}.r2.cloudflarestorage.com`;
-
-  return {
-    uploadUrl: `https://${host}/${config.bucket}`,
-    fields: {
-      key: input.key,
-      "Content-Type": input.contentType,
-      "x-amz-algorithm": "AWS4-HMAC-SHA256",
-      "x-amz-credential": credential,
-      "x-amz-date": amzDate,
-      policy: encodedPolicy,
-      "x-amz-signature": signature,
-    },
-    key: input.key,
-    publicUrl: `${config.publicBaseUrl}/${input.key}`,
-  };
-}
-
-function sha256Hex(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
-}
-
-function encodeKey(key: string): string {
-  return key.split("/").map(encodeURIComponent).join("/");
-}
-
-export type PresignGetInput = {
+export type PresignInput = {
+  /** Defaults to GET. */
+  method?: "GET" | "PUT";
+  /** Extra headers the request must send exactly, beyond host. */
+  headers?: Record<string, string>;
   host: string;
   /** Path with the bucket, already URI-encoded, starting with "/". */
   path: string;
@@ -113,17 +40,25 @@ function rfc3986(value: string): string {
 }
 
 /** S3 query-string signing (SigV4). Exported for the AWS test vector. */
-export function presignGet(input: PresignGetInput): string {
+export function presignUrl(input: PresignInput): string {
   const amzDate = amzDateString(input.now);
   const dateStamp = amzDate.slice(0, 8);
   const scope = `${dateStamp}/${input.region}/s3/aws4_request`;
+
+  const headers: [string, string][] = Object.entries({
+    ...input.headers,
+    host: input.host,
+  })
+    .map(([name, value]): [string, string] => [name.toLowerCase(), value.trim()])
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  const signedHeaders = headers.map(([name]) => name).join(";");
 
   const params: Record<string, string> = {
     "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
     "X-Amz-Credential": `${input.accessKeyId}/${scope}`,
     "X-Amz-Date": amzDate,
     "X-Amz-Expires": String(input.expiresInSeconds),
-    "X-Amz-SignedHeaders": "host",
+    "X-Amz-SignedHeaders": signedHeaders,
     ...input.extraParams,
   };
   const query = Object.keys(params)
@@ -132,11 +67,11 @@ export function presignGet(input: PresignGetInput): string {
     .join("&");
 
   const canonicalRequest = [
-    "GET",
+    input.method ?? "GET",
     input.path,
     query,
-    `host:${input.host}\n`,
-    "host",
+    headers.map(([name, value]) => `${name}:${value}\n`).join(""),
+    signedHeaders,
     "UNSIGNED-PAYLOAD",
   ].join("\n");
   const stringToSign = [
@@ -160,11 +95,55 @@ export function presignGet(input: PresignGetInput): string {
   return `https://${input.host}${input.path}?${query}&X-Amz-Signature=${signature}`;
 }
 
+function objectLocation(accountId: string, bucket: string, key: string) {
+  return {
+    host: `${accountId}.r2.cloudflarestorage.com`,
+    path: `/${bucket}/${key.split("/").map(rfc3986).join("/")}`,
+  };
+}
+
+export type R2UploadTicket = {
+  uploadUrl: string;
+  /** Headers the browser must send with the PUT. */
+  headers: Record<string, string>;
+};
+
+/**
+ * A presigned PUT for one new object. The signature fixes the type and the
+ * exact size, and If-None-Match stops the link replacing a file that was
+ * already uploaded (for example after it was scanned).
+ */
+export function buildR2SignedPutUrl(input: {
+  bucket: string;
+  key: string;
+  contentType: string;
+  size: number;
+  now?: Date;
+}): R2UploadTicket {
+  const config = getR2Config();
+  const headers = { "Content-Type": input.contentType, "If-None-Match": "*" };
+  return {
+    uploadUrl: presignUrl({
+      method: "PUT",
+      // The browser sets Content-Length itself; it still has to match.
+      headers: { ...headers, "Content-Length": String(input.size) },
+      ...objectLocation(config.accountId, input.bucket, input.key),
+      region: "auto",
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+      expiresInSeconds: UPLOAD_LINK_SECONDS,
+      now: input.now ?? new Date(),
+    }),
+    headers,
+  };
+}
+
 /**
  * A time-limited, signed GET link for one R2 object. Class materials are only
- * ever handed out this way, never by their public URL (D067).
+ * ever handed out this way, from the private bucket (D067, D083).
  */
 export function buildR2SignedGetUrl(input: {
+  bucket: string;
   key: string;
   expiresInSeconds: number;
   /** Sets Content-Disposition so the download keeps its name. */
@@ -172,9 +151,8 @@ export function buildR2SignedGetUrl(input: {
   now?: Date;
 }): string {
   const config = getR2Config();
-  return presignGet({
-    host: `${config.accountId}.r2.cloudflarestorage.com`,
-    path: `/${config.bucket}/${input.key.split("/").map(rfc3986).join("/")}`,
+  return presignUrl({
+    ...objectLocation(config.accountId, input.bucket, input.key),
     region: "auto",
     accessKeyId: config.accessKeyId,
     secretAccessKey: config.secretAccessKey,

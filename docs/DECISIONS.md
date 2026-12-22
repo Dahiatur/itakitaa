@@ -629,3 +629,11 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** the 2026-12-19 admin review: roles existed only in code (every admin was an Owner), there was no safe way to add a teammate, and the admin panel sat inside the public site.
 
 **Impact:** migration `20261222020000_d082_admin_team` (additive). No new environment variables.
+
+## D083 — R2 uploads use presigned PUT, class materials get a private bucket
+
+**Date:** 2026-12-22
+
+**Decision:** Uploads are presigned PUTs. R2 does not support the S3 POST form uploads the app used before, so they would all have failed. The signature fixes the content type and exact size and sends `If-None-Match: *`, so a link cannot replace a file that already passed the contact scan. Class materials go to `R2_PRIVATE_BUCKET`, which has no public access. If it is unset or equals `R2_BUCKET`, material sharing pauses; it never falls back to the public bucket.
+
+**Impact:** Both buckets need a CORS rule allowing `PUT` with `content-type` and `if-none-match`. The media bucket uses its `r2.dev` URL for now, which is rate-limited; move to a custom domain once one exists (only `R2_PUBLIC_BASE_URL` changes).

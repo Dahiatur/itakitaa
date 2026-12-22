@@ -8,7 +8,7 @@ type UploadTicket = {
   key: string;
   previewUrl: string;
   maxBytes: number;
-  fields: Record<string, string>;
+  headers: Record<string, string>;
 };
 
 type ApiPayload<T> =
@@ -87,15 +87,10 @@ export async function uploadTutorMedia(
       };
     }
 
-    const form = new FormData();
-    for (const [name, value] of Object.entries(ticket.fields)) {
-      form.append(name, value);
-    }
-    form.append("file", file);
-
     const response = await fetch(ticket.uploadUrl, {
-      method: "POST",
-      body: form,
+      method: "PUT",
+      headers: ticket.headers,
+      body: file,
     });
 
     if (!response.ok) {

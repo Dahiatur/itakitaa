@@ -246,6 +246,17 @@ export function getR2Config(): R2Config {
 }
 
 /**
+ * The bucket for class materials, which must have no public access (D083).
+ * Null when unset or when it is the public media bucket, so private files can
+ * never fall back into public storage.
+ */
+export function getR2PrivateBucket(): string | null {
+  const bucket = process.env.R2_PRIVATE_BUCKET?.trim() || "";
+  if (!bucket || bucket === process.env.R2_BUCKET?.trim()) return null;
+  return bucket;
+}
+
+/**
  * Google sign-in (D053). Both values come from the Google Cloud OAuth client.
  * When either is empty the Google button is hidden and nothing else changes.
  */

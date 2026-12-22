@@ -2,7 +2,13 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-22 — D081 weekly payouts and Finance
+## Latest: 2026-12-22 — D083 R2 presigned PUT and private bucket
+
+- Uploads are presigned PUTs (`buildR2SignedPutUrl`); R2 rejects S3 POST forms. Local mode still POSTs a form.
+- Class materials live in `R2_PRIVATE_BUCKET`; media in `R2_BUCKET`. No fallback between them.
+- Cloudflare: buckets `itakitaa-media` (r2.dev public) and `itakitaa-private`, CORS `PUT` from https://itakitaa.vercel.app. Vercel has the non-secret R2_* values. Still to do: API token keys, `STORAGE_DRIVER=r2`, redeploy, live upload test, clear the two dead media keys.
+
+## 2026-12-22 — D081 weekly payouts and Finance
 
 - Rules live in `src/lib/payouts.ts` (Sunday cut-off in Dhaka, hold reasons, grouping); services: `payout-account-service.ts` (number + confirm link), `payout-batch-service.ts` (build, mark sent, mark failed), `payout-queries.ts` (pages), `finance-service.ts` (figures, check line, CSV rows).
 - The cron tick builds the batch on Sunday only (`buildDueWeeklyBatch`), and emails tutors with money waiting but no number once (`remindMissingPayoutNumbers`). Admins can build early from /admin/payouts.

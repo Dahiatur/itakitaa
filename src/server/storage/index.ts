@@ -17,7 +17,7 @@ import {
   type UploadKind,
 } from "@/lib/upload-rules";
 import { writeLocalObject } from "@/server/storage/local";
-import { buildR2PostPolicy } from "@/server/storage/r2";
+import { buildR2SignedPutUrl } from "@/server/storage/r2";
 import { looksLikeAllowedFile } from "@/server/storage/verify";
 
 export type UploadTicket = {
@@ -26,7 +26,8 @@ export type UploadTicket = {
   key: string;
   previewUrl: string;
   maxBytes: number;
-  fields: Record<string, string>;
+  /** Headers to send with an R2 PUT; empty for local uploads. */
+  headers: Record<string, string>;
 };
 
 let reportedMissingStorage = false;
@@ -99,18 +100,19 @@ export async function createUploadTicket(input: {
   });
 
   if (requireStorageDriver() === "r2") {
-    const policy = buildR2PostPolicy({
+    const signed = buildR2SignedPutUrl({
+      bucket: getR2Config().bucket,
       key,
-      kind: input.kind,
       contentType: input.contentType,
+      size: input.size,
     });
     return {
       mode: "r2",
-      uploadUrl: policy.uploadUrl,
+      uploadUrl: signed.uploadUrl,
       key,
-      previewUrl: policy.publicUrl,
+      previewUrl: `${getR2Config().publicBaseUrl}/${key}`,
       maxBytes: input.size,
-      fields: policy.fields,
+      headers: signed.headers,
     };
   }
 
@@ -120,7 +122,7 @@ export async function createUploadTicket(input: {
     key,
     previewUrl: `/api/media/${key}`,
     maxBytes: input.size,
-    fields: {},
+    headers: {},
   };
 }
 
