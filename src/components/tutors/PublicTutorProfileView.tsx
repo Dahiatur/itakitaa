@@ -70,81 +70,85 @@ export function PublicTutorProfileView({
         />
       </div>
 
-      <div className="mt-3 grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mt-3 grid gap-10 md:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
         <article className="min-w-0">
-          <header className="flex items-start gap-4">
-            <Avatar
-              name={tutor.name}
-              photoUrl={tutor.photoUrl}
-              alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
-              className="size-20 rounded-[1rem] text-[1.75rem] sm:size-22"
-            />
-            <div className="min-w-0">
-              <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
+          <header className="grid gap-6 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[24rem_minmax(0,1fr)]">
+            <div className="relative w-full max-w-md xl:max-w-none">
+              {/* A tall portrait: the tutor is the first thing on the page. */}
+              <Avatar
+                name={tutor.name}
+                photoUrl={tutor.photoUrl}
+                alt={tutor.photoUrl ? `${tutor.name}'s profile photo` : ""}
+                className="aspect-5/4 w-full rounded-[1.5rem] text-[6rem] sm:aspect-square xl:aspect-4/5"
+              />
+              {tutor.videoUrl ? (
+                <span className="absolute bottom-3 left-3 rounded-lg bg-paper p-1.5 shadow-card">
+                  <Stamp animate>Demo reviewed</Stamp>
+                </span>
+              ) : null}
+            </div>
+
+            <div className="min-w-0 self-center">
+              <h1 className="text-[2.25rem] font-bold leading-[1.05] text-balance sm:text-[3.25rem]">
                 {tutor.name}
               </h1>
               {studyLine ? (
-                <p className="mt-0.5 text-muted">{studyLine}</p>
+                <p className="mt-2 text-title text-muted">{studyLine}</p>
               ) : null}
-              {tutor.videoUrl ? (
-                <div className="mt-2">
-                  <Stamp animate>Demo reviewed</Stamp>
+
+              <dl className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-rule py-4">
+                <div>
+                  <dt className="sr-only">Rating</dt>
+                  <dd>
+                    {showRating ? (
+                      <a href="#reviews-heading" className="group flex flex-wrap items-center gap-2">
+                        <RatingStars value={tutor.ratingAvg} size="size-5" />
+                        <span className="font-display text-title font-bold">
+                          {tutor.ratingAvg.toFixed(1)}
+                        </span>
+                        <span className="text-small text-muted underline-offset-2 group-hover:underline">
+                          {tutor.ratingCount} reviews
+                        </span>
+                      </a>
+                    ) : (
+                      <Badge tone="brand">
+                        {tutor.ratingCount === 0
+                          ? "New tutor"
+                          : `${tutor.ratingCount} review${tutor.ratingCount === 1 ? "" : "s"} so far`}
+                      </Badge>
+                    )}
+                  </dd>
                 </div>
-              ) : null}
+                <div>
+                  <dt className="sr-only">Sessions</dt>
+                  <dd className="flex items-baseline gap-1.5">
+                    <span className="font-display text-title font-bold">
+                      {tutor.sessionsCompleted}
+                    </span>
+                    <span className="text-small text-muted">
+                      session{tutor.sessionsCompleted === 1 ? "" : "s"} completed
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
+              <section className="mt-5" aria-labelledby="about-heading">
+                <h2 id="about-heading" className="sr-only">
+                  About {firstName}
+                </h2>
+                <p className="max-w-[62ch] whitespace-pre-line text-[1.125rem] leading-relaxed wrap-break-word">
+                  {tutor.bio}
+                </p>
+              </section>
             </div>
           </header>
 
-          <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-y border-rule py-3">
-            <div className="flex items-baseline gap-1.5">
-              <dt className="sr-only">Rating</dt>
-              <dd className="flex items-baseline gap-1.5">
-                {showRating ? (
-                  <>
-                    <RatingStars value={tutor.ratingAvg} size="size-5" className="self-center" />
-                    <span className="font-display text-title font-bold">
-                      {tutor.ratingAvg.toFixed(1)}
-                    </span>
-                    <span className="text-small text-muted">
-                      from {tutor.ratingCount} reviews
-                    </span>
-                  </>
-                ) : (
-                  <Badge tone="brand">
-                    {tutor.ratingCount === 0
-                      ? "New tutor"
-                      : `${tutor.ratingCount} review${tutor.ratingCount === 1 ? "" : "s"} so far`}
-                  </Badge>
-                )}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt className="sr-only">Sessions</dt>
-              <dd className="flex items-baseline gap-1.5">
-                <span className="font-display text-title font-bold">
-                  {tutor.sessionsCompleted}
-                </span>
-                <span className="text-small text-muted">
-                  session{tutor.sessionsCompleted === 1 ? "" : "s"} completed
-                </span>
-              </dd>
-            </div>
-          </dl>
-
-          <section className="mt-6" aria-labelledby="about-heading">
-            <h2 id="about-heading" className="text-title font-bold">
-              About {firstName}
-            </h2>
-            <p className="mt-2 whitespace-pre-line border-l-[3px] border-rule pl-3">
-              {tutor.bio}
-            </p>
-          </section>
-
-          <section className="mt-6" aria-labelledby="courses-heading">
-            <h2 id="courses-heading" className="text-title font-bold">
+          <section className="mt-12" aria-labelledby="courses-heading">
+            <h2 id="courses-heading" className="text-[1.5rem] font-bold">
               Courses {firstName} teaches
             </h2>
             {tutor.courses.length > 0 ? (
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {tutor.courses.map((course) => (
                   <li
                     key={`${course.courseName}-${course.universityCode ?? ""}`}
@@ -180,24 +184,20 @@ export function PublicTutorProfileView({
             )}
           </section>
 
-          <section className="mt-6" aria-labelledby="demo-heading">
-            <h2 id="demo-heading" className="text-title font-bold">
-              Hear how {firstName} explains
-            </h2>
-            {tutor.videoUrl ? (
-              <div className="mt-3">
+          {tutor.videoUrl ? (
+            <section className="mt-12 max-w-3xl" aria-labelledby="demo-heading">
+              <h2 id="demo-heading" className="text-[1.5rem] font-bold">
+                Hear how {firstName} explains
+              </h2>
+              <div className="mt-4">
                 <DemoVideo src={tutor.videoUrl} tutorFirstName={firstName} />
               </div>
-            ) : (
-              <p className="mt-2 text-muted">
-                The video couldn&apos;t be loaded. Please refresh the page.
-              </p>
-            )}
-          </section>
+            </section>
+          ) : null}
 
           {cohorts.length > 0 ? (
-            <section className="mt-8" aria-labelledby="classes-heading">
-              <h2 id="classes-heading" className="text-title font-bold">
+            <section className="mt-12" aria-labelledby="classes-heading">
+              <h2 id="classes-heading" className="text-[1.5rem] font-bold">
                 Upcoming group classes
               </h2>
               <p className="mt-1 text-muted">
@@ -215,14 +215,14 @@ export function PublicTutorProfileView({
             </section>
           ) : null}
 
-          <section className="mt-8" aria-labelledby="reviews-heading">
-            <h2 id="reviews-heading" className="text-title font-bold">
+          <section className="mt-12" aria-labelledby="reviews-heading">
+            <h2 id="reviews-heading" className="scroll-mt-24 text-[1.5rem] font-bold">
               Reviews
             </h2>
             {tutor.reviews.length > 0 ? (
-              <ul className="mt-3 divide-y divide-rule border-y border-rule">
+              <ul className="mt-4 grid gap-3 xl:grid-cols-2">
                 {tutor.reviews.map((review) => (
-                  <li key={review.id} className="py-4">
+                  <li key={review.id} className="rounded-[1rem] border border-rule p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-semibold">
                         {review.reviewerName}
