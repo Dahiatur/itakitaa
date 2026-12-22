@@ -640,7 +640,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 ## D084 — Pages use nearly the full screen width
 
-**Decision (2026-12-22, Farhan):** `container-page` widens to 1600px with 32px side padding on large screens, and app pages (dashboard, tutor, admin, FAQ) drop their own narrower page caps so their edges line up with the header. Text paragraphs, login and sign-up cards, and small single-message or single-form screens keep their narrow measure.
+**Decision (2026-12-22, Farhan):** `container-page` has a 60px gap on each side on large screens (capped at 1920px wide), and app pages (dashboard, tutor, admin, FAQ) drop their own narrower page caps so their edges line up with the header. Text paragraphs, login and sign-up cards, and small single-message or single-form screens keep their narrow measure.
 
 **Why:** Farhan asked for less space on both sides everywhere, not just the home page (follows D078).
 

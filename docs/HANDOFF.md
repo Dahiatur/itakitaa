@@ -4,7 +4,7 @@ Last updated: 2026-12-22
 
 ## Latest: 2026-12-22 — D084 full-width pages
 
-- `container-page` is max-w-[100rem] with lg:px-8; app pages no longer set their own page max-width.
+- `container-page` is max-w-[120rem] with lg:px-[60px]; app pages no longer set their own page max-width.
 
 ## 2026-12-22 — D083 R2 presigned PUT and private bucket
 
