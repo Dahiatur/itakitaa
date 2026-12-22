@@ -683,3 +683,7 @@ Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288p
 ## D090 — A dropped course is removed, even if it was booked before
 
 D084 kept a course listed forever once any booking or group class had used it, including cancelled ones. Now the tutor's course list is exactly what they saved. Bookings and classes hold their own copy of the course name, and their `courseId` empties (`ON DELETE SET NULL`), so sessions already made still go ahead under that name. The admin is told before approving when a dropped course has sessions still to come.
+
+## D091 — Admins ask for changes section by section
+
+The tutor admin page has "Ask for changes" at the top, for live profiles and first reviews. The admin ticks sections (photo, about, studies, courses, rate, Meet link, demo video), each with an editable note. A live profile stays live; a first review goes back to the tutor. The tutor gets an email, sees each note next to its section, and has a to-do on the dashboard. A request stays open until a fix is approved or sent for first review, or an admin cancels it. Asking again replaces it. Stored in `TutorChangeRequest` (one open per tutor).

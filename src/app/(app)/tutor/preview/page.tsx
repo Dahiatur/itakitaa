@@ -62,7 +62,7 @@ export default async function TutorPreviewPage() {
       {profile.status === "REJECTED" && profile.rejectionReason ? (
         <div className="mt-4 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger">
           <p className="font-semibold">Our team asked for a small change</p>
-          <p className="mt-1">{profile.rejectionReason}</p>
+          <p className="mt-1 whitespace-pre-line">{profile.rejectionReason}</p>
           <Link href="/tutor/profile" className="mt-2 inline-block font-semibold underline">
             Update and resubmit
           </Link>

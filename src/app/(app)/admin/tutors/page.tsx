@@ -146,6 +146,9 @@ export default async function AdminTutorsPage(props: {
                       </Badge>
                     ) : null}
                     {t.user.fraudWatchAt ? <Badge tone="warning">Fraud watch</Badge> : null}
+                    {t.status === "APPROVED" && t.edits.length === 0 && t.changeRequests.length > 0 ? (
+                      <Badge tone="warning">Changes asked</Badge>
+                    ) : null}
                     {t.status === "APPROVED" && t.edits.length > 0 ? (
                       <Badge tone="highlight">Profile changes</Badge>
                     ) : view === "waiting" ? (

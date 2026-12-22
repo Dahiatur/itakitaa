@@ -17,6 +17,9 @@ import {
 } from "@/lib/dashboard";
 import { prisma } from "@/lib/db";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
+import { sectionLabels } from "@/lib/tutor-changes";
+import { getOpenChangeRequest } from "@/server/services/tutor-change-service";
+import { getLatestTutorEdit } from "@/server/services/tutor-edit-service";
 import { listDashboardBookings, type DashboardBookingRow } from "@/server/services/booking-service";
 import { listTutorCohorts } from "@/server/services/cohort-service";
 import { getTutorPayoutSummary } from "@/server/services/payout-queries";
@@ -70,6 +73,7 @@ function describe(group: DashboardBookingRow[], now: Date) {
 
 function profileStep(
   profile: { status: string; rejectionReason: string | null } | null,
+  askedFor: string | null,
 ): SetupStep {
   const base = { key: "profile", href: "/tutor/profile" };
   switch (profile?.status) {
@@ -87,7 +91,9 @@ function profileStep(
         ...base,
         state: "todo",
         label: "Fix your profile",
-        detail: profile.rejectionReason ?? "Open your profile to see what to change.",
+        detail: askedFor
+          ? `Change asked: ${askedFor}.`
+          : (profile.rejectionReason ?? "Open your profile to see what to change."),
       };
     case "SUSPENDED":
       return {
@@ -117,6 +123,11 @@ export async function TutorDashboard({ user, now }: { user: User; now: Date }) {
       _count: { select: { availability: true } },
     },
   });
+  const [request, edit] = profile
+    ? await Promise.all([getOpenChangeRequest(profile.id), getLatestTutorEdit(profile.id)])
+    : [null, null];
+  // Once a fix is waiting for review, there is nothing left for the tutor to do.
+  const askedFor = request && edit?.status !== "PENDING" ? sectionLabels(request.items) : null;
   const [bookings, cohorts, notesDue, payout, rating] = await Promise.all([
     listDashboardBookings(user.id, "tutor"),
     listTutorCohorts(user.id, { now }),
@@ -128,7 +139,7 @@ export async function TutorDashboard({ user, now }: { user: User; now: Date }) {
 
   const hasHours = (profile?._count.availability ?? 0) > 0;
   const steps: SetupStep[] = [
-    profileStep(profile),
+    profileStep(profile, askedFor),
     {
       key: "hours",
       href: "/tutor/availability",
@@ -179,6 +190,16 @@ export async function TutorDashboard({ user, now }: { user: User; now: Date }) {
   ].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
 
   const items: TodoItem[] = [];
+  if (askedFor && profile?.status === "APPROVED") {
+    items.push({
+      key: "profile",
+      kind: "profile",
+      href: "/tutor/profile",
+      title: "Update your profile",
+      detail: `Our team asked you to change: ${askedFor}`,
+      action: "Update",
+    });
+  }
   for (const kind of ["confirm", "disputed"] as const) {
     const rows = todo.filter((t) => t.kind === kind).map((t) => t.row);
     for (const group of groupByClass(rows)) {

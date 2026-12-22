@@ -243,6 +243,7 @@ const tutorRowSelect = {
   },
   _count: { select: { courses: true } },
   edits: { where: { status: "PENDING" }, select: { createdAt: true }, take: 1 },
+  changeRequests: { where: { resolvedAt: null }, select: { createdAt: true }, take: 1 },
 } satisfies Prisma.TutorProfileSelect;
 
 export type AdminTutorRow = Prisma.TutorProfileGetPayload<{ select: typeof tutorRowSelect }>;
@@ -270,12 +271,18 @@ export async function listTutorsForAdmin(
     status: "APPROVED",
     edits: { some: { status: "PENDING" } },
   };
-  const inView: Prisma.TutorProfileWhereInput =
-    view === "waiting"
-      ? { OR: [{ status: { in: statuses } }, liveWithChange] }
-      : { status: { in: statuses } };
+  // A live tutor asked to change something, who hasn't sent it yet (D091).
+  const liveAsked: Prisma.TutorProfileWhereInput = {
+    status: "APPROVED",
+    changeRequests: { some: { resolvedAt: null } },
+    edits: { none: { status: "PENDING" } },
+  };
+  const extra = view === "waiting" ? liveWithChange : view === "changes" ? liveAsked : null;
+  const inView: Prisma.TutorProfileWhereInput = extra
+    ? { OR: [{ status: { in: statuses } }, extra] }
+    : { status: { in: statuses } };
 
-  const [rows, grouped, changeCount] = await Promise.all([
+  const [rows, grouped, changeCount, askedCount] = await Promise.all([
     client.tutorProfile.findMany({
       where: { AND: [search, inView] },
       // The review queue is first come, first served; the rest newest first.
@@ -285,6 +292,7 @@ export async function listTutorsForAdmin(
     }),
     client.tutorProfile.groupBy({ by: ["status"], where: search, _count: { _all: true } }),
     client.tutorProfile.count({ where: { AND: [search, liveWithChange] } }),
+    client.tutorProfile.count({ where: { AND: [search, liveAsked] } }),
   ]);
 
   const byStatus = new Map(grouped.map((g) => [g.status, g._count._all]));
@@ -295,6 +303,7 @@ export async function listTutorsForAdmin(
     ]),
   ) as Record<TutorView, number>;
   counts.waiting += changeCount;
+  counts.changes += askedCount;
 
   if (view === "waiting") {
     const since = (row: AdminTutorRow) => (row.edits[0]?.createdAt ?? row.updatedAt).getTime();

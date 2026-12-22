@@ -472,6 +472,33 @@ export function tutorRejectedEmail(input: {
   };
 }
 
+export function tutorChangesAskedEmail(input: {
+  name: string;
+  items: ReadonlyArray<{ label: string; note: string }>;
+  message?: string | null;
+  live: boolean;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const name = escapeHtml(input.name.split(" ")[0] || "there");
+  const after = input.live
+    ? "Your profile is still live. Make the changes and send them for review."
+    : "Make the changes and submit your profile again.";
+  const list = input.items
+    .map((i) => `<p style="margin:0 0 8px;line-height:1.6;"><strong>${escapeHtml(i.label)}</strong><br>${escapeHtml(i.note)}</p>`)
+    .join("");
+  const message = input.message ? `<p style="margin:0;line-height:1.6;">${escapeHtml(input.message)}</p>` : "";
+  return {
+    subject: "Please update your itakitaa profile",
+    html: layout(`
+      <h1 style="${H1}">Hi ${name}, a few changes please.</h1>
+      <div style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${list}${message}</div>
+      <p style="margin:0 0 8px;line-height:1.6;">${after}</p>
+      ${button(input.url, "Update my profile")}
+    `),
+    text: `Hi ${input.name},\n\nPlease update your itakitaa profile:\n\n${input.items.map((i) => `${i.label}: ${i.note}`).join("\n")}${input.message ? `\n\n${input.message}` : ""}\n\n${after}\n${input.url}\n`,
+  };
+}
+
 export function tutorEditApprovedEmail(input: {
   name: string;
   url: string;

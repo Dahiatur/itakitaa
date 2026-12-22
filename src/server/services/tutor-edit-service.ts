@@ -13,6 +13,7 @@ import {
   sendTutorEditApprovedEmail,
   sendTutorEditRejectedEmail,
 } from "@/lib/email/tutor-emails";
+import { lockTutorProfile, resolveChangeRequest } from "@/server/services/tutor-change-service";
 import {
   applyTutorProfile,
   assertOwnedMediaKeys,
@@ -157,6 +158,7 @@ export async function submitTutorEdit(
 
   try {
     await client.$transaction(async (tx) => {
+      await lockTutorProfile(tx, profile.id);
       await tx.tutorProfileEdit.updateMany({
         where: { tutorId: profile.id, status: "PENDING" },
         data: { status: "REPLACED" },
@@ -239,6 +241,8 @@ export async function approveTutorEdit(
   const movedBookingIds: string[] = [];
 
   await client.$transaction(async (tx) => {
+    // Same lock order as a tutor resending, so the two can't deadlock.
+    await lockTutorProfile(tx, profile.id);
     const claimed = await tx.tutorProfileEdit.updateMany({
       where: { id: editId, status: "PENDING" },
       data: { status: "APPROVED", reviewedById: adminId, reviewedAt: new Date() },
@@ -251,6 +255,7 @@ export async function approveTutorEdit(
     if (claimed.count === 0 || stillLive.count === 0) throw changedSince();
 
     await applyTutorProfile(tx, profile.userId, next, profile.slug);
+    await resolveChangeRequest(tx, profile.id);
 
     // Classes already paid for move to the new room with the tutor.
     if (live.meetLink && next.meetLink !== live.meetLink) {

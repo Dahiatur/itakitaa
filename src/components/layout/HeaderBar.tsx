@@ -26,6 +26,7 @@ export function HeaderBar({
   accountLinks,
   signedIn,
   name,
+  photoUrl,
   role,
 }: {
   links: NavLink[];
@@ -33,6 +34,7 @@ export function HeaderBar({
   accountLinks: NavLink[];
   signedIn: boolean;
   name: string | null;
+  photoUrl: string | null;
   role: string | null;
 }) {
   const pathname = usePathname() || "/";
@@ -118,7 +120,7 @@ export function HeaderBar({
             </>
           )}
 
-          <AccountMenu signedIn={signedIn} name={name} role={role} links={accountLinks} />
+          <AccountMenu signedIn={signedIn} name={name} photoUrl={photoUrl} role={role} links={accountLinks} />
 
           <Drawer.Root open={open} onOpenChange={setOpen} direction="right">
             <Drawer.Trigger asChild>

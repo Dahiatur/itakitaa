@@ -4,10 +4,12 @@ import {
   tutorApprovedEmail,
   tutorEditApprovedEmail,
   tutorEditRejectedEmail,
+  tutorChangesAskedEmail,
   tutorRejectedEmail,
   tutorReinstatedEmail,
   tutorSuspendedEmail,
 } from "@/lib/email/templates";
+import { changeSection, type TutorChangeItem } from "@/lib/tutor-changes";
 
 export async function sendTutorApprovedEmail(input: {
   to: string;
@@ -76,5 +78,20 @@ export async function sendMeetLinkChangedEmail(input: {
   url: string;
 }): Promise<void> {
   const email = meetLinkChangedEmail(input);
+  await sendEmail({ to: input.to, ...email });
+}
+
+export async function sendTutorChangesAskedEmail(input: {
+  to: string;
+  name: string;
+  items: TutorChangeItem[];
+  message: string | null;
+  live: boolean;
+  url: string;
+}): Promise<void> {
+  const email = tutorChangesAskedEmail({
+    ...input,
+    items: input.items.map((i) => ({ label: changeSection(i.section).label, note: i.note })),
+  });
   await sendEmail({ to: input.to, ...email });
 }

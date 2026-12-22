@@ -885,3 +885,4 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.
 
 - 2026-12-23: D090, a course a tutor drops is removed even if a booking or class used it. Unit and integration tests pass.
+- 2026-12-23: D091, admins ask tutors to change marked profile sections; tutors are emailed and see the notes. Waiting on Farhan to merge.
