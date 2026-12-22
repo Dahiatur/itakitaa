@@ -4,6 +4,7 @@ Last updated: 2026-12-22
 
 ## Status
 
+- D086 (no decorative red lines, brighter footer wordmark, rights line): **done — lint, typecheck and unit tests pass; local smoke at 390px and 1536px**
 - D085 (narrower side space on all pages): **done — lint, typecheck and unit tests pass; local smoke at 390px, 1536px and 1920px**
 - D084 (approved tutors edit their profile, admin reviews each change): **built — lint, typecheck, 505 unit tests and 137 integration tests (Postgres 16) pass; local click-through at 390px (tutor sends a change, admin approves, public profile updates). Production needs the additive migration `20261222030000_d084_tutor_profile_edits` before deploy.**
 - D083 (R2 uploads by presigned PUT, private bucket for class materials): **built — lint, typecheck and 503 unit tests pass. Not yet tried against live R2; that waits on the API token keys.**

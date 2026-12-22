@@ -56,8 +56,6 @@ export function Footer() {
 
   return (
     <footer className="relative mt-16 overflow-hidden bg-matte text-small text-white">
-      {/* Notebook margin line, the one flourish down here. */}
-      <div aria-hidden className="absolute inset-y-0 left-2 w-px bg-margin/50 sm:left-3 xl:left-10" />
       <div className="container-page relative py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr]">
           <div className="col-span-2 max-w-xs md:col-span-1">
@@ -94,15 +92,12 @@ export function Footer() {
           />
           <Column title="Help" links={support} />
         </div>
-        <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-5 text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} itakitaa</p>
-          <p>Made in Bangladesh.</p>
-        </div>
+        <p className="mt-10 border-t border-white/15 pt-5 text-white/55">© {year} itakitaa. All rights reserved.</p>
       </div>
       {/* Oversized wordmark, cropped by the page edge (D055). Decorative only. */}
       <div aria-hidden className="container-page pointer-events-none relative select-none">
         <div className="aspect-[1461/255] overflow-hidden">
-          <Wordmark className="w-full text-ballpoint/45" />
+          <Wordmark className="w-full text-white/25" />
         </div>
       </div>
     </footer>

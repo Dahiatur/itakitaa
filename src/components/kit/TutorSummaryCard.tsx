@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Star } from "@phosphor-icons/react/dist/ssr";
 import { shouldShowRating } from "@/lib/format";
 import { Price } from "./Price";
+import { RatingStars } from "./RatingStars";
 import { Stamp } from "./Stamp";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -51,7 +51,7 @@ export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
           {tutor.proof ? <Stamp>{tutor.proof}</Stamp> : null}
           {showRating ? (
             <span className="inline-flex items-center gap-0.5 text-small font-semibold">
-              <Star aria-hidden weight="fill" className="size-3.5 text-ink" />
+              <RatingStars value={tutor.ratingAvg!} size="size-3.5" className="mr-1" />
               {tutor.ratingAvg!.toFixed(1)}
               <span className="font-normal text-muted">({count})</span>
             </span>

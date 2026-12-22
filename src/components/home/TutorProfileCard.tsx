@@ -1,6 +1,6 @@
-import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { Avatar, Price, Stamp } from "@/components/kit";
+import { Avatar, Price, RatingStars } from "@/components/kit";
 import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
@@ -29,11 +29,8 @@ export function TutorProfileCard({
         <Avatar
           name={tutor.name}
           photoUrl={tutor.photoUrl}
-          className="size-full text-[3.5rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="size-full text-[2.75rem] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-        <Stamp className="absolute left-3 top-3 bg-paper/95 [--tilt:-4deg]">
-          Verified tutor
-        </Stamp>
         {tutor.isNew ? (
           <span className="absolute right-3 top-3 rounded-full bg-highlighter px-2.5 py-1 text-[0.75rem] font-bold text-ink">
             New
@@ -49,7 +46,7 @@ export function TutorProfileCard({
         ) : null}
         {uniYear ? <p className="text-small text-muted">{uniYear}</p> : null}
         {tutor.bio ? (
-          <p className="mt-2 line-clamp-3 text-small text-ink/80">
+          <p className="mt-2 line-clamp-2 break-words text-small text-ink/80">
             {tutor.bio}
           </p>
         ) : null}
@@ -73,11 +70,7 @@ export function TutorProfileCard({
         <div className="mt-auto pt-4">
           {showRating ? (
             <p className="mb-1.5 flex items-center gap-1.5 text-body font-semibold">
-              <Star
-                aria-hidden
-                weight="fill"
-                className="size-5 text-ballpoint"
-              />
+              <RatingStars value={tutor.ratingAvg} />
               {tutor.ratingAvg.toFixed(1)}
               <span className="font-normal text-muted">
                 ({tutor.ratingCount}{" "}
@@ -89,7 +82,7 @@ export function TutorProfileCard({
             <Price
               amount={tutor.hourlyRate}
               per="hour"
-              className="text-[1.75rem]"
+              className="text-[1.5rem]"
             />
             <span className="flex items-center gap-1 text-small font-semibold text-ballpoint">
               View profile

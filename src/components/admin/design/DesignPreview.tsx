@@ -62,7 +62,7 @@ export function DesignPreview({ design }: { design: Record<string, DesignFieldVa
         </p>
       ) : null}
 
-      <div className="flex items-center justify-between border-b-2 border-margin/70 px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-rule px-4 py-2.5">
         <span className="font-display text-lg font-extrabold text-ballpoint">itakitaa</span>
         <span className="flex items-center gap-3 text-xs text-muted">
           <span className="hidden sm:inline">Tutors</span>

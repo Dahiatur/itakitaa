@@ -2,7 +2,11 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-22 — D085 full-width pages
+## Latest: 2026-12-22 — D086 footer
+
+- No decorative red lines anywhere (keep it so). Footer wordmark is text-white/25. "Made in Bangladesh" removed from footer and emails.
+
+## 2026-12-22 — D085 full-width pages
 
 - `container-page` is max-w-[120rem] with lg:px-[60px]; app pages no longer set their own page max-width.
 

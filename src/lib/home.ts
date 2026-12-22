@@ -52,8 +52,7 @@ export function rankCourseShowcase(
 }
 
 /**
- * Public search row → compact card. The stamp only claims what approval really
- * checks (a university email); course grades are not verified yet.
+ * Public search row → compact card. No verification mark on cards (D086).
  */
 export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
   const where = [tutor.department, tutor.university].filter(Boolean).join(", ");
@@ -66,7 +65,6 @@ export function toTutorSummary(tutor: PublicTutorSearchResult): TutorSummary {
     studyLine: studyLine || null,
     photoUrl: tutor.photoUrl,
     hourlyRate: tutor.hourlyRate,
-    proof: "Verified tutor",
     ratingAvg: tutor.ratingAvg,
     ratingCount: tutor.ratingCount,
   };

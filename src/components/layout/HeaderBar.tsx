@@ -74,7 +74,7 @@ export function HeaderBar({
           : "bg-paper",
       )}
     >
-      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
+      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] [&>:first-child]:justify-self-start">
         <Logo />
 
         <nav aria-label="Main" className="hidden min-w-0 items-center lg:flex">
@@ -86,9 +86,8 @@ export function HeaderBar({
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "group relative min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[0.9375rem] font-semibold transition-colors xl:px-2.5",
+                  "group relative min-h-11 items-center whitespace-nowrap rounded-full px-2 text-base font-semibold text-ink transition-colors xl:px-4 2xl:px-5",
                   link.wideOnly ? "hidden xl:inline-flex" : "inline-flex",
-                  active ? "text-ink" : "text-ink/70 hover:text-ink",
                 )}
               >
                 {link.label}
@@ -104,12 +103,12 @@ export function HeaderBar({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 lg:justify-self-end">
           {signedIn ? null : (
             <>
               <Link
                 href="/login"
-                className="hidden min-h-11 items-center whitespace-nowrap px-2 text-[0.9375rem] font-semibold text-ink/70 hover:text-ink sm:inline-flex"
+                className="hidden min-h-11 items-center whitespace-nowrap px-2 text-base font-semibold text-ink hover:text-ballpoint sm:inline-flex"
               >
                 Log in
               </Link>
