@@ -600,7 +600,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Security page** (`/admin/security`, every admin): status, recovery codes left, when this login ends, new recovery codes and moving to a new phone (both need a current code), sign out everywhere (compares `authAt` with `sessionInvalidBefore`, so a refreshed cookie can't escape it), and for owners the list of admin accounts with their two-factor status.
 - **Reset by another admin.** Owners (new permission `security.manage`) can reset another admin's two-factor from Admin > Users with their own code and a reason; the account is signed out everywhere and sets up again at the next login.
 - **Trail.** Audit rows `ADMIN_2FA_ENABLED`, `ADMIN_2FA_RECOVERY_USED`, `ADMIN_2FA_RECOVERY_REPLACED`, `ADMIN_2FA_PHONE_CHANGED`, `ADMIN_2FA_RESET`, `ADMIN_2FA_PAUSED`, `ADMIN_SIGNED_OUT_EVERYWHERE`; each change also emails the account.
-- **Backup admin.** No invite screen yet (step 4): Claude promotes the chosen account in the database with an audit row, then that person sets up their own app.
+- **Backup admin and new admins.** Team invites (D082) open with this change: an invited admin is sent to two-factor setup on their first visit. A backup admin can come through an invite.
 - **Migration** `20261222000000_d080_admin_two_factor`: six optional `User` columns and the `AdminRecoveryCode` table. Additive.
 
 **Why:** the 2026-12-19 admin review found one admin account protected only by a password or a Google login, with a 7-day session.

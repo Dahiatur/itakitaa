@@ -81,8 +81,8 @@ describeWithDatabase("D082 admin team", () => {
     await prisma.$disconnect();
   });
 
-  it("keeps invites closed until two-factor is live", async () => {
-    expect(await codeOf(sendAdminInvite(ownerId, { email: email("closed"), role: "FINANCE" }, {}, prisma))).toBe(
+  it("refuses invites while they are switched off", async () => {
+    expect(await codeOf(sendAdminInvite(ownerId, { email: email("closed"), role: "FINANCE" }, { invitesOpen: false }, prisma))).toBe(
       "INVITES_CLOSED",
     );
   });
