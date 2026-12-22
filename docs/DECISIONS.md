@@ -656,3 +656,10 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Why:** Farhan asked for less space on both sides everywhere, not just the home page (follows D078).
 
 **Impact:** CSS class changes only.
+
+## D086 — Videos offer no download
+
+**Decision (2026-12-23, Farhan: "No one should be able to download the demo video."):** every player is `ProtectedVideo`: no download, cast, speed or picture-in-picture options and no right-click menu. A unit test bans a plain `<video>` elsewhere.
+
+- **Not covered:** the file sits at a permanent public address, so someone who reads it in developer tools can still save it, and nothing stops screen recording. Short-lived signed links from a private bucket would stop shared links working; it is not built.
+

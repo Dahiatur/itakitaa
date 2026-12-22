@@ -2,6 +2,7 @@
 
 import { Play } from "@phosphor-icons/react";
 import { useState } from "react";
+import { ProtectedVideo } from "@/components/kit/ProtectedVideo";
 
 /**
  * Demo video that downloads nothing until tapped, to save mobile data.
@@ -16,9 +17,8 @@ export function DemoVideo({
   const [loaded, setLoaded] = useState(false);
   if (loaded) {
     return (
-      <video
+      <ProtectedVideo
         src={src}
-        controls
         autoPlay
         playsInline
         preload="auto"

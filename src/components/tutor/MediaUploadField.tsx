@@ -7,6 +7,7 @@ import {
   validateUpload,
   type UploadKind,
 } from "@/lib/upload-rules";
+import { ProtectedVideo } from "@/components/kit/ProtectedVideo";
 
 const ACCEPT: Record<UploadKind, string> = {
   photo: "image/jpeg,image/png,image/webp",
@@ -76,9 +77,8 @@ export function MediaUploadField(props: {
               className="h-24 w-24 rounded-full border border-line object-cover"
             />
           ) : (
-            <video
+            <ProtectedVideo
               src={props.valueUrl}
-              controls
               preload="metadata"
               className="w-full max-w-md rounded-xl border border-line bg-black"
             />

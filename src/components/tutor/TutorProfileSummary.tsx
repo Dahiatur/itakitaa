@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import type { ReactNode } from "react";
+import { ProtectedVideo } from "@/components/kit/ProtectedVideo";
 
 export type TutorProfileSummaryCourse = {
   courseName: string;
@@ -98,9 +99,8 @@ export function TutorProfileSummary(props: {
             Demo video
           </h3>
           {props.videoUrl ? (
-            <video
+            <ProtectedVideo
               src={props.videoUrl}
-              controls
               preload="metadata"
               className="mt-2 w-full max-w-md rounded-xl border border-line bg-black"
             />
