@@ -3,7 +3,6 @@ import { Star } from "@phosphor-icons/react/dist/ssr";
 import { shouldShowRating } from "@/lib/format";
 import { Price } from "./Price";
 import { Stamp } from "./Stamp";
-import { VerifiedMark } from "./VerifiedMark";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 
@@ -15,7 +14,6 @@ export type TutorSummary = {
   photoUrl?: string | null;
   hourlyRate: number;
   /** What was verified for the searched course, e.g. "Got A+ in EEE 101". */
-  verified?: boolean;
   proof?: string | null;
   /** Next bookable slot, already formatted in Dhaka time. */
   nextSlot?: string | null;
@@ -41,9 +39,8 @@ export function TutorSummaryCard({ tutor }: { tutor: TutorSummary }) {
         className="size-14 rounded-card text-title"
       />
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate font-semibold text-ink">{tutor.name}</span>
-          {tutor.verified ? <VerifiedMark /> : null}
+        <span className="block truncate font-semibold text-ink">
+          {tutor.name}
         </span>
         {tutor.studyLine ? (
           <span className="block truncate text-small text-muted">

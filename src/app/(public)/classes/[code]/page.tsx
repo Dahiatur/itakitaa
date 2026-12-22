@@ -17,7 +17,7 @@ import {
   seatsLabel,
 } from "@/components/cohorts/CohortSummaryCard";
 import { JoinCohortButton } from "@/components/cohorts/JoinCohortButton";
-import { Avatar, ButtonLink, Price, SeatMeter, VerifiedMark } from "@/components/kit";
+import { Avatar, ButtonLink, Price, SeatMeter } from "@/components/kit";
 import { dhakaDateLabel, dhakaTimeLabel } from "@/lib/slots";
 import { isSampleId } from "@/server/demo/sample-content";
 import { getCurrentUser } from "@/lib/current-user";
@@ -203,9 +203,7 @@ export default async function CohortPage({
                 className="size-14 rounded-card text-title"
               />
               <div className="min-w-0">
-                <p className="font-display text-title font-bold">
-                  {cohort.tutor.name} <VerifiedMark className="align-middle" />
-                </p>
+                <p className="font-display text-title font-bold">{cohort.tutor.name}</p>
                 {cohort.tutor.university ? (
                   <p className="text-small text-muted">{cohort.tutor.university}</p>
                 ) : null}

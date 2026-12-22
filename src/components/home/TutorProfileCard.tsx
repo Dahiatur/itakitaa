@@ -1,6 +1,6 @@
 import { ArrowRight, Star } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { Avatar, Price, VerifiedMark } from "@/components/kit";
+import { Avatar, Price } from "@/components/kit";
 import { departmentDisplayName, universityYearLabel } from "@/lib/academics";
 import { shouldShowRating } from "@/lib/format";
 import type { PublicTutorSearchResult } from "@/server/services/search-service";
@@ -39,7 +39,7 @@ export function TutorProfileCard({
       </div>
       <div className="flex flex-1 flex-col p-4">
         <p className="font-display text-title font-bold leading-snug text-balance">
-          {tutor.name} <VerifiedMark className="align-middle" />
+          {tutor.name}
         </p>
         {dept ? (
           <p className="mt-1 text-small font-semibold text-ink/80">{dept}</p>
