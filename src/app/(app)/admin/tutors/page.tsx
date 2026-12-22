@@ -127,7 +127,7 @@ export default async function AdminTutorsPage(props: {
                     </span>
                     <span className="block text-xs text-muted">
                       {view === "waiting" ? "Submitted " : "Updated "}
-                      {dateTime.format(t.updatedAt)} · {t._count.courses} course{t._count.courses === 1 ? "" : "s"} · ৳
+                      {dateTime.format(view === "waiting" ? (t.edits[0]?.createdAt ?? t.updatedAt) : t.updatedAt)} · {t._count.courses} course{t._count.courses === 1 ? "" : "s"} · ৳
                       {t.hourlyRate}/hr
                     </span>
                   </span>
@@ -146,7 +146,11 @@ export default async function AdminTutorsPage(props: {
                       </Badge>
                     ) : null}
                     {t.user.fraudWatchAt ? <Badge tone="warning">Fraud watch</Badge> : null}
-                    {view === "waiting" ? <Badge tone="brand">Review</Badge> : null}
+                    {t.status === "APPROVED" && t.edits.length > 0 ? (
+                      <Badge tone="highlight">Profile changes</Badge>
+                    ) : view === "waiting" ? (
+                      <Badge tone="brand">New tutor</Badge>
+                    ) : null}
                   </span>
                 </Link>
               </li>

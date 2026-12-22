@@ -637,3 +637,15 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 **Decision:** Uploads are presigned PUTs. R2 does not support the S3 POST form uploads the app used before, so they would all have failed. The signature fixes the content type and exact size and sends `If-None-Match: *`, so a link cannot replace a file that already passed the contact scan. Class materials go to `R2_PRIVATE_BUCKET`, which has no public access. If it is unset or equals `R2_BUCKET`, material sharing pauses; it never falls back to the public bucket.
 
 **Impact:** Both buckets need a CORS rule allowing `PUT` with `content-type` and `if-none-match`. The media bucket uses its `r2.dev` URL for now, which is rate-limited; move to a custom domain once one exists (only `R2_PUBLIC_BASE_URL` changes).
+
+## D084 — Approved tutors edit their profile; every change is reviewed
+
+**Decision (2026-12-22, Farhan: "Tutors cannot edit their profile. And each edit will reach the admins for review."):** an approved tutor edits on the same profile page and sends the change for review. The live profile stays as it was until an admin approves. One additive migration (`20261222030000_d084_tutor_profile_edits`), no new environment variables.
+
+- **Storage.** `TutorProfileEdit` holds the whole proposed profile. One waiting row per tutor (partial unique index). Sending again marks the old row `REPLACED` and adds a new one, so an admin approves exactly what they read. Sending the live values takes the change back.
+- **Admin.** Live tutors with a waiting change appear in the Waiting view and the nav badge. The tutor page shows old and new side by side; approving needs the D065 checks that match what changed. "Ask for changes" emails the reason. Both write an audit row.
+- **Meet link.** An approved new link also moves the tutor's confirmed classes that haven't ended.
+- **Courses.** A removed course that a booking or group class uses stays listed; the admin is told. The sync now also keeps courses used by group classes.
+- **Unchanged.** Draft and rejected profiles save directly as before; a first review still locks the form; paused tutors can't edit.
+- **Not covered:** no email to admins when a change arrives.
+
