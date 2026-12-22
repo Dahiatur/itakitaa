@@ -53,7 +53,7 @@ No Redis. No Express. No worker process. Vercel Cron hits one idempotent route.
 | ORM | Prisma 5.x | SQL migration for partial unique index |
 | Auth | NextAuth v4 Credentials | bcryptjs, JWT 7d, email verification tokens |
 | Chat | Pusher Channels | private booking channels + polling fallback |
-| Storage | Cloudflare R2 | presigned POST, 50MB video / 5MB image |
+| Storage | Cloudflare R2 | presigned PUT, 50MB video / 5MB image |
 | Email | Resend | plain HTML templates; console dev provider |
 | Time | Luxon | UTC storage, Asia/Dhaka rendering |
 | Validation | Zod | shared client/server schemas |
