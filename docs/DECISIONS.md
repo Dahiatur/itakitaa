@@ -663,4 +663,4 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Impact:** class and copy changes only.
 
-Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288px wide instead of a share of the row, the bio is two lines and long unbroken words wrap. The "Verified tutor" stamp is replaced everywhere by a tick and "Verified" after the tutor's name.
+Same change set (Farhan, 2026-12-23): home featured-tutor cards are a fixed 288px wide instead of a share of the row, the bio is two lines and long unbroken words wrap. The "Verified tutor" stamp is removed everywhere, with no replacement for now.
