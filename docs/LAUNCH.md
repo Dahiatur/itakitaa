@@ -160,7 +160,7 @@ is a fallback, not the launch configuration.
 2. Build command: `npm run build` (runs `prisma generate` first).
 3. The function region comes from `vercel.json` (`syd1`, Sydney), because the
    database is in `ap-southeast-2`. Keep the two together: one page makes 4 to
-   30 database calls. If the database moves, change `regions` with it.
+   31 database calls. If the database moves, change `regions` with it.
 4. Add every variable from section 1 to Production.
 5. Deploy, then run migrations from a machine with `DIRECT_URL`:
 

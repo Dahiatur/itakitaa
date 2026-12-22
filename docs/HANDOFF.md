@@ -4,8 +4,8 @@ Last updated: 2026-12-23
 
 ## Latest: 2026-12-23 — D092 server next to the database
 
-- `vercel.json` pins functions to `syd1`. Check with the second half of the `x-vercel-id` header, or `latencyMs` on `/api/health` (warm: single digits; it was 209ms from `iad1`).
-- `src/app/(app)/admin/loading.tsx` gives instant feedback on a section click. Keep a `loading.tsx` below any layout that has its own menu.
+- `vercel.json` pins functions to `syd1`. Check with the second half of the `x-vercel-id` header, or `latencyMs` on `/api/health` (warm: 3ms measured on the preview; it was 209ms from `iad1`).
+- `src/app/(app)/admin/loading.tsx` gives instant feedback on a section click, and the one in each list folder does it for opening an item. A new admin list with item pages needs its own. Filters and paging inside a list don't show it.
 
 ## 2026-12-23 — D090 dropped courses are removed
 
