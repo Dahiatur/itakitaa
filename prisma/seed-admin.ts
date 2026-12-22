@@ -21,6 +21,7 @@ async function main() {
       where: { id: existing.id },
       data: {
         role: "ADMIN",
+        adminRole: "OWNER",
         emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
         isBanned: false,
         suspendedUntil: null,
@@ -48,6 +49,7 @@ async function main() {
       passwordHash,
       phone: null,
       role: "ADMIN",
+      adminRole: "OWNER",
       emailVerifiedAt: new Date(),
     },
   });
