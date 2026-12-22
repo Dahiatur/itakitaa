@@ -194,3 +194,38 @@ export const fraudWatchSchema = z.object({
   on: z.boolean(),
   reason: shortReason,
 });
+
+const adminRoleSchema = z.enum(["OWNER", "OPERATIONS", "FINANCE", "SUPPORT"], {
+  message: "Pick one of the four roles.",
+});
+
+/** Team invites and role changes (D082). */
+export const adminInviteSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("That email address doesn't look right.")),
+  role: adminRoleSchema,
+});
+
+export const adminRoleChangeSchema = z.object({
+  role: adminRoleSchema,
+  reason: shortReason,
+});
+
+export const adminRemoveSchema = z.object({
+  reason: shortReason,
+});
+
+export const acceptAdminInviteSchema = z.object({
+  token: z.string().trim().min(20, "That invite link looks incomplete."),
+  name: z.string().trim().min(2, "Tell us your name — at least 2 characters.").max(80),
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters. This account can confirm payments.")
+    .max(100, "That password is a little too long."),
+});
+
+/** Admin two-factor login (D080). */
+export const adminCodeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app."),
+});
+
+export const twoFactorResetSchema = adminCodeSchema.extend({ reason: shortReason });

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
 import { cx } from "@/components/kit/cx";
-import { ADMIN_NAV } from "@/config/admin-nav";
+import { ADMIN_NAV, activeAdminHref } from "@/config/admin-nav";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
@@ -44,11 +44,17 @@ export default async function AdminPage() {
     getPlatformSettings(),
     adminCan(user, "audit.view") ? listAuditLogs({ page: 1 }) : Promise.resolve(null),
   ]);
+  // Only alerts this admin's role can act on (D082): Support has no Settings.
+  const navItems = ADMIN_NAV.flatMap((group) => group.items);
   const alerts = adminHealthAlerts({
     settings,
     counts,
     production: isProductionDeployment(),
     storageReady: storageDriver() !== null,
+  }).filter((alert) => {
+    const href = activeAdminHref(alert.href.split(/[?#]/)[0]);
+    const item = navItems.find((nav) => nav.href === href);
+    return item ? adminCan(user, item.permission) : false;
   });
   const now = new Date().getTime();
 

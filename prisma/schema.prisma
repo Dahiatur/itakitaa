@@ -14,6 +14,14 @@ enum Role {
   ADMIN
 }
 
+/// What an admin may do (D082). Set only while role is ADMIN.
+enum AdminRole {
+  OWNER
+  OPERATIONS
+  FINANCE
+  SUPPORT
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -226,6 +234,8 @@ model User {
   department           String?
   year                 Int?
   role                 Role      @default(STUDENT)
+  /// The admin's team role (D082); null for students, tutors and removed admins.
+  adminRole            AdminRole?
   avatarKey            String?
   emailVerifiedAt      DateTime? @db.Timestamptz(3)
   phoneVerifiedAt      DateTime? @db.Timestamptz(3)
@@ -249,6 +259,15 @@ model User {
   parentEmail          String?
   parentInvitedAt      DateTime? @db.Timestamptz(3)
   parentConfirmedAt    DateTime? @db.Timestamptz(3)
+  /// Admin two-factor login (D080). The secret is AES-GCM encrypted with
+  /// ADMIN_TOTP_KEY; the pending one is a new phone that isn't confirmed yet.
+  totpSecretEnc        String?
+  totpPendingSecretEnc String?
+  totpEnabledAt        DateTime? @db.Timestamptz(3)
+  /// 30-second step of the last accepted code, so a code can't be used twice.
+  totpLastStep         Int?
+  totpFailedCount      Int       @default(0)
+  totpLockedUntil      DateTime? @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -274,6 +293,9 @@ model User {
   referralsMade     Referral[]               @relation("Referrer")
   referredBy        Referral?                @relation("Referee")
   materialsUploaded ClassMaterial[]          @relation("MaterialUploader")
+  recoveryCodes     AdminRecoveryCode[]
+  adminInvitesSent  AdminInvite[]            @relation("AdminInviteSender")
+  adminInviteUsed   AdminInvite[]            @relation("AdminInviteAccepter")
 
   @@index([role])
 }
@@ -300,6 +322,28 @@ model PasswordResetToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// An emailed invite to join the admin team (D082). Only the hash of the
+/// one-time link is stored. Rows are never deleted.
+model AdminInvite {
+  id             String    @id @default(cuid())
+  email          String
+  adminRole      AdminRole
+  tokenHash      String    @unique
+  invitedById    String?
+  expiresAt      DateTime  @db.Timestamptz(3)
+  lastSentAt     DateTime  @default(now()) @db.Timestamptz(3)
+  acceptedAt     DateTime? @db.Timestamptz(3)
+  acceptedUserId String?
+  revokedAt      DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  invitedBy    User? @relation("AdminInviteSender", fields: [invitedById], references: [id], onDelete: SetNull)
+  acceptedUser User? @relation("AdminInviteAccepter", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@index([createdAt])
 }
 
 model PhoneVerificationCode {
@@ -908,6 +952,20 @@ model AdminNote {
   author User? @relation("AdminNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+}
+
+/// One-time recovery codes for admin two-factor login (D080). Only a keyed
+/// hash is stored. A used code keeps its row with usedAt set.
+model AdminRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AuditLog {

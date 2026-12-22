@@ -10,6 +10,21 @@ Last updated: 2026-12-22
 - New permission `finance.view` (Owner, Finance). New pages: /tutor/payouts, /payout-number/confirm, /admin/finance, /admin/payouts/batches/[id].
 - Migration `20261222010000_d081_payouts_finance` is additive (3 tables, 5 TutorProfile columns, Payout.transferId, 4 EmailType values). Prod script: project files `migrations/2026-12-22_prod_d081_payouts_finance.sql`.
 
+## 2026-12-22 — D082 admin team roles and invites
+
+- Roles are stored in `User.adminRole`; `adminCan(user, ...)` needs `role` and `adminRole` (both in `currentUserSelect`). New admins only come from `/join-team` invites (or `npm run seed:admin`, which sets Owner).
+- Team logic is in `src/server/services/admin-team-service.ts`; page `/admin/team`; routes under `/api/admin/team` and `/api/team-invite/accept`.
+- `TEAM_INVITES_OPEN` (`src/config/admin-team.ts`) is true since D080: invited admins are sent to two-factor setup on their first visit.
+- Public chrome is wrapped in `PublicChrome`, which hides on `/admin`. The phone bottom-bar spacer moved from `body` padding into that wrapper.
+
+## 2026-12-22 — D080 admin two-factor login
+
+- Admin rules live in `src/lib/admin-session.ts` (`adminSessionState`); the proxy and `getCurrentUser` both use it. An admin session without an accepted code is "not logged in" for `getCurrentUser`; only `/login/admin` and `/api/auth/admin-two-factor/setup` use `getAdminAwaitingCode()`.
+- The code is checked through the NextAuth session update (`action: "verifyAdminCode"`), like the student SMS step.
+- `ADMIN_TOTP_KEY` (64 hex) is required in production and must be the same in preview and production, because previews share the production database. Changing it switches off every admin's setup.
+- Service: `src/server/services/admin-two-factor-service.ts`. Tests: `tests/unit/admin-two-factor.test.ts`, `tests/integration/admin-two-factor.test.ts`.
+- Backup admin: not yet chosen; promote with a DB update plus an `AuditLog` row, then they set up at first login.
+
 ## 2026-12-19 — D079 admin quick safety fixes
 
 - Use `storageDriver()` / `requireStorageDriver()` from `src/server/storage` instead of `getStorageDriverName()` in pages and routes: they don't throw when storage is missing.

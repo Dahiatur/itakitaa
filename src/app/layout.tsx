@@ -4,6 +4,7 @@ import { fontVariables } from "./fonts";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { PublicChrome } from "@/components/layout/PublicChrome";
 import { getAppUrl } from "@/lib/env";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { themeCss } from "@/lib/theme";
@@ -42,27 +43,29 @@ export default async function RootLayout({
           <style id="site-theme" dangerouslySetInnerHTML={{ __html: theme }} />
         </head>
       ) : null}
-      <body className="flex min-h-screen flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <body className="flex min-h-screen flex-col">
         <a
           href="#main"
           className="sr-only rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
         >
           Skip to content
         </a>
-        {design.announcementOn && design.announcementText ? (
-          <AnnouncementBar
-            text={design.announcementText}
-            link={design.announcementLink}
-            tone={design.announcementTone}
-          />
-        ) : null}
-        {settings.sampleContent ? (
-          <p className="bg-ink px-4 py-2 text-center text-small text-white">
-            <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
-            and reviews shown here are sample content for demonstration and can&apos;t be booked.
-          </p>
-        ) : null}
-        <Header />
+        <PublicChrome>
+          {design.announcementOn && design.announcementText ? (
+            <AnnouncementBar
+              text={design.announcementText}
+              link={design.announcementLink}
+              tone={design.announcementTone}
+            />
+          ) : null}
+          {settings.sampleContent ? (
+            <p className="bg-ink px-4 py-2 text-center text-small text-white">
+              <span className="font-semibold text-highlighter">Preview:</span> the tutors, classes
+              and reviews shown here are sample content for demonstration and can&apos;t be booked.
+            </p>
+          ) : null}
+          <Header />
+        </PublicChrome>
         <main id="main" className="flex-1">
           <IllustrationColorsProvider
             value={{ brand: design.brandColor, highlight: design.highlightColor }}
@@ -70,8 +73,12 @@ export default async function RootLayout({
             {children}
           </IllustrationColorsProvider>
         </main>
-        <Footer />
-        <MobileNav />
+        <PublicChrome>
+          <Footer />
+          <MobileNav />
+          {/* Room for the phone bottom bar, so it never covers the page end. */}
+          <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+        </PublicChrome>
       </body>
     </html>
   );

@@ -12,12 +12,14 @@ import {
   IdentificationCard,
   GearSix,
   Gift,
+  LockKey,
   Money,
   PaintBrush,
   Scales,
   ShieldWarning,
   SquaresFour,
   StarHalf,
+  UserPlus,
   UsersThree,
   Wallet,
   WarningOctagon,
@@ -49,6 +51,8 @@ const ICONS: Record<AdminNavIcon, Icon> = {
   design: PaintBrush,
   referrals: Gift,
   finance: ChartLine,
+  security: LockKey,
+  team: UserPlus,
 };
 
 export type AdminNavBadges = Partial<Record<string, number>>;
@@ -70,7 +74,7 @@ export function AdminNav({
   const allowedSet = new Set(allowed);
 
   return (
-    <nav aria-label="Admin sections" className="space-y-3">
+    <nav aria-label="Admin sections" className="space-y-3 lg:space-y-2">
       {ADMIN_NAV.map((group, index) => {
         const items = group.items.filter((item) => allowedSet.has(item.href));
         if (items.length === 0) return null;
@@ -93,7 +97,7 @@ export function AdminNav({
                       onClick={onNavigate}
                       aria-current={current ? "page" : undefined}
                       className={cx(
-                        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-9 lg:py-1.5",
+                        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-8 lg:py-1",
                         current
                           ? "bg-ballpoint-soft font-semibold text-ballpoint-dark"
                           : "text-ink hover:bg-panel",

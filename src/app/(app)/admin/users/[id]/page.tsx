@@ -5,6 +5,7 @@ import { AdminNotes } from "@/components/admin/AdminNotes";
 import { AdminReasonAction } from "@/components/admin/AdminReasonAction";
 import { AdminResendVerification } from "@/components/admin/AdminResendVerification";
 import { AdminUserActions } from "@/components/admin/AdminUserActions";
+import { AdminTwoFactorReset } from "@/components/admin/security/SecurityActions";
 import { UserTimeline } from "@/components/admin/UserTimeline";
 import { chatReportCategoryLabels } from "@/config/chat";
 import { strikeTypeLabels } from "@/config/reviews";
@@ -528,6 +529,9 @@ export default async function AdminUserDetailPage({
           <div className="card space-y-4 p-5">
             <h2 className="text-base font-bold">Account help</h2>
             {!user.emailVerifiedAt ? <AdminResendVerification userId={user.id} /> : null}
+            {user.role === "ADMIN" && user.totpEnabledAt && user.id !== admin.id && adminCan(admin, "security.manage") ? (
+              <AdminTwoFactorReset userId={user.id} name={user.name} />
+            ) : null}
             {user.phoneVerifiedAt ? (
               <AdminReasonAction
                 title="Reset phone verification"

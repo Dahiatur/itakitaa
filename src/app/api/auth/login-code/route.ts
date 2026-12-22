@@ -58,7 +58,8 @@ export async function POST(request: Request) {
     }
 
     if (!(await loginCodeRequired(user.role))) {
-      return jsonOk({ codeRequired: false });
+      // Admins confirm with their authenticator app on the next screen (D080).
+      return jsonOk({ codeRequired: false, adminCodeNext: user.role === "ADMIN" });
     }
 
     const result = await sendPhoneCode(user.id);

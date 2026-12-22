@@ -590,6 +590,21 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Why:** the 2026-12-19 admin review found production storage set to local disk (pages with media erroring), a sole-admin lockout risk, no payout TrxID guard, and admin routes that only checked "is an admin".
 
+## D080 — Admin two-factor login, 12-hour admin sessions, backup admin (admin review step 2)
+
+**Decision (2026-12-22, Farhan):** approved the step 2 plan with the recommended choices (code at every login, Google sign-in kept with the code after it, 10 recovery codes, a fixed 12 hours).
+
+- **Two-factor.** Every admin login, password or Google, stops at `/login/admin` for a 6-digit code from an authenticator app (TOTP, RFC 6238, SHA-1, 30 s, ±1 step), written on Node crypto in `src/lib/totp.ts` and checked against the RFC test values. A used code can't be replayed (`User.totpLastStep`). Five wrong codes pause the code step for 15 minutes.
+- **Setup.** The first admin login shows a QR code, 10 recovery codes to save, and asks for the first code. The secret is AES-256-GCM encrypted with `ADMIN_TOTP_KEY` (`src/server/secret-box.ts`); recovery codes are stored as keyed hashes in `AdminRecoveryCode` and work once each.
+- **12 hours.** The JWT carries `authAt` (password/Google step) and `adminVerifiedAt` (code accepted). `adminSessionState` in `src/lib/admin-session.ts` is checked by the proxy (pages) and `getCurrentUser` (pages and APIs); admin logins end 12 hours after the code, however active. Sessions from before D080 end once. Students and tutors keep 7 days.
+- **Security page** (`/admin/security`, every admin): status, recovery codes left, when this login ends, new recovery codes and moving to a new phone (both need a current code), sign out everywhere (compares `authAt` with `sessionInvalidBefore`, so a refreshed cookie can't escape it), and for owners the list of admin accounts with their two-factor status.
+- **Reset by another admin.** Owners (new permission `security.manage`) can reset another admin's two-factor from Admin > Users with their own code and a reason; the account is signed out everywhere and sets up again at the next login.
+- **Trail.** Audit rows `ADMIN_2FA_ENABLED`, `ADMIN_2FA_RECOVERY_USED`, `ADMIN_2FA_RECOVERY_REPLACED`, `ADMIN_2FA_PHONE_CHANGED`, `ADMIN_2FA_RESET`, `ADMIN_2FA_PAUSED`, `ADMIN_SIGNED_OUT_EVERYWHERE`; each change also emails the account.
+- **Backup admin and new admins.** Team invites (D082) open with this change: an invited admin is sent to two-factor setup on their first visit. A backup admin can come through an invite.
+- **Migration** `20261222000000_d080_admin_two_factor`: six optional `User` columns and the `AdminRecoveryCode` table. Additive.
+
+**Why:** the 2026-12-19 admin review found one admin account protected only by a password or a Google login, with a 7-day session.
+
 ## D081 — Weekly payout batches, a confirmed bKash payout number, and a Finance page
 
 **Decision (2026-12-22, Farhan):** approved step 3 of the admin review plan with every recommended answer: pay on Sunday, confirm the number by email (no paid SMS), hold 72 hours after a change, no minimum payout, allow a wallet in another person's name (recorded and shown), and show tutors a "Next payout" card. Builds on the weekly batch approved on 2026-12-11 (D059 plan, step 5).
@@ -601,3 +616,16 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Finance** (`/admin/finance`, new permission `finance.view` for Owner and Finance): right-now balances (held for classes not finished, owed to tutors, refunds to send, itakitaa's money) with a check line that every taka since launch adds up, and period figures by week or month (received, paid to tutors, refunds paid, referral discounts, commission on completed classes). CSV downloads, each audited: ledger for a date range, one per batch, and a tutor statement from the tutor's admin page. Cells that look like spreadsheet formulas are defused.
 - **bKash limits.** The batch page warns when the amount still to send passes ৳20,000 (80% of an assumed ৳25,000 daily personal-wallet send limit in `src/lib/payouts.ts`); check bKash's current limits and adjust the constant.
 - **Not covered:** SMS confirmation of the number (swap in when SMS is switched on), bulk bKash disbursement upload, paying tutors from a Personal Retail Account (still to confirm with bKash).
+
+## D082 — Admin team roles, invites and an admin-only layout (admin review step 4)
+
+**Decision (2026-12-22, Farhan):** approved the step 4 plan with its recommended answers: four stored roles with the existing permission map, invite links that run out after 3 days, staff use a separate email (an existing student or tutor account can't become an admin), and invites stay closed until admin two-factor sign-in (D080) is live.
+
+- **Stored roles.** `User.adminRole` (`OWNER`, `OPERATIONS`, `FINANCE`, `SUPPORT`). The migration sets every existing admin to Owner. An ADMIN account with no stored role gets no access. A new `team.manage` permission (Owner only) guards the Team page.
+- **Invites.** `AdminInvite` rows store only the hash of a one-time link to `/join-team`. The invitee sets a name and a 12+ character password; the account is created as ADMIN with the invited role and a verified email. At most 10 invites wait at once. Resending issues a new link and a fresh 3 days, and the old link stops working. Owners can copy the link when the email doesn't arrive. `TEAM_INVITES_OPEN` in `src/config/admin-team.ts` stays `false` until two-factor setup is required for invited admins; flip it in that change.
+- **Guardrails.** Only Owners manage the team; nobody changes their own access; the team always keeps at least one Owner (Owner rows are locked with `FOR UPDATE` during changes). Removing an admin turns the account into a plain student account and ends its sessions. Every invite, resend, cancel, acceptance, role change and removal writes an audit row.
+- **Layout.** On `/admin` paths the public menu, banners, footer and phone bottom bar are hidden (`PublicChrome`), and the admin shell shows a slim top bar with View site and Log out. Overview alerts show only when the admin's role can open their link.
+
+**Why:** the 2026-12-19 admin review: roles existed only in code (every admin was an Owner), there was no safe way to add a teammate, and the admin panel sat inside the public site.
+
+**Impact:** migration `20261222020000_d082_admin_team` (additive). No new environment variables.

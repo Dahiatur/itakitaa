@@ -19,6 +19,20 @@ export function getAuthSecret(): string {
   return "dev-only-insecure-secret-change-me-please-32";
 }
 
+/**
+ * Key that encrypts admin two-factor secrets and keys recovery-code hashes
+ * (D080): 32 random bytes as 64 hex characters. Required in production.
+ */
+export function getAdminTotpKey(): Buffer {
+  const value = (process.env.ADMIN_TOTP_KEY || "").trim();
+  if (/^[0-9a-f]{64}$/i.test(value)) return Buffer.from(value, "hex");
+  if (isProduction) {
+    throw new Error("ADMIN_TOTP_KEY is missing. Set 64 hex characters (32 bytes) in production.");
+  }
+  // Dev and tests only: a fixed, public key.
+  return Buffer.alloc(32, 7);
+}
+
 export type EmailProviderName = "console" | "resend" | "smtp";
 
 export function getEmailProviderName(): EmailProviderName {
