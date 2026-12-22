@@ -4,6 +4,7 @@ Last updated: 2026-12-22
 
 ## Status
 
+- D088 (student and tutor dashboard redesign): **built — lint, typecheck and unit tests pass; local browser check at 390px, 768px and 1440px. Waiting for Farhan to see it before merge.**
 - D087 (tutor profile page redesign): **built — lint, typecheck and 506 unit tests pass; local browser check at 390px, 768px and 1440px. Waiting for Farhan to see it before merge.**
 - D086 (no download options on videos): **built — lint, typecheck and 506 unit tests pass; controls checked in headless Chromium.**
 - D085 (narrower side space on all pages): **done — lint, typecheck and unit tests pass; local smoke at 390px, 1536px and 1920px**

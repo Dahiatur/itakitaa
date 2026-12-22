@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-22
 
-## Latest: 2026-12-23 — D087 tutor profile redesign (PR 45, do not merge yet)
+## Latest: 2026-12-23 — D088 dashboard redesign (PR 45, do not merge yet)
+
+- `src/components/dashboard/` holds both dashboards; sorting rules are in `src/lib/dashboard.ts`.
+- D086 here (video downloads) collides with PR 46 D086 (footer). Renumber whichever merges second.
+
+## 2026-12-23 — D087 tutor profile redesign (PR 45, do not merge yet)
 
 - `TutorProfileForm.tsx` now holds the rail, sections and action bar.
 

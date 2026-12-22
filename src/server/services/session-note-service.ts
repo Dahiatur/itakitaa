@@ -449,9 +449,10 @@ export async function listNotesDueForTutor(
       note: null,
     },
     orderBy: { endAt: "asc" },
-    take: 10,
+    take: 50,
     select: {
       id: true,
+      cohortId: true,
       courseName: true,
       endAt: true,
       cohort: { select: { title: true } },

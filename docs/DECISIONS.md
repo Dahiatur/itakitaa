@@ -667,3 +667,7 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 
 **Decision (2026-12-23, Farhan: "Redesign Tutor profile dashboard. Proper design and user friendly."):** not merged until he has seen it. A summary rail (identity, ready checklist, public page) beside short titled sections; the save or send button stays in reach; leaving with unsaved edits warns. No API or schema change.
 
+## D088 — Student and tutor dashboard redesign
+
+**Decision (2026-12-23, Farhan: "Redesign tutor and Student dashboard."):** not merged until he has seen it. Both lead with the next session and a single "To do" list (pay, confirm, disputes, ratings, session notes); tutors also get a setup checklist until the profile is approved, weekly hours are set and the bKash number is confirmed. The student's three count tiles are gone. A group class is one row for the tutor, not one per seat. Join shows only in the 15-minutes-before-to-end window that counts for payout release (D074). No schema or API change.
+
