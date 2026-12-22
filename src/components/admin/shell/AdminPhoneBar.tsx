@@ -8,7 +8,7 @@ import { AdminSearchBox } from "./AdminSearchBox";
 
 /**
  * Phones and tablets: search, and a button that opens every section in a
- * bottom sheet. The site's own bottom bar stays.
+ * bottom sheet. The public bottom bar is hidden on admin pages (D082).
  */
 export function AdminPhoneBar({
   badges,

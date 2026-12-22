@@ -1,8 +1,7 @@
 /**
- * Admin team roles (D059). Farhan approved four roles on 2026-12-11. Step 1
- * of the admin panel adds the map and the checks; until roles are stored per
- * person (step 6), every admin account is an Owner, so nothing changes for
- * the current team.
+ * Admin team roles (D059, stored per person since D082). Farhan approved four
+ * roles on 2026-12-11. An admin's role lives in `User.adminRole`; an ADMIN
+ * account without one gets no access, the safe default.
  */
 
 export const ADMIN_ROLES = ["OWNER", "OPERATIONS", "FINANCE", "SUPPORT"] as const;
@@ -30,6 +29,7 @@ export const ADMIN_PERMISSIONS = [
   "audit.view",
   "settings.manage",
   "design.manage",
+  "team.manage",
   /** Reset another admin's two-factor login (D080). Owners only. */
   "security.manage",
 ] as const;
@@ -65,13 +65,15 @@ export function roleCan(role: AdminRole, permission: AdminPermission): boolean {
   return ROLE_PERMISSIONS[role].has(permission);
 }
 
-/** Every admin is an Owner until per-person roles are stored (step 6). */
-export function adminRoleOf(user: { role: string }): AdminRole | null {
-  return user.role === "ADMIN" ? "OWNER" : null;
+export type AdminIdentity = { role: string; adminRole: AdminRole | null };
+
+/** The admin's stored role, or null for anyone who isn't an admin. */
+export function adminRoleOf(user: AdminIdentity): AdminRole | null {
+  return user.role === "ADMIN" ? user.adminRole : null;
 }
 
 export function adminCan(
-  user: { role: string },
+  user: AdminIdentity,
   permission: AdminPermission,
 ): boolean {
   const role = adminRoleOf(user);

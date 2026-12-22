@@ -604,3 +604,16 @@ No-shows, for 1-on-1 and group alike: a student who doesn't join while the tutor
 - **Migration** `20261222000000_d080_admin_two_factor`: six optional `User` columns and the `AdminRecoveryCode` table. Additive.
 
 **Why:** the 2026-12-19 admin review found one admin account protected only by a password or a Google login, with a 7-day session.
+
+## D082 — Admin team roles, invites and an admin-only layout (admin review step 4)
+
+**Decision (2026-12-22, Farhan):** approved the step 4 plan with its recommended answers: four stored roles with the existing permission map, invite links that run out after 3 days, staff use a separate email (an existing student or tutor account can't become an admin), and invites stay closed until admin two-factor sign-in (D080) is live.
+
+- **Stored roles.** `User.adminRole` (`OWNER`, `OPERATIONS`, `FINANCE`, `SUPPORT`). The migration sets every existing admin to Owner. An ADMIN account with no stored role gets no access. A new `team.manage` permission (Owner only) guards the Team page.
+- **Invites.** `AdminInvite` rows store only the hash of a one-time link to `/join-team`. The invitee sets a name and a 12+ character password; the account is created as ADMIN with the invited role and a verified email. At most 10 invites wait at once. Resending issues a new link and a fresh 3 days, and the old link stops working. Owners can copy the link when the email doesn't arrive. `TEAM_INVITES_OPEN` in `src/config/admin-team.ts` stays `false` until two-factor setup is required for invited admins; flip it in that change.
+- **Guardrails.** Only Owners manage the team; nobody changes their own access; the team always keeps at least one Owner (Owner rows are locked with `FOR UPDATE` during changes). Removing an admin turns the account into a plain student account and ends its sessions. Every invite, resend, cancel, acceptance, role change and removal writes an audit row.
+- **Layout.** On `/admin` paths the public menu, banners, footer and phone bottom bar are hidden (`PublicChrome`), and the admin shell shows a slim top bar with View site and Log out. Overview alerts show only when the admin's role can open their link.
+
+**Why:** the 2026-12-19 admin review: roles existed only in code (every admin was an Owner), there was no safe way to add a teammate, and the admin panel sat inside the public site.
+
+**Impact:** migration `20261222020000_d082_admin_team` (additive). No new environment variables.

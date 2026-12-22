@@ -17,6 +17,7 @@ export const currentUserSelect = {
   department: true,
   year: true,
   role: true,
+  adminRole: true,
   avatarKey: true,
   emailVerifiedAt: true,
   phoneVerifiedAt: true,
