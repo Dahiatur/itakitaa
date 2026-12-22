@@ -1,9 +1,10 @@
 # Progress
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
 ## Status
 
+- D081 (weekly payout batches, confirmed bKash payout number, Finance page with CSV): **built — lint, typecheck, 473 unit tests and 116 integration tests (Postgres 16) pass; local click-through at 390px and 1440px (tutor adds and confirms a number, admin sends a batch row with the name check, a reused TrxID is refused, Finance check line balances). Production needs the additive migration `20261222010000_d081_payouts_finance` before deploy.**
 - D079 (admin quick safety fixes: storage fallback, login lock, payout TrxID guard, permission checks): **done — lint, typecheck, 457 unit tests and 111 integration tests (Postgres 16) pass; production-build smoke at 390px of a tutor page with storage off, the locked-login message and the Overview alert. R2 switch waits on Farhan's Cloudflare keys.**
 - D078 (wider page column, no red margin line, roomier hero headline): **done — lint, typecheck and 443 unit tests pass; local smoke at 390px, 1440px and 1920px**
 - D077 (no rates or commission in public copy, fees clause in Terms, For parents page removed): **done — lint, typecheck and unit tests pass**

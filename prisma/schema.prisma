@@ -169,6 +169,17 @@ enum EmailType {
   PARENT_CONFIRM
   REFERRAL_REWARD
   MATERIALS_ADDED
+  PAYOUT_NUMBER_CONFIRM
+  PAYOUT_NUMBER_CHANGED
+  PAYOUT_NUMBER_MISSING
+  PAYOUT_BATCH_SENT
+}
+
+/// One tutor's bKash send inside a weekly payout batch (D081).
+enum PayoutTransferStatus {
+  PENDING
+  SENT
+  FAILED
 }
 
 /// Where a booking's discount came from (D070).
@@ -322,18 +333,29 @@ model TutorProfile {
   noShowCount       Int         @default(0)
   approvedAt        DateTime?   @db.Timestamptz(3)
   approvedById      String?
+  // bKash payout number (D081). Only set once the tutor clicks the emailed
+  // confirm link; a change waiting for that click lives in PayoutAccountChange.
+  payoutNumber      String?
+  payoutAccountName String?
+  payoutConfirmedAt DateTime?   @db.Timestamptz(3)
+  // When the number last replaced an earlier one; payouts wait 72 hours.
+  payoutChangedAt   DateTime?   @db.Timestamptz(3)
+  // When an admin matched the name bKash showed on the first send.
+  payoutCheckedAt   DateTime?   @db.Timestamptz(3)
   createdAt         DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
 
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses      TutorCourse[]
-  availability AvailabilityWindow[]
-  bookings     Booking[]
-  reviews      Review[]
-  sessionNotes SessionNote[]
-  payouts      Payout[]
-  cohorts      Cohort[]
-  materials    ClassMaterial[]
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses              TutorCourse[]
+  availability         AvailabilityWindow[]
+  bookings             Booking[]
+  reviews              Review[]
+  sessionNotes         SessionNote[]
+  payouts              Payout[]
+  cohorts              Cohort[]
+  materials            ClassMaterial[]
+  payoutAccountChanges PayoutAccountChange[]
+  payoutTransfers      PayoutTransfer[]
 
   @@index([status])
   @@index([hourlyRate])
@@ -522,14 +544,83 @@ model Payout {
   markedPaidById String?
   paidAt         DateTime?          @db.Timestamptz(3)
   notes          String?
+  // The weekly batch send this payout belongs to (D081). Cleared again if
+  // that send fails, so the payout waits for next week's batch.
+  transferId     String?
   createdAt      DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime           @updatedAt @db.Timestamptz(3)
 
-  booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
-  tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  tutor    TutorProfile    @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  transfer PayoutTransfer? @relation(fields: [transferId], references: [id], onDelete: SetNull)
 
   @@index([tutorId, status])
   @@index([status, createdAt])
+  @@index([transferId])
+}
+
+/// A weekly payout batch (D081). The scheduler builds one after Saturday
+/// ends in Dhaka; an admin can also build one early. `cutoffAt` is unique so
+/// a batch is only ever built once per cut-off.
+model PayoutBatch {
+  id          String    @id @default(cuid())
+  cutoffAt    DateTime  @unique @db.Timestamptz(3)
+  createdById String?
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  transfers PayoutTransfer[]
+
+  @@index([createdAt])
+}
+
+/// One bKash Send Money to one tutor in a batch, covering all of that tutor's
+/// payouts in it. The number and name are a snapshot from when it was built.
+model PayoutTransfer {
+  id             String               @id @default(cuid())
+  batchId        String
+  tutorId        String
+  amount         Int
+  payoutCount    Int
+  toNumber       String
+  accountName    String
+  needsNameCheck Boolean              @default(false)
+  status         PayoutTransferStatus @default(PENDING)
+  trxId          String?              @unique
+  sentAt         DateTime?            @db.Timestamptz(3)
+  sentById       String?
+  failureReason  String?
+  failedAt       DateTime?            @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
+
+  batch   PayoutBatch  @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  tutor   TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  payouts Payout[]
+
+  @@unique([batchId, tutorId])
+  @@index([status])
+  @@index([tutorId, createdAt])
+}
+
+/// Every payout number a tutor has asked for (D081). A row starts waiting for
+/// the emailed confirm link; confirmed rows are the change history.
+model PayoutAccountChange {
+  id          String    @id @default(cuid())
+  tutorId     String
+  oldNumber   String?
+  newNumber   String
+  accountName String
+  tokenHash   String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  confirmedAt DateTime? @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  tutor TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, createdAt])
 }
 
 model Refund {

@@ -15,6 +15,8 @@ import { getTutorApprovalBlockers } from "@/lib/tutor-rules";
 import { getMediaUrl } from "@/server/storage";
 import { getTutorRecord, listAdminNotes } from "@/server/services/people-queries";
 import { getTutorProfileById, readinessFromProfile } from "@/server/services/tutor-service";
+import { getPayoutAccount } from "@/server/services/payout-account-service";
+import { formatBkashNumber } from "@/lib/payouts";
 
 export const metadata: Metadata = {
   title: "Tutor",
@@ -59,7 +61,11 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
 
   const profile = await getTutorProfileById(id);
   if (!profile) notFound();
-  const [record, notes] = await Promise.all([getTutorRecord(id), listAdminNotes(profile.userId)]);
+  const [record, notes, payoutAccount] = await Promise.all([
+    getTutorRecord(id),
+    listAdminNotes(profile.userId),
+    getPayoutAccount(id),
+  ]);
   if (!record) notFound();
 
   const blockers = getTutorApprovalBlockers(readinessFromProfile(profile));
@@ -143,6 +149,62 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
               <Stat label="Waiting to pay" value={taka(record.earnings.waiting)} />
               <Stat label="On hold" value={taka(record.earnings.onHold)} warn={record.earnings.onHold > 0} />
             </dl>
+          </section>
+
+          <section className="card p-5" aria-labelledby="payout-number-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="payout-number-heading" className="text-base font-bold">
+                bKash payout number
+              </h2>
+              {adminCan(user, "finance.view") ? (
+                <a
+                  href={`/api/admin/tutors/${id}/statement`}
+                  className="btn-secondary min-h-9 px-3 py-1.5 text-sm"
+                >
+                  Download statement
+                </a>
+              ) : null}
+            </div>
+            {payoutAccount.number && payoutAccount.confirmedAt ? (
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <Stat label="Number" value={formatBkashNumber(payoutAccount.number)} />
+                <Stat label="Name on bKash" value={payoutAccount.accountName ?? "Not given"} />
+                <Stat label="Confirmed by email" value={dateOnly.format(payoutAccount.confirmedAt)} />
+                <Stat
+                  label="Name checked on a send"
+                  value={payoutAccount.checkedAt ? dateOnly.format(payoutAccount.checkedAt) : "Not yet"}
+                  warn={!payoutAccount.checkedAt}
+                />
+              </dl>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Not added yet. Payouts wait until the tutor confirms one.</p>
+            )}
+            {payoutAccount.holdEndsAt ? (
+              <p className="mt-2 text-sm text-margin-text">
+                Changed recently: payouts held until {dateTime.format(payoutAccount.holdEndsAt)}.
+              </p>
+            ) : null}
+            {payoutAccount.pending ? (
+              <p className="mt-2 text-xs text-muted">
+                Waiting for the tutor to confirm {payoutAccount.pending.maskedNumber} from their email.
+              </p>
+            ) : null}
+            {payoutAccount.history.length > 0 ? (
+              <details className="mt-3 text-xs">
+                <summary className="cursor-pointer font-semibold text-ballpoint">
+                  Change history ({payoutAccount.history.length})
+                </summary>
+                <ul className="mt-2 space-y-1.5 text-muted">
+                  {payoutAccount.history.map((row) => (
+                    <li key={row.id}>
+                      {dateTime.format(row.confirmedAt)}: {row.oldNumber ? `${formatBkashNumber(row.oldNumber)} → ` : ""}
+                      {formatBkashNumber(row.newNumber)} ({row.accountName})
+                      {row.userAgent ? <span className="block truncate">Device: {row.userAgent}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </section>
 
           <section className="card p-5" aria-labelledby="availability-heading">

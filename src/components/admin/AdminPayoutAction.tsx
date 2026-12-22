@@ -4,58 +4,82 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postJson } from "@/lib/client-api";
 
-export function AdminPayoutAction(props: {
-  payoutId: string;
-  amount: number;
-}) {
+/**
+ * Pay one payout now, outside the weekly batch (D081): for a one-off such as
+ * a goodwill payment. Needs the TrxID and a written reason.
+ */
+export function AdminPayoutAction(props: { payoutId: string; amount: number }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [trxId, setTrxId] = useState("");
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function markPaid() {
-    const ok = globalThis.confirm(
-      `Mark the ৳${props.amount} payout as sent?\n\nOnly do this after the bKash transfer to the tutor has actually gone through.`,
-    );
-    if (!ok) return;
-
     setBusy(true);
     setError(null);
-    const result = await postJson<{ message: string }>(
-      `/api/admin/payouts/${props.payoutId}/pay`,
-      { trxId },
-    );
+    const result = await postJson<{ message: string }>(`/api/admin/payouts/${props.payoutId}/pay`, {
+      trxId,
+      reason,
+    });
     setBusy(false);
-
     if (!result.ok) {
       setError(result.error.message);
       return;
     }
-
     router.refresh();
   }
 
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="mt-2 text-small font-semibold text-ballpoint underline-offset-2 hover:underline"
+        onClick={() => setOpen(true)}
+      >
+        Pay now instead of waiting for the batch
+      </button>
+    );
+  }
+
   return (
-    <div className="mt-3 space-y-2">
-      <label htmlFor={`payout-trx-${props.payoutId}`} className="label">
-        bKash transaction ID for this payout
+    <div className="mt-3 space-y-2 rounded-card border border-rule bg-panel p-3">
+      <label htmlFor={`paynow-reason-${props.payoutId}`} className="label">
+        Why can&apos;t this wait for Sunday?
       </label>
+      <textarea
+        id={`paynow-reason-${props.payoutId}`}
+        className="field min-h-16 resize-y"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={500}
+        placeholder="For example: goodwill payment agreed with the tutor"
+        disabled={busy}
+      />
+      <label htmlFor={`paynow-trx-${props.payoutId}`} className="label">
+        bKash transaction ID
+      </label>
+      <input
+        id={`paynow-trx-${props.payoutId}`}
+        className="field font-mono uppercase"
+        placeholder="e.g. BKH8X2Q9L1"
+        value={trxId}
+        onChange={(e) => setTrxId(e.target.value)}
+        disabled={busy}
+        autoComplete="off"
+      />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          id={`payout-trx-${props.payoutId}`}
-          className="field flex-1 font-mono uppercase"
-          placeholder="e.g. BKH8X2Q9L1"
-          value={trxId}
-          onChange={(event) => setTrxId(event.target.value)}
-          disabled={busy}
-        />
         <button
           type="button"
           className="btn-primary sm:w-auto"
-          disabled={busy || trxId.trim().length < 4}
+          disabled={busy || trxId.trim().length < 4 || reason.trim().length < 5}
           onClick={() => void markPaid()}
         >
           {busy ? "Saving…" : `Mark ৳${props.amount} paid`}
+        </button>
+        <button type="button" className="btn-secondary sm:w-auto" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
         </button>
       </div>
       {error ? (

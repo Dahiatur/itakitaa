@@ -5,7 +5,7 @@ import {
   readJson,
 } from "@/lib/api";
 import { requireAdminPermission } from "@/lib/admin-permissions";
-import { markPayoutPaidSchema } from "@/lib/validation/payment";
+import { payNowSchema } from "@/lib/validation/payout";
 import { markPayoutPaid } from "@/server/services/payment-service";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +19,12 @@ export async function POST(
     assertSameOrigin(request);
     const admin = await requireAdminPermission("payouts.manage");
 
-    const input = markPayoutPaidSchema.parse(await readJson(request));
-    const result = await markPayoutPaid(admin.id, id, input);
+    const input = payNowSchema.parse(await readJson(request));
+    // Outside the weekly batch (D081): the reason is kept on the payout.
+    const result = await markPayoutPaid(admin.id, id, {
+      trxId: input.trxId,
+      note: `Paid outside the weekly batch: ${input.reason}`,
+    });
 
     return jsonOk({
       ...result,
