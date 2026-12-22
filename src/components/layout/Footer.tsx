@@ -92,10 +92,7 @@ export function Footer() {
           />
           <Column title="Help" links={support} />
         </div>
-        <div className="mt-10 flex flex-col gap-2 border-t border-white/15 pt-5 text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} itakitaa. All rights reserved.</p>
-          <p>The itakitaa name and logo may not be used without permission.</p>
-        </div>
+        <p className="mt-10 border-t border-white/15 pt-5 text-white/55">© {year} itakitaa. All rights reserved.</p>
       </div>
       {/* Oversized wordmark, cropped by the page edge (D055). Decorative only. */}
       <div aria-hidden className="container-page pointer-events-none relative select-none">
