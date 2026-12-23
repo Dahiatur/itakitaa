@@ -173,7 +173,7 @@ Local email uses the console provider. Check the terminal running `npm run dev` 
 Check the terminal for Prisma connection errors such as `Can't reach database server` or `prepared statement ... does not exist`. The runtime `DATABASE_URL` should use the session pooler on port `5432` and end with `?connection_limit=1&connect_timeout=15&pool_timeout=20&sslmode=require`. Stop and restart `npm run dev` after changing `.env`.
 
 **Pages feel slow on the first load**
-The first request opens a database connection. With the session pooler, later page loads should be around half a second. If every page is slow, confirm `DATABASE_URL` uses port `5432`, not the slower transaction pooler on `6543`. Also check the Supabase project region: Singapore or Mumbai is much closer to Bangladesh than Sydney.
+The first request opens a database connection. With the session pooler, later page loads should be around half a second. If every page is slow, confirm `DATABASE_URL` uses port `5432`, not the slower transaction pooler on `6543`. In production, also check that `regions` in `vercel.json` matches the Supabase project region (both Sydney today, D092).
 
 **`/admin` returns the 404 page**
 You are logged in as a student or tutor. Only the account whose email matches `ADMIN_EMAIL` can open `/admin`. Log out and log in with the admin account. Student accounts intentionally get a 404 on admin routes.

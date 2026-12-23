@@ -8,6 +8,7 @@ import { Drawer } from "vaul";
 import { buttonClasses, cx } from "@/components/kit";
 import { Logo } from "@/components/ui/Logo";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { OPEN_MENU_EVENT } from "@/components/layout/menu-event";
 
@@ -119,6 +120,8 @@ export function HeaderBar({
               </Link>
             </>
           )}
+
+          {signedIn ? <NotificationBell /> : null}
 
           <AccountMenu signedIn={signedIn} name={name} photoUrl={photoUrl} role={role} links={accountLinks} />
 

@@ -10,6 +10,7 @@ vi.mock("@/lib/email/tutor-emails", () => ({
 }));
 
 import { sendTutorChangesAskedEmail } from "@/lib/email/tutor-emails";
+import { readNotifications } from "@/server/services/notification-service";
 import { saveTutorProfile, submitTutorProfile } from "@/server/services/tutor-service";
 import {
   cancelTutorChangeRequest,
@@ -91,6 +92,8 @@ describeWithDatabase("asking a tutor for changes (D091)", () => {
     expect(await status()).toBe("APPROVED");
     expect(await prisma.tutorChangeRequest.count({ where: { tutorId, resolvedAt: null } })).toBe(1);
     expect(sendTutorChangesAskedEmail).toHaveBeenLastCalledWith(expect.objectContaining({ live: true }));
+    const bell = await readNotifications({ id: userId, role: "TUTOR", adminRole: null }, prisma);
+    expect(bell.items.map((item) => item.title)).toContain("Your tutor profile needs changes");
   });
 
   it("stays open through a sent, turned-down or withdrawn change, and closes on approval", async () => {

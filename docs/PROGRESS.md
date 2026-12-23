@@ -1,9 +1,11 @@
 # Progress
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 ## Status
 
+- D093 (notification bell in the navbar): **built — lint, typecheck, unit and integration tests pass; local browser check at 390px and 1440px. Waiting for approval to merge; prod migration not applied yet.**
+- D092 (server moved next to the database, instant loading state in the admin panel): **built — lint, typecheck, unit tests and build pass; all 27 admin pages timed locally with production's 209ms database distance (mean 3.5s) and with 2ms (mean 0.08s).**
 - D089 (student and tutor dashboard redesign): **built — lint, typecheck and unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
 - D088 (tutor profile page redesign): **built — lint, typecheck and 506 unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
 - D087 (no download options on videos): **built — lint, typecheck and 506 unit tests pass; controls checked in headless Chromium.**
@@ -885,4 +887,4 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 - Real platform bKash number and support contact details. M5 handles the unconfigured state honestly; set both before launch.
 
 - 2026-12-23: D090, a course a tutor drops is removed even if a booking or class used it. Unit and integration tests pass.
-- 2026-12-23: D091, admins ask tutors to change marked profile sections; tutors are emailed and see the notes. Waiting on Farhan to merge.
+- 2026-12-23: D091, admins ask tutors to change marked profile sections; tutors are emailed and see the notes.
