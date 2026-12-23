@@ -14,6 +14,7 @@ import {
   liveProfileInput,
 } from "@/server/services/tutor-edit-service";
 import { getTutorProfileByUserId } from "@/server/services/tutor-service";
+import { getOpenChangeRequest } from "@/server/services/tutor-change-service";
 
 export const metadata: Metadata = {
   title: "Your tutor profile",
@@ -100,6 +101,11 @@ export default async function TutorProfilePage(props: {
   const edit = approved ? await getLatestTutorEdit(profile.id) : null;
   const unsettled =
     edit && (edit.status === "PENDING" || edit.status === "REJECTED") ? edit : null;
+  // What an admin asked for stays on screen until the tutor has sent a fix (D091).
+  const request =
+    profile && (approved || profile.status === "REJECTED") && unsettled?.status !== "PENDING"
+      ? await getOpenChangeRequest(profile.id)
+      : null;
   const live = profile ? liveProfileInput(profile) : null;
   const draft = unsettled?.proposed ?? live;
   const waitingFields =
@@ -214,9 +220,13 @@ export default async function TutorProfilePage(props: {
           saved={Boolean(profile)}
           publicHref={approved ? `/tutors/${profile.slug}` : null}
           initial={initial}
+          asks={request?.items ?? []}
+          askMessage={request?.message ?? null}
           rejectionReason={
             profile?.status === "REJECTED"
-              ? profile.rejectionReason
+              ? request
+                ? null // the same words, already listed section by section
+                : profile.rejectionReason
               : unsettled?.status === "REJECTED"
                 ? unsettled.reason
                 : null

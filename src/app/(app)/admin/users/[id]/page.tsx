@@ -7,12 +7,14 @@ import { AdminResendVerification } from "@/components/admin/AdminResendVerificat
 import { AdminUserActions } from "@/components/admin/AdminUserActions";
 import { AdminTwoFactorReset } from "@/components/admin/security/SecurityActions";
 import { UserTimeline } from "@/components/admin/UserTimeline";
+import { Avatar } from "@/components/kit";
 import { chatReportCategoryLabels } from "@/config/chat";
 import { strikeTypeLabels } from "@/config/reviews";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { getAdminUserDetail } from "@/server/services/moderation-queries";
 import { getUserTimeline, listAdminNotes } from "@/server/services/people-queries";
+import { getMediaUrl } from "@/server/storage";
 
 export const metadata: Metadata = {
   title: "Admin account",
@@ -108,6 +110,11 @@ export default async function AdminUserDetailPage({
                     : "active"}
               </span>
             </div>
+            <Avatar
+              name={user.name}
+              photoUrl={getMediaUrl(user.avatarKey)}
+              className="mt-3 size-16 rounded-full border border-rule text-title"
+            />
             <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">Role</dt>
@@ -137,6 +144,21 @@ export default async function AdminUserDetailPage({
                   ) : null}
                 </dd>
               </div>
+              {user.university ? (
+                <div>
+                  <dt className="text-xs text-muted">University</dt>
+                  <dd className="font-medium">{user.university}</dd>
+                </div>
+              ) : null}
+              {user.department ? (
+                <div>
+                  <dt className="text-xs text-muted">Department</dt>
+                  <dd className="font-medium">
+                    {user.department}
+                    {user.year ? `, year ${user.year}` : ""}
+                  </dd>
+                </div>
+              ) : null}
               {user.suspendedUntil ? (
                 <div>
                   <dt className="text-xs text-muted">Suspended until</dt>

@@ -21,11 +21,13 @@ const ROLE_LABEL: Record<string, string> = {
 export function AccountMenu({
   signedIn,
   name,
+  photoUrl,
   role,
   links,
 }: {
   signedIn: boolean;
   name: string | null;
+  photoUrl: string | null;
   role: string | null;
   links: NavLink[];
 }) {
@@ -76,6 +78,7 @@ export function AccountMenu({
       >
         <Avatar
           name={displayName}
+          photoUrl={photoUrl}
           className={cx(
             "size-9 rounded-full text-small ring-2 transition-shadow",
             open ? "ring-ballpoint" : "ring-transparent hover:ring-rule",
@@ -89,7 +92,7 @@ export function AccountMenu({
           className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-64 origin-top-right rounded-card border border-rule bg-paper p-2 shadow-lift motion-safe:animate-[reveal-up_220ms_var(--ease-out)_both]"
         >
           <div className="flex items-center gap-3 px-2 py-2">
-            <Avatar name={displayName} className="size-10 rounded-full text-small" />
+            <Avatar name={displayName} photoUrl={photoUrl} className="size-10 rounded-full text-small" />
             <div className="min-w-0">
               <p className="truncate font-semibold">{displayName}</p>
               {role ? <p className="text-small text-muted">{ROLE_LABEL[role] ?? role} account</p> : null}

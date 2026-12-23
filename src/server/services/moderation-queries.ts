@@ -12,6 +12,7 @@ const adminUserDetailSelect = {
   university: true,
   department: true,
   year: true,
+  avatarKey: true,
   emailVerifiedAt: true,
   phoneVerifiedAt: true,
   fraudWatchAt: true,

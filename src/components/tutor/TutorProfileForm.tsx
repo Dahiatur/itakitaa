@@ -9,6 +9,7 @@ import { MediaUploadField } from "@/components/tutor/MediaUploadField";
 import { COURSE_SUGGESTIONS } from "@/config/courses";
 import { UNIVERSITIES } from "@/config/universities";
 import { postJson } from "@/lib/client-api";
+import { changeSection, type TutorChangeItem, type TutorChangeSection } from "@/lib/tutor-changes";
 import {
   MAX_BIO_LENGTH,
   MAX_COURSES,
@@ -55,6 +56,9 @@ const YEARS = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
 export function TutorProfileForm(props: {
   initial: TutorProfileFormInitial;
   rejectionReason?: string | null;
+  /** Sections an admin asked to have changed (D091). */
+  asks?: TutorChangeItem[];
+  askMessage?: string | null;
   /** An approved tutor: changes go to review, the live profile stays (D084). */
   live?: boolean;
   /** A change is waiting for an admin. */
@@ -207,28 +211,47 @@ export function TutorProfileForm(props: {
     router.refresh();
   }
 
+  const asks = props.asks ?? [];
+  const asked = (...keys: TutorChangeSection[]) => asks.some((a) => keys.includes(a.section));
+  /** The admin's note, next to the thing it is about. */
+  function askNote(key: TutorChangeSection) {
+    const item = asks.find((a) => a.section === key);
+    return item ? (
+      <p className="rounded-xl border border-margin/30 bg-margin-soft px-3 py-2 text-sm leading-6 text-margin-text">
+        <span className="font-semibold">Change asked:</span> {item.note}
+      </p>
+    ) : null;
+  }
+
   const shape = tutorProfileSchema.shape;
   const checklist = [
-    { href: "#about", label: "Photo", done: Boolean(photoKey) },
-    { href: "#about", label: "About you", done: shape.bio.safeParse(bio).success },
+    { href: "#about", label: "Photo", done: Boolean(photoKey), asked: asked("photo") },
+    { href: "#about", label: "About you", done: shape.bio.safeParse(bio).success, asked: asked("about") },
     {
       href: "#studies",
       label: "Your studies",
+      asked: asked("studies"),
       done:
         shape.university.safeParse(university).success &&
         shape.department.safeParse(department).success &&
         Boolean(year) &&
         Boolean(gender),
     },
-    { href: "#courses", label: "Courses", done: courses.some((c) => c.courseName.trim().length >= 2) },
+    {
+      href: "#courses",
+      label: "Courses",
+      done: courses.some((c) => c.courseName.trim().length >= 2),
+      asked: asked("courses"),
+    },
     {
       href: "#rate-link",
       label: "Rate and Meet link",
+      asked: asked("rate", "meetLink"),
       done: shape.hourlyRate.safeParse(rate).success && shape.meetLink.safeParse(meetLink).success,
     },
-    { href: "#video", label: "Demo video", done: Boolean(videoKey) },
+    { href: "#video", label: "Demo video", done: Boolean(videoKey), asked: asked("video") },
   ];
-  const ready = checklist.filter((item) => item.done).length;
+  const ready = checklist.filter((item) => item.done && !item.asked).length;
 
   const status = dirty
     ? live
@@ -237,8 +260,8 @@ export function TutorProfileForm(props: {
     : live
       ? props.waiting
         ? "Your changes are waiting for review."
-        : props.rejectionReason
-          ? "Make the fix, then send your changes again."
+        : props.rejectionReason || asks.length > 0
+          ? "Make the changes asked for, then send them."
           : "No changes yet."
       : props.saved
         ? "Everything is saved."
@@ -317,10 +340,26 @@ export function TutorProfileForm(props: {
       </aside>
 
       <div className="min-w-0 max-w-3xl space-y-5">
-        {props.rejectionReason ? (
+        {asks.length > 0 || props.rejectionReason ? (
           <div className="rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger">
-            <p className="font-semibold">Our team has requested changes.</p>
-            <p className="mt-1">{props.rejectionReason}</p>
+            <p className="font-semibold">Our team has asked for changes.</p>
+            {asks.length > 0 ? (
+              <ul className="mt-1">
+                {asks.map((item) => (
+                  <li key={item.section}>
+                    <a
+                      href={changeSection(item.section).anchor}
+                      className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                    >
+                      {changeSection(item.section).label}
+                    </a>
+                    <span className="block">{item.note}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {props.askMessage ? <p className="mt-1">{props.askMessage}</p> : null}
+            {props.rejectionReason ? <p className="mt-1 whitespace-pre-line">{props.rejectionReason}</p> : null}
             <p className="mt-1">Please update your profile and send it again when you&apos;re ready.</p>
           </div>
         ) : null}
@@ -342,6 +381,7 @@ export function TutorProfileForm(props: {
             />
             {errorText("photoKey", "photo")}
           </div>
+          {askNote("photo")}
 
           <div>
             <label htmlFor="bio" className="label">
@@ -366,9 +406,11 @@ export function TutorProfileForm(props: {
             </div>
             {errorText("bio", "bio")}
           </div>
+          {askNote("about")}
         </Section>
 
         <Section id="studies" title="Your studies">
+          {askNote("studies")}
           <div>
             <label htmlFor="university" className="label">
               University
@@ -453,6 +495,7 @@ export function TutorProfileForm(props: {
           title="Courses you teach"
           intro={`Courses you've taken and can explain clearly, up to ${MAX_COURSES}.`}
         >
+          {askNote("courses")}
           <ul className="space-y-3">
             {courses.map((course, index) => {
               const name = `courses.${index}.courseName`;
@@ -563,6 +606,7 @@ export function TutorProfileForm(props: {
             </p>
             {errorText("hourlyRate", "rate")}
           </div>
+          {askNote("rate")}
           <div>
             <label htmlFor="meet-link" className="label">
               Your personal Google Meet link
@@ -583,9 +627,11 @@ export function TutorProfileForm(props: {
             </p>
             {errorText("meetLink", "meet-link")}
           </div>
+          {askNote("meetLink")}
         </Section>
 
         <Section id="video" title="Demo video" intro="Introduce yourself and solve one small example. A phone recording is fine.">
+          {askNote("video")}
           <div data-invalid={fieldErrors.demoVideoKey ? true : undefined} tabIndex={-1}>
             <MediaUploadField
               kind="video"
@@ -619,7 +665,7 @@ export function TutorProfileForm(props: {
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             {/* On a phone the line only shows when there is something to say. */}
             <p
-              className={dirty || uploading || props.waiting || props.rejectionReason ? "px-1 text-small text-muted" : "sr-only sm:not-sr-only sm:text-small sm:text-muted"}
+              className={dirty || uploading || props.waiting || props.rejectionReason || asks.length > 0 ? "px-1 text-small text-muted" : "sr-only sm:not-sr-only sm:text-small sm:text-muted"}
               role="status"
             >
               {uploading ? "Uploading your file…" : status}
@@ -662,19 +708,21 @@ export function TutorProfileForm(props: {
   );
 }
 
-function Checklist({ items }: { items: Array<{ href: string; label: string; done: boolean }> }) {
+function Checklist({ items }: { items: Array<{ href: string; label: string; done: boolean; asked: boolean }> }) {
   return (
     <ul className="mt-1">
       {items.map((item) => (
         <li key={item.label}>
           <a href={item.href} className="flex min-h-11 items-center gap-2.5 rounded-lg text-sm hover:text-ballpoint lg:min-h-9">
-            {item.done ? (
+            {item.done && !item.asked ? (
               <Check aria-hidden weight="bold" className="size-4 text-ballpoint" />
             ) : (
               <Circle aria-hidden className="size-4 text-margin-text" />
             )}
             <span className="flex-1">{item.label}</span>
-            {item.done ? (
+            {item.asked ? (
+              <span className="text-small text-margin-text">Change asked</span>
+            ) : item.done ? (
               <span className="sr-only">done</span>
             ) : (
               <span className="text-small text-margin-text">To do</span>

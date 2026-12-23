@@ -3,6 +3,7 @@ import { CaretRight, CheckCircle, Circle, Clock } from "@phosphor-icons/react/di
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { Avatar, RatingStars } from "@/components/kit";
 import { shouldShowRating } from "@/lib/format";
+import { getMediaUrl } from "@/server/storage";
 import type { TutorPayoutSummary } from "@/server/services/payout-queries";
 import type { TutorRatingSummary } from "@/server/services/review-queries";
 import { Panel, PanelLink } from "./DashboardParts";
@@ -66,6 +67,9 @@ export function AccountCard({
     email: string;
     phone: string | null;
     university: string | null;
+    department: string | null;
+    year: number | null;
+    avatarKey: string | null;
     emailVerifiedAt: Date | null;
   };
 }) {
@@ -74,7 +78,7 @@ export function AccountCard({
       <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
         <Avatar
           name={user.name}
-          photoUrl={null}
+          photoUrl={getMediaUrl(user.avatarKey)}
           className="size-10 shrink-0 rounded-full text-small"
         />
         <div className="min-w-0">
@@ -97,6 +101,15 @@ export function AccountCard({
           <div>
             <dt className="text-muted">University</dt>
             <dd>{user.university}</dd>
+          </div>
+        ) : null}
+        {user.department ? (
+          <div>
+            <dt className="text-muted">Department</dt>
+            <dd>
+              {user.department}
+              {user.year ? `, year ${user.year}` : ""}
+            </dd>
           </div>
         ) : null}
       </dl>

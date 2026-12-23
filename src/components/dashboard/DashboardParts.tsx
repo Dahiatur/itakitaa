@@ -5,6 +5,7 @@ import {
   CheckCircle,
   NotePencil,
   Star,
+  UserCircle,
   Wallet,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
@@ -208,6 +209,7 @@ export function NextSession({ session }: { session: NextSessionData }) {
 }
 
 const TODO_ICON = {
+  profile: UserCircle,
   pay: Wallet,
   confirm: CheckCircle,
   disputed: WarningCircle,

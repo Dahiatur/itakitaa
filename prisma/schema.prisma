@@ -403,6 +403,7 @@ model TutorProfile {
   payoutAccountChanges PayoutAccountChange[]
   payoutTransfers      PayoutTransfer[]
   edits                TutorProfileEdit[]
+  changeRequests       TutorChangeRequest[]
 
   @@index([status])
   @@index([hourlyRate])
@@ -1048,4 +1049,27 @@ model ClassMaterial {
 
   @@index([bookingId, status, createdAt])
   @@index([cohortId, status, createdAt])
+}
+
+enum TutorChangeResolution {
+  ANSWERED // the tutor sent a fix that was accepted, or resubmitted for review
+  REPLACED // an admin sent a newer request
+  CANCELLED // an admin took it back
+}
+
+/// What an admin asked a tutor to fix, section by section (D091). Open while
+/// resolvedAt is null; at most one open per tutor (partial unique index).
+model TutorChangeRequest {
+  id          String                 @id @default(cuid())
+  tutorId     String
+  items       Json // [{ section, note }]
+  message     String?                @db.Text
+  createdById String?
+  createdAt   DateTime               @default(now()) @db.Timestamptz(3)
+  resolvedAt  DateTime?              @db.Timestamptz(3)
+  resolution  TutorChangeResolution?
+
+  tutor TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, createdAt])
 }

@@ -5,6 +5,7 @@ import { AdminNotes } from "@/components/admin/AdminNotes";
 import { AdminReasonAction } from "@/components/admin/AdminReasonAction";
 import { AdminTutorActions } from "@/components/admin/AdminTutorActions";
 import { AdminTutorEditReview } from "@/components/admin/AdminTutorEditReview";
+import { AskForChanges, CancelChangeRequest } from "@/components/admin/AskForChanges";
 import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
 import { Badge } from "@/components/kit/Badge";
 import { TutorProfileSummary } from "@/components/tutor/TutorProfileSummary";
@@ -14,6 +15,7 @@ import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { getTutorApprovalBlockers } from "@/lib/tutor-rules";
 import { checksForChanges, diffTutorProfile } from "@/lib/tutor-edit";
+import { changeSection, unchangedSections } from "@/lib/tutor-changes";
 import { getMediaUrl } from "@/server/storage";
 import { getTutorRecord, listAdminNotes } from "@/server/services/people-queries";
 import { getTutorProfileById, readinessFromProfile } from "@/server/services/tutor-service";
@@ -24,6 +26,7 @@ import {
 } from "@/server/services/tutor-edit-service";
 import { getPayoutAccount } from "@/server/services/payout-account-service";
 import { formatBkashNumber } from "@/lib/payouts";
+import { getOpenChangeRequest } from "@/server/services/tutor-change-service";
 
 export const metadata: Metadata = {
   title: "Tutor",
@@ -60,8 +63,15 @@ function taka(n: number): string {
   return `৳${n.toLocaleString("en-US")}`;
 }
 
-export default async function AdminTutorDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminTutorDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ask?: string; sent?: string }>;
+}) {
   const { id } = await params;
+  const query = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?callbackUrl=/admin/tutors/${id}`);
   if (!adminCan(user, "tutors.review")) notFound();
@@ -79,6 +89,10 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
   const pending = latest?.status === "PENDING" && latest.proposed ? latest : null;
   const changes = pending?.proposed ? diffTutorProfile(liveProfileInput(profile), pending.proposed) : [];
   const inUse = pending?.proposed ? await coursesInUseOnRemoval(id, pending.proposed) : [];
+
+  const canAsk = (profile.status === "APPROVED" && !pending) || profile.status === "PENDING_REVIEW";
+  const request = await getOpenChangeRequest(id);
+  const unchanged = request && pending ? unchangedSections(request.items, changes.map((c) => c.field)) : [];
 
   const blockers = getTutorApprovalBlockers(readinessFromProfile(profile));
   const status = STATUS[profile.status] ?? { label: profile.status, tone: "neutral" as const };
@@ -101,6 +115,15 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
         }
         actions={
           <>
+            {canAsk || pending ? (
+              // With a change waiting, the answer belongs under that change.
+              <Link
+                href={pending ? "#edit-heading" : `/admin/tutors/${id}?ask=1#ask`}
+                className="btn-primary min-h-10 px-3 py-2 text-sm"
+              >
+                Ask for changes
+              </Link>
+            ) : null}
             <Link href={`/admin/users/${profile.userId}`} className="btn-secondary min-h-10 px-3 py-2 text-sm">
               Account and timeline
             </Link>
@@ -120,6 +143,49 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
         <p role="note" className="mt-5 rounded-xl bg-margin-soft px-4 py-3 text-sm text-margin-text">
           <strong>On fraud watch</strong> since {dateTime.format(record.user.fraudWatchAt)}: {record.user.fraudWatchReason}
         </p>
+      ) : null}
+
+      {query.sent ? (
+        <p className="success-box mt-5" role="status">
+          Sent. The tutor can see it on their profile page.
+        </p>
+      ) : null}
+
+      {canAsk && query.ask ? (
+        <AskForChanges
+          key={request?.id ?? "new"}
+          tutorId={id}
+          live={profile.status === "APPROVED"}
+          previous={request?.items ?? []}
+          previousMessage={request?.message ?? null}
+        />
+      ) : null}
+
+      {request && !(canAsk && query.ask) && profile.status === "APPROVED" ? (
+        <section className="card mt-6 p-5" aria-labelledby="asked-heading">
+          <h2 id="asked-heading" className="text-lg font-bold">
+            {pending ? "You asked for" : "Waiting on the tutor"}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Asked {dateTime.format(request.createdAt)}.
+            {pending ? " Compare with what they sent below." : ""}
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {request.items.map((item) => (
+              <li key={item.section}>
+                <span className="font-semibold">{changeSection(item.section).label}</span>
+                {unchanged.includes(item.section) ? <Badge tone="warning" className="ml-2">Not changed</Badge> : null}
+                <span className="block text-muted">{item.note}</span>
+              </li>
+            ))}
+          </ul>
+          {request.message ? <p className="mt-2 text-sm text-muted">{request.message}</p> : null}
+          {pending ? null : (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <CancelChangeRequest tutorId={id} />
+            </div>
+          )}
+        </section>
       ) : null}
 
       {pending?.proposed ? (
@@ -385,7 +451,7 @@ export default async function AdminTutorDetailPage({ params }: { params: Promise
             <div className="card p-5 text-sm leading-6 text-muted">
               <h2 className="text-base font-bold text-ink">Changes asked</h2>
               {profile.rejectionReason ? (
-                <p className="mt-2 rounded-xl border border-rule bg-panel px-3 py-2 text-ink">{profile.rejectionReason}</p>
+                <p className="mt-2 whitespace-pre-line rounded-xl border border-rule bg-panel px-3 py-2 text-ink">{profile.rejectionReason}</p>
               ) : null}
               <p className="mt-2">The profile comes back to the queue when the tutor submits again.</p>
             </div>

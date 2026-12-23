@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-23
 
-## Latest: 2026-12-23 — D093 notification bell
+## Latest: 2026-12-23 — D091 ask for changes
+
+- `tutor-change-service.ts`, `src/lib/tutor-changes.ts`, `TutorChangeRequest` table. Routes `/api/admin/tutors/[id]/changes` and `.../cancel`.
+- Migration `20261223010000_d091_tutor_change_requests` is additive and must be applied to prod before the code goes live.
+
+## 2026-12-23 — D093 notification bell
 
 - `NotificationBell.tsx` in the header; feed in `notification-service.ts`, rules in `src/lib/notifications.ts`, routes `/api/notifications` and `/api/notifications/seen`.
 - Migration `20261223000000_d093_notifications` (one column, one index) must be applied to prod before the code goes live.

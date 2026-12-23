@@ -88,6 +88,12 @@ export async function readNotifications(
               where: { status: { in: ["APPROVED", "REJECTED"] }, reviewedAt: { gte: since } },
               select: { id: true, status: true, reviewedAt: true },
             },
+            // An open ask to a live tutor (D091); hidden while their fix waits.
+            changeRequests: {
+              where: { resolvedAt: null, tutor: { edits: { none: { status: "PENDING" } } } },
+              select: { id: true, createdAt: true },
+              take: 1,
+            },
           },
         })
       : null,
@@ -162,6 +168,10 @@ export async function readNotifications(
           decision.createdAt,
         );
       }
+    }
+    const [asked] = tutor.changeRequests;
+    if (tutor.status === "APPROVED" && asked) {
+      profile(`asked:${asked.id}`, "Your tutor profile needs changes", asked.createdAt);
     }
     for (const edit of tutor.edits) {
       profile(

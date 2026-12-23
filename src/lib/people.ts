@@ -61,43 +61,6 @@ export function missingReviewChecks(
   );
 }
 
-/**
- * Ready-made notes for "Ask for changes". The admin picks one, edits it if
- * needed, and the tutor receives exactly the final text.
- */
-export const TUTOR_CHANGE_TEMPLATES = [
-  {
-    key: "photo",
-    label: "Photo unclear",
-    text: "Your profile photo is too unclear for students to recognise you. Please upload a clear, well-lit photo of your face and submit again.",
-  },
-  {
-    key: "demo",
-    label: "Demo video",
-    text: "We couldn't follow your demo video. Please record 2 to 5 minutes explaining one topic from your courses, with clear sound, and submit again.",
-  },
-  {
-    key: "courses",
-    label: "Courses don't fit",
-    text: "Some of the courses you listed don't match your department or year. Please keep only courses you have completed and submit again.",
-  },
-  {
-    key: "contact",
-    label: "Contact details",
-    text: "Your profile includes contact details (phone, WhatsApp, bKash or social media). For everyone's safety all contact stays on itakitaa. Please remove them and submit again.",
-  },
-  {
-    key: "bio",
-    label: "Bio too thin",
-    text: "Your bio doesn't yet tell students how you teach. Please add a few lines on your experience and how a session with you works, then submit again.",
-  },
-  {
-    key: "university",
-    label: "University email",
-    text: "Your sign-up email doesn't match the university you selected. Please make sure your university and department are correct, then submit again.",
-  },
-] as const;
-
 /* ------------------------------------------------------------------ */
 /* Account list filters                                                */
 /* ------------------------------------------------------------------ */

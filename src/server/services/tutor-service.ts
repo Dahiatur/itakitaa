@@ -20,6 +20,7 @@ import {
   sendTutorApprovedEmail,
   sendTutorRejectedEmail,
 } from "@/lib/email/tutor-emails";
+import { resolveChangeRequest } from "@/server/services/tutor-change-service";
 
 export const tutorUserSelect = {
   id: true,
@@ -328,9 +329,14 @@ export async function submitTutorProfile(
     );
   }
 
-  const updated = await client.tutorProfile.updateMany({
-    where: { id: profile.id, status: { in: ["DRAFT", "REJECTED"] } },
-    data: { status: "PENDING_REVIEW", rejectionReason: null },
+  const updated = await client.$transaction(async (tx) => {
+    const sent = await tx.tutorProfile.updateMany({
+      where: { id: profile.id, status: { in: ["DRAFT", "REJECTED"] } },
+      data: { status: "PENDING_REVIEW", rejectionReason: null },
+    });
+    // Sending it again answers whatever was asked (D091).
+    if (sent.count > 0) await resolveChangeRequest(tx, profile.id);
+    return sent;
   });
 
   if (updated.count === 0) {

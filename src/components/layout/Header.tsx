@@ -1,5 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { getMediaUrl } from "@/server/storage";
 import { HeaderBar, type NavLink } from "@/components/layout/HeaderBar";
 
 const PUBLIC_LINKS: NavLink[] = [
@@ -21,6 +23,10 @@ export async function Header() {
   // for the database ban, suspension, and session-invalidation checks.
   const session = await getServerSession(authOptions).catch(() => null);
   const user = session?.user;
+  // The same photo as the tutor profile. Initials if there is none or the read fails.
+  const account = user?.id
+    ? await prisma.user.findUnique({ where: { id: user.id }, select: { avatarKey: true } }).catch(() => null)
+    : null;
 
   let accountLinks: NavLink[] = [];
   if (user?.role === "STUDENT") {
@@ -64,6 +70,7 @@ export async function Header() {
       accountLinks={accountLinks}
       signedIn={Boolean(user)}
       name={user?.name ?? null}
+      photoUrl={getMediaUrl(account?.avatarKey)}
       role={user?.role ?? null}
     />
   );
