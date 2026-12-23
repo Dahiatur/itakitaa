@@ -711,3 +711,7 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - A full release on a discounted dispute pays the whole normal payout.
 - NUL characters are stripped from JSON bodies and search filters (Postgres refuses them).
 
+## D095 — The live app uses Supabase's transaction pooler
+
+**Decision (2026-12-24):** production rewrites a `DATABASE_URL` on the session pooler (port 5432) to the transaction pooler (6543, `pgbouncer=true`) in `src/lib/database-url.ts`. Supabase's session pooler allows 15 clients, and the live site logged `EMAXCONNSESSION` errors on 2026-12-23 when more functions than that were warm. Every lock in the code is transaction-scoped, so nothing depends on a session. This replaces D031's choice for runtime only; `DIRECT_URL` (migrations) is unchanged. To go back, revert that file.
+
