@@ -447,8 +447,9 @@ export function ChatPanel(props: {
 
   return (
     <section
+      id="chat"
       aria-label={`Chat with ${otherName}`}
-      className="card flex h-[min(42rem,calc(100svh-9rem))] min-h-[30rem] flex-col overflow-hidden p-0"
+      className="card flex scroll-mt-24 h-[min(42rem,calc(100svh-9rem))] min-h-[30rem] flex-col overflow-hidden p-0"
     >
       {/* Header: who you're talking to and about what. */}
       <header className="flex items-center gap-3 border-b border-rule px-4 py-3 sm:px-5">

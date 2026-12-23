@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-23
 
-## Latest: 2026-12-23 — D092 server next to the database
+## Latest: 2026-12-23 — D093 notification bell
+
+- `NotificationBell.tsx` in the header; feed in `notification-service.ts`, rules in `src/lib/notifications.ts`, routes `/api/notifications` and `/api/notifications/seen`.
+- Migration `20261223000000_d093_notifications` (one column, one index) must be applied to prod before the code goes live.
+
+## 2026-12-23 — D092 server next to the database
 
 - `vercel.json` pins functions to `syd1`. Check with the second half of the `x-vercel-id` header, or `latencyMs` on `/api/health` (warm: 3ms measured on the preview; it was 209ms from `iad1`).
 - `src/app/(app)/admin/loading.tsx` gives instant feedback on a section click, and the one in each list folder does it for opening an item. A new admin list with item pages needs its own. Filters and paging inside a list don't show it.

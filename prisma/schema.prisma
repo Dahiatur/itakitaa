@@ -268,6 +268,8 @@ model User {
   totpLastStep         Int?
   totpFailedCount      Int       @default(0)
   totpLockedUntil      DateTime? @db.Timestamptz(3)
+  /// When the person last opened the notification bell (D093).
+  notificationsSeenAt  DateTime? @default(now()) @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -944,6 +946,7 @@ model EmailLog {
   booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// One row per SMS the app sends (D071). `dedupeKey` is unique so a cron

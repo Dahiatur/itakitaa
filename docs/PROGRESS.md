@@ -4,6 +4,7 @@ Last updated: 2026-12-23
 
 ## Status
 
+- D093 (notification bell in the navbar): **built — lint, typecheck, unit and integration tests pass; local browser check at 390px and 1440px. Waiting for approval to merge; prod migration not applied yet.**
 - D092 (server moved next to the database, instant loading state in the admin panel): **built — lint, typecheck, unit tests and build pass; all 27 admin pages timed locally with production's 209ms database distance (mean 3.5s) and with 2ms (mean 0.08s).**
 - D089 (student and tutor dashboard redesign): **built — lint, typecheck and unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
 - D088 (tutor profile page redesign): **built — lint, typecheck and 506 unit tests pass; local browser check at 390px, 768px and 1440px. Approved and merged 2026-12-23.**
