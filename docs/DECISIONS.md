@@ -689,3 +689,8 @@ D084 kept a course listed forever once any booking or group class had used it, i
 **Problem (2026-12-23, Farhan: admin pages take a long time to load):** Vercel's default region is Washington (`iad1`) and the database is in Sydney, so each database call took 209ms and a new connection 1.8s. Pages make 4 to 31 calls, one after another on a single connection. The queries themselves take a few milliseconds.
 **Decision:** `vercel.json` pins functions to `syd1` (Hobby allows one region). The admin panel gets its own `loading.tsx`, because the shared one sits above the admin menu and never showed on a section click. Each list with item pages has one too.
 **Why not Singapore or Mumbai:** closer to users, but only one trip per page crosses that distance; the 4 to 31 database trips matter more. Moving the database there as well would be faster still, and needs a data migration.
+
+## D093 — Notification bell, read from existing records
+**Decision:** A bell left of the account button for signed-in users. No notification table: the feed is read from the email log, unread chat messages, disputes, tutor review results and, for admins, the queues their role can act on. `User.notificationsSeenAt` is the only new state. It refreshes on page changes, on return to the tab and every 2 minutes.
+**Why:** Every important event is already recorded, so nothing new has to be written at each event, and the bell cannot drift from the emails.
+**Impact:** A new user-facing email type needs a line in `src/lib/notifications.ts` to appear. Seen is per account, not per item. Not shown: tutor meet-link changes. The admin console has its own layout without the navbar, so the bell is not inside it.
