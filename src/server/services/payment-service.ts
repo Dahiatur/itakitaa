@@ -369,10 +369,10 @@ export async function confirmPayment(
     );
   }
 
-  if (payment.booking.endAt <= now) {
+  if (payment.booking.startAt <= now) {
     throw new ApiError(
-      "SESSION_ALREADY_ENDED",
-      "This session's time has already passed, so it can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
+      "SESSION_ALREADY_STARTED",
+      "This session's start time has passed, so it can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
       409,
     );
   }

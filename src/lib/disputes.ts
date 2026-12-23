@@ -106,7 +106,9 @@ export function validateDisputeSplit(
     };
   }
 
-  if (refundAmount + payoutAmount > amountDue) {
+  // A full release on a discounted booking pays the normal payout even when
+  // that is more than the student sent: itakitaa funds the discount (D070).
+  if (outcome !== "RELEASE_FULL" && refundAmount + payoutAmount > amountDue) {
     return {
       ok: false,
       message: "The refund and payout together can't be more than the student paid.",

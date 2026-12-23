@@ -786,7 +786,7 @@ export default async function BookingDetailPage({
           </div>
         ) : null}
 
-        {booking.status === "CONFIRMED" && !isStudent && booking.endAt > now ? (
+        {booking.status === "CONFIRMED" && !isStudent && booking.startAt > now ? (
           <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
             Need to cancel? Please contact support as soon as possible. The
             student will receive a full refund and no payout is made for this

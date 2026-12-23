@@ -193,3 +193,17 @@ describe("refund queue grouping", () => {
     expect(group.sendToSource).toBe("NONE");
   });
 });
+
+describe("discounted bookings (D070)", () => {
+  it("can still release the tutor's full payout when the discount beats the commission", () => {
+    const result = validateDisputeSplit({
+      outcome: "RELEASE_FULL",
+      refundAmount: 0,
+      payoutAmount: 255,
+      amountDue: 200,
+      tutorPayout: 255,
+    });
+    expect(result).toMatchObject({ ok: true, split: { payoutAmount: 255, platformRetained: -55 } });
+  });
+});
+

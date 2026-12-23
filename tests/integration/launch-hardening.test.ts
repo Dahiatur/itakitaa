@@ -150,14 +150,14 @@ describeWithDatabase("launch hardening: time, money and races", () => {
     },
   );
 
-  it("refuses to confirm a payment after the session has ended", async () => {
+  it("refuses to confirm a payment once the session has started", async () => {
     const booking = await seedBooking({
-      startAt: new Date(now.getTime() - 5 * HOUR),
+      startAt: new Date(now.getTime() - 5 * 60_000),
       status: "PAYMENT_SUBMITTED",
       paymentStatus: "SUBMITTED",
     });
     await expect(confirmPayment(adminId, booking.payment!.id)).rejects.toMatchObject({
-      code: "SESSION_ALREADY_ENDED",
+      code: "SESSION_ALREADY_STARTED",
     });
   });
 
