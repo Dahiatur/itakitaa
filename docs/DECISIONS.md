@@ -698,3 +698,15 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 **Decision:** A bell left of the account button for signed-in users. No notification table: the feed is read from the email log, unread chat messages, disputes, tutor review results and, for admins, the queues their role can act on. `User.notificationsSeenAt` is the only new state. It refreshes on page changes, on return to the tab and every 2 minutes.
 **Why:** Every important event is already recorded, so nothing new has to be written at each event, and the bell cannot drift from the emails.
 **Impact:** A new user-facing email type needs a line in `src/lib/notifications.ts` to appear. Seen is per account, not per item. Not shown: tutor meet-link changes. The admin console has its own layout without the navbar, so the bell is not inside it.
+
+## D094 — Launch test fixes: no money moves at the wrong time, no double booking
+
+**Decision (2026-12-24, from "test the whole website"):**
+- A student or tutor can't cancel a confirmed session once it has started, and a no-show can't be recorded before the start. Admins can still cancel.
+- A payment can't be confirmed after the session has ended. The admin rejects it with "money received", which queues the refund.
+- A discounted student no-show pays the tutor from the full fee, as a completed session does (D070).
+- A tutor's time is locked while a 1-on-1 hold or a group class is created, and a refund TrxID is checked under the same lock as payouts.
+- Each cron task runs on its own; the run still fails (and Sentry alerts) if any task failed.
+- The weekly batch warns when a tutor was blocked, paused or put on fraud watch after it was built.
+- NUL characters are stripped from JSON bodies and search filters (Postgres refuses them).
+

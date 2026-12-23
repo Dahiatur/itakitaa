@@ -168,7 +168,7 @@ export default async function BookingDetailPage({
       : null;
 
   const cancellationQuote =
-    booking.status === "CONFIRMED" && isStudent && booking.endAt > now
+    booking.status === "CONFIRMED" && isStudent && booking.startAt > now
       ? (() => {
           const terms = studentCancellationTerms(booking.startAt, now);
           const amounts = computeCancellationAmounts({

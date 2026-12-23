@@ -119,11 +119,12 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
     return booking;
   }
 
-  async function submittedBooking(amount = 220) {
+  async function submittedBooking(amount = 220, startAt?: Date) {
     const booking = await seedBooking({
       status: "PAYMENT_SUBMITTED",
       paymentStatus: "SUBMITTED",
       amount,
+      startAt,
       reviewExpiresAt: new Date(baseNow.getTime() + 12 * 3_600_000),
     });
     await prisma.payment.update({
@@ -590,7 +591,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
         admin.id,
         booking.id,
         { party: "STUDENT", note: "Student never joined the Meet." },
-        { now: baseNow },
+        { now: booking.startAt },
         prisma,
       );
 
@@ -645,7 +646,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
         admin.id,
         booking.id,
         { party: "TUTOR", note: "Tutor confirmed they could not join." },
-        { now: baseNow },
+        { now: booking.startAt },
         prisma,
       );
 
@@ -762,7 +763,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
         admin.id,
         booking.id,
         { party: "STUDENT", note: "Tutor waited 30 minutes; student never came." },
-        { now: baseNow },
+        { now: booking.startAt },
         prisma,
       );
 
@@ -797,7 +798,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           admin.id,
           booking.id,
           { party: "STUDENT", note: "Tutor waited 30 minutes; student never came." },
-          { now: baseNow },
+          { now: booking.startAt },
           prisma,
         );
         return result.payoutId!;
@@ -882,8 +883,9 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
   it(
     "matches a bKash statement and confirms only the payments it fully backs (D061)",
     async () => {
-      const exact = await submittedBooking(300);
-      const short = await submittedBooking(300);
+      // The statement confirm uses the real clock, so these sessions are ahead of it.
+      const exact = await submittedBooking(300, new Date(Date.now() + 48 * 3_600_000));
+      const short = await submittedBooking(300, new Date(Date.now() + 50 * 3_600_000));
       const [exactPay, shortPay] = await Promise.all([
         prisma.payment.findUniqueOrThrow({ where: { id: exact.payment!.id } }),
         prisma.payment.findUniqueOrThrow({ where: { id: short.payment!.id } }),
@@ -962,7 +964,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           admin.id,
           booking.id,
           { party: "STUDENT" },
-          { now: baseNow },
+          { now: booking.startAt },
           prisma,
         );
         expect(result.amounts.refundAmount).toBe(0);
@@ -991,7 +993,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           admin.id,
           booking.id,
           { party: "TUTOR", note: "Both confirmed by phone that the tutor never came." },
-          { now: baseNow },
+          { now: booking.startAt },
           prisma,
         );
         expect(result.amounts.studentTotalRefund).toBe(320);
@@ -1007,7 +1009,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           admin.id,
           first.id,
           { party: "TUTOR", note: "Tutor told support they forgot the session." },
-          { now: baseNow },
+          { now: first.startAt },
           prisma,
         );
         const pending = await prisma.refund.findMany({
@@ -1044,7 +1046,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
           admin.id,
           second.id,
           { party: "TUTOR", note: "Tutor told support they forgot the session." },
-          { now: baseNow },
+          { now: second.startAt },
           prisma,
         );
         const secondRefund = await prisma.refund.findFirstOrThrow({

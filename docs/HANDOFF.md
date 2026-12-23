@@ -2,7 +2,13 @@
 
 Last updated: 2026-12-23
 
-## Latest: 2026-12-23 — D091 ask for changes
+## Latest: 2026-12-24 — D094 launch test fixes
+
+- `lockTutorTime` (booking-service) must wrap any new path that puts a session on a tutor's calendar. Admin reschedule does not take it yet.
+- Tests that call `markNoShow` must pass a `now` after the session starts.
+- No migration, no new environment variable.
+
+## 2026-12-23 — D091 ask for changes
 
 - `tutor-change-service.ts`, `src/lib/tutor-changes.ts`, `TutorChangeRequest` table. Routes `/api/admin/tutors/[id]/changes` and `.../cancel`.
 - Migration `20261223010000_d091_tutor_change_requests` is additive and must be applied to prod before the code goes live.

@@ -34,6 +34,7 @@ import type {
 } from "@/lib/validation/cohort";
 import {
   activeBookingWhere,
+  lockTutorTime,
   assertStudentCanBook,
   type CreatedBooking,
 } from "@/server/services/booking-service";
@@ -186,12 +187,15 @@ export async function createCohort(
 
   // The tutor can't be in two places: check paid/held 1-on-1 bookings and
   // their other scheduled classes.
+  const created = await client.$transaction(
+    async (tx) => {
+  await lockTutorTime(tx, tutor.id);
   const [bookings, cohorts] = await Promise.all([
-    client.booking.findMany({
+    tx.booking.findMany({
       where: { ...activeBookingWhere(tutor.id, now), cohortId: null },
       select: { startAt: true, endAt: true },
     }),
-    client.cohort.findMany({
+    tx.cohort.findMany({
       where: { tutorId: tutor.id, status: "OPEN", endAt: { gt: now } },
       select: { startAt: true, endAt: true, title: true },
     }),
@@ -211,7 +215,7 @@ export async function createCohort(
     throw new ApiError("TIME_CONFLICT", message, 409, { startTime: message });
   }
 
-  const created = await client.cohort.create({
+  return tx.cohort.create({
     data: {
       code: generateCohortCode(),
       tutorId: tutor.id,
@@ -232,6 +236,9 @@ export async function createCohort(
     },
     select: { id: true, code: true, startAt: true, endAt: true },
   });
+    },
+    { maxWait: 5_000, timeout: 20_000 },
+  );
 
   return created;
 }
@@ -509,13 +516,18 @@ export async function joinCohort(
         });
 
         // Retire this student's own lapsed hold so the unique index is free.
+        const lapsed = {
+          cohortId,
+          studentId,
+          status: "PENDING_PAYMENT" as const,
+          holdExpiresAt: { lte: now },
+        };
+        await tx.payment.updateMany({
+          where: { status: "PENDING", booking: lapsed },
+          data: { status: "FAILED" },
+        });
         await tx.booking.updateMany({
-          where: {
-            cohortId,
-            studentId,
-            status: "PENDING_PAYMENT",
-            holdExpiresAt: { lte: now },
-          },
+          where: lapsed,
           data: {
             status: "EXPIRED",
             cancelledAt: now,

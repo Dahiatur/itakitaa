@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/kit";
 import { AdminTransferActions } from "@/components/admin/AdminTransferActions";
-import { formatBkashNumber, nearsDailyLimit } from "@/lib/payouts";
+import { formatBkashNumber, nearsDailyLimit, PAYOUT_HOLD_LABELS } from "@/lib/payouts";
 import type { BatchView } from "@/server/services/payout-queries";
 
 const day = new Intl.DateTimeFormat("en-BD", {
@@ -108,6 +108,13 @@ export function AdminBatchCard({ batch, actions }: { batch: BatchView; actions: 
                 {t.status === "FAILED" && t.failureReason ? ` · ${t.failureReason}; back to waiting` : ""}
               </p>
             )}
+
+            {t.holdSinceBuilt && !t.numberChangedSinceBuilt ? (
+              <p role="alert" className="mt-2 text-small font-semibold text-danger">
+                Check before you send: {PAYOUT_HOLD_LABELS[t.holdSinceBuilt].toLowerCase()} since this batch was
+                built. If you shouldn&apos;t pay yet, mark it as not sent and it goes back to waiting.
+              </p>
+            ) : null}
 
             {actions && t.status === "PENDING" ? (
               <AdminTransferActions

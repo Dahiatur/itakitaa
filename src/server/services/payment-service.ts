@@ -369,6 +369,14 @@ export async function confirmPayment(
     );
   }
 
+  if (payment.booking.endAt <= now) {
+    throw new ApiError(
+      "SESSION_ALREADY_ENDED",
+      "This session's time has already passed, so it can't be confirmed. Reject the payment and mark the money as received so the student is refunded.",
+      409,
+    );
+  }
+
   if (payment.booking.cohort?.status === "CANCELLED") {
     throw new ApiError(
       "COHORT_CANCELLED",
@@ -741,6 +749,16 @@ export async function cancelConfirmedBooking(
     );
   }
 
+  // Once a class has started, a missed or broken session is a no-show or a
+  // dispute, not a cancellation with a refund. The team can still cancel.
+  if (cancelledBy !== "ADMIN" && booking.startAt <= now) {
+    throw new ApiError(
+      "SESSION_STARTED",
+      "This session has already started, so it can't be cancelled here. If something went wrong, report a problem from the booking page after it ends.",
+      409,
+    );
+  }
+
   const terms =
     cancelledBy === "STUDENT"
       ? studentCancellationTerms(booking.startAt, now)
@@ -922,7 +940,7 @@ export type RefundPaidResult = {
 async function assertRefundTrxIdUnused(
   trxId: string,
   bookingId: string,
-  client: DbClient,
+  client: Prisma.TransactionClient | DbClient,
 ): Promise<void> {
   const [refund, payout, payment] = await Promise.all([
     client.refund.findFirst({
@@ -1018,13 +1036,15 @@ export async function markRefundPaid(
     );
   }
 
-  await assertRefundTrxIdUnused(trxId, refund.bookingId, client);
-
   let refundedAmount = refund.payment.refundedAmount;
   let paymentStatus: string = refund.payment.status;
 
   await client.$transaction(
     async (tx) => {
+      // Same lock as payouts: two sends with one TrxID wait for each other.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trx:${trxId}`}))`;
+      await assertRefundTrxIdUnused(trxId, refund.bookingId, tx);
+
       let nextTotal: number | null = null;
 
       if (refund.kind === "SESSION") {
@@ -1408,6 +1428,14 @@ export async function markNoShow(
     );
   }
 
+  if (booking.startAt > now) {
+    throw new ApiError(
+      "SESSION_NOT_STARTED",
+      "This session hasn't started yet, so nobody has missed it. Cancel the booking instead if it won't happen.",
+      409,
+    );
+  }
+
   // Guided decision (D062): going against the join records, or deciding
   // without any, needs a written reason.
   const evidence = await getAttendanceEvidence(booking.id, now, client);
@@ -1443,15 +1471,17 @@ export async function markNoShow(
   const amounts =
     input.party === "STUDENT"
       ? (() => {
+          // From the full fee, as a completed session is: itakitaa funds
+          // any discount (D070), so what it keeps can be below zero.
           const split = completionSplit(
-            baseAmounts.amountDue,
+            booking.sessionFee,
             booking.commissionPercent,
           );
           return {
             ...baseAmounts,
             tutorCompPercent: 100 - booking.commissionPercent,
             tutorCompensation: split.tutorPayout,
-            platformRetained: split.commission,
+            platformRetained: baseAmounts.amountDue - split.tutorPayout,
           };
         })()
       : baseAmounts;

@@ -380,6 +380,18 @@ export async function assertStudentCanBook(
   }
 }
 
+/**
+ * Everything that takes a tutor's time (1-on-1 holds, group classes) locks the
+ * tutor first and re-checks inside the same transaction, so two requests at
+ * once can't both get an overlapping time.
+ */
+export async function lockTutorTime(
+  tx: Prisma.TransactionClient,
+  tutorId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`tutor-time:${tutorId}`}))`;
+}
+
 export async function createBooking(
   studentId: string,
   input: CreateBookingInput,
@@ -455,6 +467,36 @@ export async function createBooking(
   try {
     const created = await client.$transaction(
       async (tx) => {
+        await lockTutorTime(tx, tutor.id);
+        const overlapping = {
+          startAt: { lt: match.endAt },
+          endAt: { gt: match.startAt },
+        };
+        // The same start is left to the unique index below (D009).
+        const [clashBooking, clashClass] = await Promise.all([
+          tx.booking.findFirst({
+            where: {
+              AND: [
+                activeBookingWhere(tutor.id, now),
+                overlapping,
+                { startAt: { not: match.startAt } },
+              ],
+            },
+            select: { id: true },
+          }),
+          tx.cohort.findFirst({
+            where: { tutorId: tutor.id, status: "OPEN", ...overlapping },
+            select: { id: true },
+          }),
+        ]);
+        if (clashBooking || clashClass) {
+          throw new ApiError(
+            "SLOT_TAKEN",
+            "That slot was just taken. Please pick another time — nothing has been charged.",
+            409,
+          );
+        }
+
         const booking = await tx.booking.create({
           data: {
             code,
