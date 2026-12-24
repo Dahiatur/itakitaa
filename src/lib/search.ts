@@ -76,8 +76,8 @@ function parsePrice(value: string, label: string): {
 export function parseSearchFilters(
   raw: SearchFilterInput,
 ): SearchFilterParseResult {
-  const q = firstValue(raw.q).trim().slice(0, 120);
-  const university = firstValue(raw.university).trim().slice(0, 160);
+  const q = firstValue(raw.q).replaceAll("\0", "").trim().slice(0, 120);
+  const university = firstValue(raw.university).replaceAll("\0", "").trim().slice(0, 160);
   const genderRaw = firstValue(raw.gender).trim().toLowerCase();
   // `female=1` is the old checkbox; shared links still use it.
   const legacyFemale = ["1", "true", "on", "yes"].includes(

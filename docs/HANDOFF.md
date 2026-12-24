@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-24
 
+## Latest: 2026-12-24 — D094 launch test fixes
+
+- `lockTutorTime` (booking-service) must wrap any new path that puts a session on a tutor's calendar. Admin reschedule does not take it yet.
+- Tests that call `markNoShow` must pass a `now` after the session starts.
+- No migration, no new environment variable.
+
 ## 2026-12-24 — D096 security review
 
 - Session cutoffs use `authAt`, never `iat`. Try counters (login, SMS code, admin code) increment before the check.

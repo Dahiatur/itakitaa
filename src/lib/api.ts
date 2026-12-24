@@ -42,7 +42,10 @@ export function jsonError(
 
 export async function readJson(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    // Postgres refuses a NUL character anywhere in a text value.
+    return JSON.parse(await request.text(), (_key, value) =>
+      typeof value === "string" ? value.replaceAll("\0", "") : value,
+    );
   } catch {
     throw new ApiError(
       "INVALID_JSON",

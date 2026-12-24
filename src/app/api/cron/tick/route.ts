@@ -86,47 +86,66 @@ export async function GET(request: Request) {
 
 async function runTasks() {
   const now = new Date();
-  const holds = await expireHolds({ now });
-  const reviews = await expirePaymentReviews({ now });
+  const failed: string[] = [];
+  // One broken row in one task must not stop reminders, auto-release or the
+  // Sunday payout batch. The run still fails at the end, so Sentry alerts.
+  const step = async <T>(name: string, task: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await task();
+    } catch (error) {
+      failed.push(name);
+      logger.error(`Cron task failed: ${name}`, error);
+      return null;
+    }
+  };
+
+  const holds = await step("holds", () => expireHolds({ now }));
+  const reviews = await step("paymentReviews", () => expirePaymentReviews({ now }));
   // Auto-release first so a very old booking completes without also sending
   // a "how did it go?" prompt in the same tick.
-  const autoReleased = await autoCompleteDueBookings({ now });
-  const completionPrompts = await markCompletionPending({ now });
-  const reminders = await sendDueReminders({ now });
-  const reviewRequests = await sendDueReviewRequests({ now });
-  const referrals = await qualifyReferrals({ now });
+  const autoReleased = await step("autoRelease", () => autoCompleteDueBookings({ now }));
+  const completionPrompts = await step("completionPrompts", () => markCompletionPending({ now }));
+  const reminders = await step("reminders", () => sendDueReminders({ now }));
+  const reviewRequests = await step("reviewRequests", () => sendDueReviewRequests({ now }));
+  const referrals = await step("referrals", () => qualifyReferrals({ now }));
   // After auto-release, so classes that finished before Saturday midnight
   // are in this week's batch (D081).
-  const payoutBatch = await buildDueWeeklyBatch({ now });
-  const payoutNumberReminders = await remindMissingPayoutNumbers({ now });
-  const emailRetries = await retryFailedEmails({ now });
+  const payoutBatch = await step("payoutBatch", () => buildDueWeeklyBatch({ now }));
+  const payoutNumberReminders = await step("payoutNumberReminders", () =>
+    remindMissingPayoutNumbers({ now }),
+  );
+  const emailRetries = await step("emailRetries", () => retryFailedEmails({ now }));
+
+  if (failed.length > 0) {
+    throw new Error(`Cron tasks failed: ${failed.join(", ")}`);
+  }
 
   return {
     ranAt: now.toISOString(),
     tasks: {
-      expiredHolds: holds.expired,
-      expiredPaymentReviews: reviews.expired,
-      autoCompletedBookings: autoReleased.completed,
-      autoCompleteErrors: autoReleased.errors,
-      heldForClassCheck: autoReleased.held,
-      completionPromptsSent: completionPrompts.prompted,
-      classCheckSms: completionPrompts.texted,
-      completionsMoved: completionPrompts.moved,
-      remindersSent: reminders.reminders,
-      reminders24h: reminders.sent24h,
-      reminders2h: reminders.sent2h,
-      reminderSms: reminders.sms,
-      reviewRequestsSent: reviewRequests.sent,
-      reviewRequestsDuplicate: reviewRequests.duplicate,
-      reviewRequestsFailed: reviewRequests.failed,
-      referralsQualified: referrals.qualified,
-      referralsHeld: referrals.held,
-      payoutBatchBuilt: payoutBatch.built,
-      payoutBatchTutors: payoutBatch.transfers,
-      payoutsHeld: payoutBatch.held,
-      payoutNumberReminders: payoutNumberReminders.sent,
-      emailsRetried: emailRetries.sent,
-      emailRetryErrors: emailRetries.failed,
+      expiredHolds: holds!.expired,
+      expiredPaymentReviews: reviews!.expired,
+      autoCompletedBookings: autoReleased!.completed,
+      autoCompleteErrors: autoReleased!.errors,
+      heldForClassCheck: autoReleased!.held,
+      completionPromptsSent: completionPrompts!.prompted,
+      classCheckSms: completionPrompts!.texted,
+      completionsMoved: completionPrompts!.moved,
+      remindersSent: reminders!.reminders,
+      reminders24h: reminders!.sent24h,
+      reminders2h: reminders!.sent2h,
+      reminderSms: reminders!.sms,
+      reviewRequestsSent: reviewRequests!.sent,
+      reviewRequestsDuplicate: reviewRequests!.duplicate,
+      reviewRequestsFailed: reviewRequests!.failed,
+      referralsQualified: referrals!.qualified,
+      referralsHeld: referrals!.held,
+      payoutBatchBuilt: payoutBatch!.built,
+      payoutBatchTutors: payoutBatch!.transfers,
+      payoutsHeld: payoutBatch!.held,
+      payoutNumberReminders: payoutNumberReminders!.sent,
+      emailsRetried: emailRetries!.sent,
+      emailRetryErrors: emailRetries!.failed,
     },
   };
 }

@@ -1,7 +1,6 @@
 import type { PaymentStatus, PrismaClient } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
-import { logger } from "@/lib/logger";
 import {
   groupPayoutsByTutor,
   latestWeeklyCutoff,
@@ -181,20 +180,15 @@ export async function buildPayoutBatch(
   );
 }
 
-/** Cron wrapper: never throws, so one bad week can't stop the other tasks. */
+/** The cron tick's entry point. A failure is reported by the tick's own step (D094). */
 export async function buildDueWeeklyBatch(
   options: { now?: Date } = {},
   client: DbClient = prisma,
 ): Promise<{ built: boolean; transfers: number; held: number }> {
-  try {
-    const result = await buildPayoutBatch({ now: options.now }, client);
-    return result.built
-      ? { built: true, transfers: result.transfers, held: result.held }
-      : { built: false, transfers: 0, held: result.held };
-  } catch (error) {
-    logger.error("Weekly payout batch failed to build", error);
-    return { built: false, transfers: 0, held: 0 };
-  }
+  const result = await buildPayoutBatch({ now: options.now }, client);
+  return result.built
+    ? { built: true, transfers: result.transfers, held: result.held }
+    : { built: false, transfers: 0, held: result.held };
 }
 
 async function requireAdmin(adminId: string, client: DbClient) {
