@@ -1,8 +1,13 @@
 # Handoff
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
-## Latest: 2026-12-23 — D091 ask for changes
+## 2026-12-24 — D096 security review
+
+- Session cutoffs use `authAt`, never `iat`. Try counters (login, SMS code, admin code) increment before the check.
+- `npm audit` is clean. No migration.
+
+## 2026-12-23 — D091 ask for changes
 
 - `tutor-change-service.ts`, `src/lib/tutor-changes.ts`, `TutorChangeRequest` table. Routes `/api/admin/tutors/[id]/changes` and `.../cancel`.
 - Migration `20261223010000_d091_tutor_change_requests` is additive and must be applied to prod before the code goes live.

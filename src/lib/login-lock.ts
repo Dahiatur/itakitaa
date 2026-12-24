@@ -12,31 +12,13 @@ export const LOGIN_FAILURE_WINDOW_MINUTES = 60;
 export const ACCOUNT_LOCKED_MESSAGE =
   "Too many wrong passwords, so password login is paused for 15 minutes. Wait, reset your password, or log in with Google.";
 
-export type FailedLoginState =
-  | { locked: false; failedLoginCount: number }
-  | { locked: true; failedLoginCount: 0; lockedUntil: Date };
+/** Failures from before this moment no longer count. */
+export function failureWindowStart(now: Date): Date {
+  return new Date(now.getTime() - LOGIN_FAILURE_WINDOW_MINUTES * 60_000);
+}
 
-/**
- * What to store after one more wrong password. `lastChangeAt` is the row's
- * updatedAt: if nothing touched the account within the window, earlier
- * failures are stale and the count starts again.
- */
-export function nextFailedLoginState(
-  user: { failedLoginCount: number; updatedAt: Date },
-  now: Date,
-): FailedLoginState {
-  const windowStart = now.getTime() - LOGIN_FAILURE_WINDOW_MINUTES * 60_000;
-  const previous = user.updatedAt.getTime() < windowStart ? 0 : user.failedLoginCount;
-  const failedLoginCount = previous + 1;
-
-  if (failedLoginCount >= LOGIN_LOCK_FAILURES) {
-    return {
-      locked: true,
-      failedLoginCount: 0,
-      lockedUntil: new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000),
-    };
-  }
-  return { locked: false, failedLoginCount };
+export function lockEnd(now: Date): Date {
+  return new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000);
 }
 
 export function isLoginLocked(

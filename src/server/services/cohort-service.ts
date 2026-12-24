@@ -34,6 +34,7 @@ import type {
 } from "@/lib/validation/cohort";
 import {
   activeBookingWhere,
+  assertOpenHoldLimit,
   assertStudentCanBook,
   type CreatedBooking,
 } from "@/server/services/booking-service";
@@ -522,6 +523,8 @@ export async function joinCohort(
             cancellationReason: "HOLD_EXPIRED",
           },
         });
+
+        await assertOpenHoldLimit(tx, studentId, now);
 
         const booking = await tx.booking.create({
           data: {

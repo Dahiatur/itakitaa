@@ -3,7 +3,6 @@ import {
   decideGoogleSignIn,
   parseGoogleProfile,
   safeNextPath,
-  sessionCutoff,
   type GoogleIdentity,
   type GoogleLinkCandidate,
 } from "@/lib/google-auth";
@@ -120,10 +119,6 @@ describe("decideGoogleSignIn", () => {
 });
 
 describe("session helpers", () => {
-  it("rounds the session cutoff down to a whole second", () => {
-    expect(sessionCutoff(now).toISOString()).toBe("2026-12-10T12:00:00.000Z");
-  });
-
   it("only allows same-site next paths", () => {
     expect(safeNextPath("/book/rafi")).toBe("/book/rafi");
     expect(safeNextPath("//evil.example")).toBe("/dashboard");

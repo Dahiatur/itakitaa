@@ -8,6 +8,22 @@ export type DbClient = PrismaClient;
 
 export type TrackedEmailResult = "sent" | "duplicate" | "failed";
 
+/** Emails whose link signs someone in or changes where money goes. */
+const SECRET_LINK_TYPES: readonly EmailType[] = [
+  "VERIFY_EMAIL",
+  "RESET_PASSWORD",
+  "PARENT_CONFIRM",
+  "PAYOUT_NUMBER_CONFIRM",
+];
+
+/**
+ * The body is kept only so a failed send can be retried. Once sent, one that
+ * carries such a link is dropped, so the database holds no usable links (D096).
+ */
+export function sentBodyUpdate(type: EmailType): { html?: null; text?: null } {
+  return SECRET_LINK_TYPES.includes(type) ? { html: null, text: null } : {};
+}
+
 export type TrackedEmailInput = {
   dedupeKey: string;
   type: EmailType;
@@ -75,6 +91,7 @@ export async function sendTrackedEmail(
           sentAt: new Date(),
           attempts: { increment: 1 },
           lastError: null,
+          ...sentBodyUpdate(input.type),
         },
       })
       .catch((error: unknown) => {
