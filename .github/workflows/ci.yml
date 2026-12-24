@@ -67,3 +67,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Same database tests over the driver the Cloudflare build uses (D100).
+      - name: Integration tests (Cloudflare driver)
+        run: npm run test:integration:workers
+
+      - name: Build for Cloudflare
+        run: npm run cf:build

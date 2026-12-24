@@ -143,6 +143,8 @@ describe("setting guards", () => {
   it("tells production from preview deployments", () => {
     expect(isProductionDeployment(env({ VERCEL_ENV: "production" }))).toBe(true);
     expect(isProductionDeployment(env({ VERCEL_ENV: "preview", NODE_ENV: "production" }))).toBe(false);
+    // A test copy on Cloudflare (D100).
+    expect(isProductionDeployment(env({ NEXT_PUBLIC_DEPLOY_ENV: "preview", NODE_ENV: "production" }))).toBe(false);
     expect(isProductionDeployment(env({ NODE_ENV: "production" }))).toBe(true);
     expect(isProductionDeployment(env({ NODE_ENV: "development" }))).toBe(false);
   });

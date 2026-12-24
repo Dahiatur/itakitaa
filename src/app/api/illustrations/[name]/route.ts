@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { normalizeHex } from "@/lib/color";
 import { isIllustrationName, recolorIllustration } from "@/lib/illustrations";
+import { readPublicFile } from "@/lib/public-file";
 
 /**
  * Serves an illustration in the colours the Design section picked (D060).
@@ -19,8 +18,7 @@ export async function GET(
   if (!isIllustrationName(name) || !brand || !highlight) {
     return new Response("Not found", { status: 404 });
   }
-  const file = path.join(process.cwd(), "public", "illustrations", `${name}.svg`);
-  const svg = await readFile(file, "utf8");
+  const svg = await readPublicFile(`illustrations/${name}.svg`);
   return new Response(recolorIllustration(svg, { brand, highlight }), {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",

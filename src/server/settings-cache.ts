@@ -2,6 +2,7 @@ import { cache } from "react";
 import { revalidateTag, unstable_cache } from "next/cache";
 import type { CommissionRates } from "@/config/payments";
 import { prisma } from "@/lib/db";
+import { isProductionDeployment } from "@/lib/env";
 import {
   readPlatformSettings,
   type PlatformSettings,
@@ -38,7 +39,7 @@ export async function isSampleContentOn(): Promise<boolean> {
   // A preview build can force sample content on with SAMPLE_CONTENT=on, so a
   // design preview has something to show without touching the shared
   // database setting. Production always follows the admin setting.
-  if (process.env.VERCEL_ENV !== "production" && process.env.SAMPLE_CONTENT === "on") return true;
+  if (!isProductionDeployment() && process.env.SAMPLE_CONTENT === "on") return true;
   return (await getPlatformSettings()).sampleContent;
 }
 

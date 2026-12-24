@@ -11,7 +11,16 @@ export async function GET() {
   const startedAt = Date.now();
 
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    const [row] = await prisma.$queryRaw<{ timeZone: string }[]>`
+      SELECT current_setting('TimeZone') AS "timeZone"`;
+    // The database driver used on Cloudflare saves every time wrongly unless
+    // the database runs in UTC (D100).
+    if (process.env.DEPLOY_TARGET === "cloudflare" && !/^(Etc\/)?UTC$/.test(row?.timeZone ?? "")) {
+      return NextResponse.json(
+        { ok: false, status: "degraded", db: "not-utc", time: new Date().toISOString() },
+        { status: 503, headers: NO_STORE },
+      );
+    }
     return NextResponse.json(
       {
         ok: true,

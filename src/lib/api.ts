@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { clientIp } from "@/lib/client-ip";
 import { getAppUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
@@ -91,9 +92,7 @@ export function assertSameOrigin(request: Request): void {
 }
 
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") || "unknown";
+  return clientIp((name) => request.headers.get(name)) ?? "unknown";
 }
 
 export function handleApiError(error: unknown) {

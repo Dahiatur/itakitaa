@@ -9,11 +9,15 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
+    "cf:build": "node scripts/cloudflare.mjs build",
+    "cf:preview": "node scripts/cloudflare.mjs preview",
+    "cf:deploy": "node scripts/cloudflare.mjs deploy",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit",
     "test:watch": "vitest",
     "test:integration": "vitest run tests/integration --no-file-parallelism",
+    "test:integration:workers": "node scripts/cloudflare.mjs test",
     "check:launch": "tsx scripts/check-launch.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -24,14 +28,16 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
-    "@prisma/client": "5.22.0",
+    "@prisma/adapter-pg": "6.19.3",
+    "@prisma/client": "6.19.3",
     "@sentry/nextjs": "11.27.0",
     "bcryptjs": "2.4.3",
     "fflate": "0.8.4",
     "luxon": "3.5.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "next-auth": "4.24.15",
     "nodemailer": "^10.6.6",
+    "pg": "8.23.1",
     "pusher": "5.3.4",
     "pusher-js": "8.6.0",
     "qrcode": "^1.5.4",
@@ -43,29 +49,32 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/bcryptjs": "2.4.6",
     "@types/luxon": "3.4.2",
     "@types/node": "22.20.5",
     "@types/nodemailer": "^8.0.2",
+    "@types/pg": "8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "dotenv": "16.4.7",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.3",
     "postcss": "8.5.31",
-    "prisma": "5.22.0",
+    "prisma": "6.19.3",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite": "8.4.6",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "wrangler": "4.177.0"
   },
   "allowScripts": {
-    "@prisma/client@5.22.0": true,
-    "@prisma/engines@5.22.0": true,
-    "prisma@5.22.0": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
     "unrs-resolver@1.12.2": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true
@@ -73,6 +82,11 @@
   "overrides": {
     "next-auth": {
       "nodemailer": "$nodemailer"
-    }
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.3",
+      "effect": "3.22.6"
+    },
+    "terser": "5.51.4"
   }
 }

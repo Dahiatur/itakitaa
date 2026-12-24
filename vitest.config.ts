@@ -1,6 +1,9 @@
 import path from "path";
 import { defineConfig } from "vitest/config";
 
+// Set by `npm run test:integration:workers`: run on the Cloudflare driver (D100).
+const workersDriver = process.env.DEPLOY_TARGET === "cloudflare";
+
 export default defineConfig({
   test: {
     environment: "node",
@@ -13,6 +16,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      ...(workersDriver && {
+        "@prisma/client": path.resolve(__dirname, "./tests/support/adapter-prisma-client.ts"),
+      }),
     },
   },
 });

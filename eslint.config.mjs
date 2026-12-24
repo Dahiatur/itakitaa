@@ -3,7 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 const eslintConfig = [
   ...nextVitals,
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts", ".claude/**"],
+    ignores: [".next/**", ".open-next/**", "node_modules/**", "next-env.d.ts", ".claude/**"],
   },
 ];
 

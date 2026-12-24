@@ -1,3 +1,4 @@
+import { isProductionDeployment } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
 /**
@@ -13,7 +14,7 @@ export type BackupCheck = "skipped" | "fresh" | "stale" | "never" | "unknown";
 
 export async function checkBackupFreshness({
   now,
-  enabled = process.env.VERCEL_ENV === "production",
+  enabled = isProductionDeployment(),
   fetcher = fetch,
 }: {
   now: Date;

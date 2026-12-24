@@ -271,9 +271,11 @@ export function getGoogleAuthConfig(): {
 
 /**
  * True on the live site: Vercel's production environment, or a production
- * build outside Vercel. Preview deployments are not production.
+ * build outside Vercel. Preview deployments are not production. A test copy on
+ * Cloudflare says so with NEXT_PUBLIC_DEPLOY_ENV=preview (D100).
  */
 export function isProductionDeployment(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.VERCEL_ENV) return env.VERCEL_ENV === "production";
+  const deployment = env.VERCEL_ENV || env.NEXT_PUBLIC_DEPLOY_ENV;
+  if (deployment) return deployment === "production";
   return env.NODE_ENV === "production";
 }

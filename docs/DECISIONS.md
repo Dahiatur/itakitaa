@@ -743,3 +743,12 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - Failures: GitHub emails on a failed run; the cron tick logs an error (Sentry email) when the last success is over 36 hours old.
 - Runs outside the app, so a problem with the website or its keys does not take the backups with it. The same dump loads into any Postgres.
 **Impact:** no migration. Off until the repository variable `BACKUP_ENABLED` is `true`. Not covered: R2 files, Vercel environment variables, the Supabase `pg_cron` job and Vault secret.
+
+## D100 — One codebase that also runs on Cloudflare Workers
+
+**Decision (2026-12-24, Farhan):** prepare the code to move from Vercel to Cloudflare Workers before paying for Workers. Vercel stays the live host until a test copy passes. Database (Supabase) and files (R2) stay where they are. Steps and differences are in `docs/CLOUDFLARE.md`.
+- **Adapter:** OpenNext (`@opennextjs/cloudflare`), which needs Next.js 16.5.2 or newer.
+- **Prisma 6 with two engines.** Vercel keeps the native engine. Workers can't run it, so their build uses the engine-free client over `pg`, one client per request. Sharing one driver would have changed the live site's database connection for no gain today.
+- **No page cache on Cloudflare.** Every page renders on request, so the only cached value is the platform settings, now read each time there.
+- **Found while testing:** Pusher's HTTP client and Sentry's browser tunnel fail on Workers; the `pg` driver saves wrong times unless the database is in UTC, and reports unique violations in another shape; `x-forwarded-for` can be faked on Cloudflare; Hyperdrive caches reads by default and must have that off.
+**Impact:** no migration. One new variable, `NEXT_PUBLIC_DEPLOY_ENV`, used only on Cloudflare.

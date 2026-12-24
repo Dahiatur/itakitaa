@@ -1,0 +1,26 @@
+{
+  // Cloudflare Workers (D100). Setup steps: docs/CLOUDFLARE.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "itakitaa",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Run next to the database in Sydney, like "regions" in vercel.json (D092).
+  "placement": { "region": "aws:ap-southeast-2" },
+  "observability": { "enabled": true },
+  "vars": { "NEXT_PUBLIC_DEPLOY_ENV": "production" },
+  // The live site's Hyperdrive goes here (docs/CLOUDFLARE.md):
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<live id>" }],
+  "env": {
+    // The test copy, deployed as "itakitaa-preview". Bindings are not shared
+    // with the live site, so give it its own database here.
+    "preview": {
+      "vars": { "NEXT_PUBLIC_DEPLOY_ENV": "preview" }
+      // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<test database id>" }]
+    }
+  }
+}
