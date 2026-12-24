@@ -59,7 +59,7 @@ export async function sendPhoneCode(
 
   const user = await client.user.findUnique({
     where: { id: userId },
-    select: { id: true, phone: true },
+    select: { id: true, phone: true, phoneVerifiedAt: true },
   });
   if (!user) {
     throw new ApiError("UNAUTHENTICATED", "Please log in to continue.", 401);
@@ -94,7 +94,10 @@ export async function sendPhoneCode(
     const sentToNumber = await tx.phoneVerificationCode.count({
       where: { phone, createdAt: { gte: since } },
     });
-    if (Math.max(recent.length, sentToNumber) >= PHONE_CODE_DAILY_LIMIT) {
+    // Someone who has proved the number is theirs is only held to their own
+    // count, so another account on it can't lock them out of logging in.
+    const used = user.phoneVerifiedAt ? recent.length : Math.max(recent.length, sentToNumber);
+    if (used >= PHONE_CODE_DAILY_LIMIT) {
       throw new ApiError(
         "RATE_LIMITED",
         "We've sent several codes today. Please try again tomorrow, or contact support if the SMS isn't arriving.",
@@ -116,7 +119,7 @@ export async function sendPhoneCode(
       },
     });
     return false;
-  });
+  }, { maxWait: 5_000, timeout: 20_000 });
   if (coolingDown) return { sent: false, cooldown: true, maskedPhone };
 
   await (options.send ?? sendSms)({ to: user.phone, text: phoneCodeText(code) });

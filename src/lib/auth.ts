@@ -81,28 +81,35 @@ async function findUserForLogin(email: string) {
   throw lastError;
 }
 
-/** Counts one password try and returns its number in the current window. */
-async function claimLoginAttempt(user: { id: string }): Promise<number> {
+/**
+ * Counts one password try and returns its number in the current window, or
+ * null if the account is locked. One statement, so a request that read the
+ * account before another one locked it can't slip in another try.
+ */
+async function claimLoginAttempt(user: { id: string }): Promise<number | null> {
+  const now = new Date();
   // Old failures stop counting. Conditional, so only one of several parallel
   // requests resets and the others count on top of it.
   await prisma.user.updateMany({
-    where: { id: user.id, updatedAt: { lt: failureWindowStart(new Date()) } },
+    where: { id: user.id, updatedAt: { lt: failureWindowStart(now) } },
     data: { failedLoginCount: 0 },
   });
-  const row = await prisma.user.update({
-    where: { id: user.id },
-    data: { failedLoginCount: { increment: 1 } },
-    select: { failedLoginCount: true },
-  });
-  return row.failedLoginCount;
+  const rows = await prisma.$queryRaw<{ failedLoginCount: number }[]>`
+    UPDATE "User" SET "failedLoginCount" = "failedLoginCount" + 1, "updatedAt" = ${now}
+    WHERE "id" = ${user.id} AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now})
+    RETURNING "failedLoginCount"`;
+  return rows[0]?.failedLoginCount ?? null;
 }
 
 async function lockLogin(user: { id: string; email: string; name: string; role: string }): Promise<void> {
-  const lockedUntil = lockEnd(new Date());
-  await prisma.user.update({
-    where: { id: user.id },
+  const now = new Date();
+  const lockedUntil = lockEnd(now);
+  // Only the request that sets the lock logs it and emails the owner.
+  const set = await prisma.user.updateMany({
+    where: { id: user.id, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
     data: { failedLoginCount: 0, lockedUntil },
   });
+  if (set.count === 0) return;
   logger.warn("Password login locked", { userId: user.id, role: user.role });
 
   // Tell the owner, and leave a trail for admin accounts (D079). Neither may
@@ -148,22 +155,27 @@ export async function checkPasswordLogin(email: string, password: string) {
   // The try is counted before the password is checked, so parallel guesses
   // can't get more than the limit between them.
   const attempt = await claimLoginAttempt(user);
-  if (attempt > LOGIN_LOCK_FAILURES) throw locked();
+  if (attempt === null) throw locked();
+  if (attempt > LOGIN_LOCK_FAILURES) {
+    await lockLogin(user);
+    throw locked();
+  }
 
   if (!(await bcrypt.compare(password, user.passwordHash))) {
     if (attempt === LOGIN_LOCK_FAILURES) await lockLogin(user);
     return null;
   }
 
-  if (user.isBanned) return null;
-  if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
-    return null;
-  }
-
+  // The password was right, so the count starts again, restricted or not.
   await prisma.user.update({
     where: { id: user.id },
     data: { failedLoginCount: 0, lockedUntil: null },
   });
+
+  if (user.isBanned) return null;
+  if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
+    return null;
+  }
 
   return user;
 }
@@ -197,6 +209,9 @@ async function applySessionUpdate(token: JWT, data: unknown): Promise<JWT> {
       token.role = user.role as AppRole;
       token.phoneCodeVerified = false;
       startLogin(token);
+      // The login happened at the Google step. A saved copy of this half-done
+      // sign-up must not count as a fresh login later (D096).
+      token.authAt = token.pendingGoogle.authAt ?? 0;
       delete token.pendingGoogle;
     }
     return token;
@@ -324,6 +339,7 @@ export const authOptions: NextAuthOptions = {
             sub: identity.sub,
             email: identity.email,
             name: identity.name,
+            authAt: Date.now(),
           };
         }
         // Students still confirm a Google login with an SMS code when that is on.

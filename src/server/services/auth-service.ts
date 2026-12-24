@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
-import { sessionCutoff } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import {
   generateToken,
@@ -345,8 +344,7 @@ export async function changePassword(
       where: { id: userId },
       data: {
         passwordHash,
-        // Whole seconds, matching the JWT iat, so the next login stays valid.
-        sessionInvalidBefore: sessionCutoff(now),
+        sessionInvalidBefore: now,
         failedLoginCount: 0,
         lockedUntil: null,
       },

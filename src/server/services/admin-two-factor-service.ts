@@ -17,7 +17,6 @@ import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
 import { sendEmail } from "@/lib/email/provider";
 import { adminSecurityAlertEmail } from "@/lib/email/templates";
-import { sessionCutoff } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import { formatSecretForTyping, generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
 import { keyedHash, openSecret, sealSecret } from "@/server/secret-box";
@@ -176,13 +175,19 @@ async function pauseCodeStep(user: TwoFactorUser, now: Date, client: DbClient): 
  */
 async function claimCodeAttempt(user: TwoFactorUser, now: Date, client: DbClient): Promise<number> {
   assertNotPaused(user, now);
-  const row = await client.user.update({
-    where: { id: user.id },
-    data: { totpFailedCount: { increment: 1 } },
-    select: { totpFailedCount: true },
-  });
-  if (row.totpFailedCount > ADMIN_CODE_MAX_FAILURES) return pauseCodeStep(user, now, client);
-  return row.totpFailedCount;
+  // One statement, so a request that read the account before another one
+  // paused it can't slip in another try.
+  const rows = await client.$queryRaw<{ totpFailedCount: number }[]>`
+    UPDATE "User" SET "totpFailedCount" = "totpFailedCount" + 1, "updatedAt" = ${now}
+    WHERE "id" = ${user.id} AND ("totpLockedUntil" IS NULL OR "totpLockedUntil" <= ${now})
+    RETURNING "totpFailedCount"`;
+  const attempt = rows[0]?.totpFailedCount;
+  if (attempt === undefined) {
+    const fresh = await loadUser(user.id, client);
+    throw new ApiError("TWO_FACTOR_PAUSED", pausedMessage(fresh.totpLockedUntil ?? now), 429);
+  }
+  if (attempt > ADMIN_CODE_MAX_FAILURES) return pauseCodeStep(user, now, client);
+  return attempt;
 }
 
 async function recordWrongCode(user: TwoFactorUser, attempt: number, now: Date, client: DbClient): Promise<never> {
@@ -396,7 +401,7 @@ export async function cancelPhoneChange(userId: string, client: DbClient = prism
 /** Ends every login of this admin, this one included. */
 export async function signOutEverywhere(userId: string, client: DbClient = prisma): Promise<void> {
   const user = await loadUser(userId, client);
-  await client.user.update({ where: { id: user.id }, data: { sessionInvalidBefore: sessionCutoff(new Date()) } });
+  await client.user.update({ where: { id: user.id }, data: { sessionInvalidBefore: new Date() } });
   await audit(client, { actorId: user.id, action: "ADMIN_SIGNED_OUT_EVERYWHERE", userId: user.id });
 }
 
@@ -438,7 +443,7 @@ export async function resetTwoFactorFor(
         totpLastStep: null,
         totpFailedCount: 0,
         totpLockedUntil: null,
-        sessionInvalidBefore: sessionCutoff(now),
+        sessionInvalidBefore: now,
       },
     });
     // Unused codes stop working; the rows stay as a record.

@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { sendEmail } from "@/lib/email/provider";
+import { sentBodyUpdate } from "@/lib/email/tracked";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
@@ -77,6 +78,7 @@ export async function retryFailedEmails(
           status: "SENT",
           sentAt: now,
           lastError: null,
+          ...sentBodyUpdate(log.type),
         },
       });
       sent += 1;

@@ -41,7 +41,7 @@ declare module "next-auth/jwt" {
     role?: AppRole;
     iat?: number;
     phoneCodeVerified?: boolean;
-    pendingGoogle?: { sub: string; email: string; name: string };
+    pendingGoogle?: { sub: string; email: string; name: string; authAt?: number };
     updateError?: string;
     authAt?: number;
     adminVerifiedAt?: number;

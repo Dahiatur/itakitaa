@@ -92,14 +92,6 @@ export function decideGoogleSignIn(
   };
 }
 
-/**
- * Sessions issued before this moment stop working. JWT `iat` is in whole
- * seconds, so round down to keep the session being issued right now valid.
- */
-export function sessionCutoff(now: Date): Date {
-  return new Date(Math.floor(now.getTime() / 1000) * 1000);
-}
-
 export function safeNextPath(value: string | null | undefined): string {
   // Browsers drop tabs and newlines and read "\" as "/", so any of them can
   // turn a path into another site's address (D096).

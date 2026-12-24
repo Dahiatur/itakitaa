@@ -6,7 +6,6 @@ import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import {
   decideGoogleSignIn,
-  sessionCutoff,
   type GoogleIdentity,
   type GoogleRejectReason,
 } from "@/lib/google-auth";
@@ -68,7 +67,7 @@ export async function resolveGoogleSignIn(
       if (decision.claimUnverified) {
         data.emailVerifiedAt = now;
         data.passwordHash = await unusablePasswordHash();
-        data.sessionInvalidBefore = sessionCutoff(now);
+        data.sessionInvalidBefore = now;
         data.failedLoginCount = 0;
         data.lockedUntil = null;
       }
