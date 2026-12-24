@@ -54,13 +54,10 @@ export const getCurrentUser = cache(
       return null;
     }
 
-    if (
-      user.sessionInvalidBefore &&
-      typeof session.iat === "number" &&
-      session.iat * 1000 < user.sessionInvalidBefore.getTime()
-    ) {
-      return null;
-    }
+    // Signed out by a password change, reset, ban or suspension. Uses the
+    // login time, not the JWT's `iat`: NextAuth re-issues the token on every
+    // session read, which would move `iat` past the cutoff (D096).
+    if (loggedInBefore(session.authAt, user.sessionInvalidBefore)) return null;
 
     // Admins (D080): signed in within 12 hours, two-factor code accepted, and
     // not signed out everywhere since. Uses the role in the database, so a
@@ -69,7 +66,6 @@ export const getCurrentUser = cache(
       if (adminSessionState({ role: user.role, authAt: session.authAt, adminVerifiedAt: session.adminVerifiedAt }, Date.now()) !== "verified") {
         return null;
       }
-      if (loggedInBefore(session.authAt, user.sessionInvalidBefore)) return null;
     }
 
     return user;

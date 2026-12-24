@@ -17,7 +17,6 @@ import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/env";
 import { sendEmail } from "@/lib/email/provider";
 import { adminSecurityAlertEmail } from "@/lib/email/templates";
-import { sessionCutoff } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import { formatSecretForTyping, generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
 import { keyedHash, openSecret, sealSecret } from "@/server/secret-box";
@@ -147,14 +146,14 @@ function assertNotPaused(user: TwoFactorUser, now: Date) {
 }
 
 /** Counts a wrong code; the fifth in a row pauses the code step. */
-async function recordWrongCode(user: TwoFactorUser, now: Date, client: DbClient): Promise<never> {
-  const failures = user.totpFailedCount + 1;
-  if (failures >= ADMIN_CODE_MAX_FAILURES) {
-    const until = new Date(now.getTime() + ADMIN_CODE_LOCK_MINUTES * 60_000);
-    await client.user.update({
-      where: { id: user.id },
-      data: { totpFailedCount: 0, totpLockedUntil: until },
-    });
+async function pauseCodeStep(user: TwoFactorUser, now: Date, client: DbClient): Promise<never> {
+  const until = new Date(now.getTime() + ADMIN_CODE_LOCK_MINUTES * 60_000);
+  // Only the request that turns the pause on logs it and sends the alert.
+  const paused = await client.user.updateMany({
+    where: { id: user.id, OR: [{ totpLockedUntil: null }, { totpLockedUntil: { lte: now } }] },
+    data: { totpFailedCount: 0, totpLockedUntil: until },
+  });
+  if (paused.count > 0) {
     await audit(client, {
       actorId: null,
       action: "ADMIN_2FA_PAUSED",
@@ -166,9 +165,33 @@ async function recordWrongCode(user: TwoFactorUser, now: Date, client: DbClient)
       "Too many wrong codes",
       `Someone typed ${ADMIN_CODE_MAX_FAILURES} wrong two-factor codes in a row, so the code step is paused for ${ADMIN_CODE_LOCK_MINUTES} minutes. They already had your password or Google login.`,
     );
-    throw new ApiError("TWO_FACTOR_PAUSED", pausedMessage(until), 429);
   }
-  await client.user.update({ where: { id: user.id }, data: { totpFailedCount: failures } });
+  throw new ApiError("TWO_FACTOR_PAUSED", pausedMessage(until), 429);
+}
+
+/**
+ * Counts this try before the code is checked, so parallel guesses can't get
+ * more than the limit between them (D096). A right code resets the count.
+ */
+async function claimCodeAttempt(user: TwoFactorUser, now: Date, client: DbClient): Promise<number> {
+  assertNotPaused(user, now);
+  // One statement, so a request that read the account before another one
+  // paused it can't slip in another try.
+  const rows = await client.$queryRaw<{ totpFailedCount: number }[]>`
+    UPDATE "User" SET "totpFailedCount" = "totpFailedCount" + 1, "updatedAt" = ${now}
+    WHERE "id" = ${user.id} AND ("totpLockedUntil" IS NULL OR "totpLockedUntil" <= ${now})
+    RETURNING "totpFailedCount"`;
+  const attempt = rows[0]?.totpFailedCount;
+  if (attempt === undefined) {
+    const fresh = await loadUser(user.id, client);
+    throw new ApiError("TWO_FACTOR_PAUSED", pausedMessage(fresh.totpLockedUntil ?? now), 429);
+  }
+  if (attempt > ADMIN_CODE_MAX_FAILURES) return pauseCodeStep(user, now, client);
+  return attempt;
+}
+
+async function recordWrongCode(user: TwoFactorUser, attempt: number, now: Date, client: DbClient): Promise<never> {
+  if (attempt >= ADMIN_CODE_MAX_FAILURES) return pauseCodeStep(user, now, client);
   throw new ApiError(
     "CODE_INCORRECT",
     "That code doesn't match. Check the app shows itakitaa and try the newest code.",
@@ -176,18 +199,15 @@ async function recordWrongCode(user: TwoFactorUser, now: Date, client: DbClient)
   );
 }
 
-/**
- * Checks a code against the active secret and records it as used. Throws
- * CODE_INCORRECT or TWO_FACTOR_PAUSED.
- */
 async function consumeCode(user: TwoFactorUser, code: string, now: Date, client: DbClient): Promise<void> {
   assertNotPaused(user, now);
   const secret = user.totpSecretEnc ? openSecret(user.totpSecretEnc) : null;
   if (!secret) {
     throw new ApiError("TWO_FACTOR_NOT_SET_UP", "Two-factor login isn't set up on this account yet.", 409);
   }
+  const attempt = await claimCodeAttempt(user, now, client);
   const step = verifyTotp(secret, code.trim(), now, user.totpLastStep);
-  if (step === null) return recordWrongCode(user, now, client);
+  if (step === null) return recordWrongCode(user, attempt, now, client);
 
   // Guarded: two requests racing with the same code can't both pass.
   const updated = await client.user.updateMany({
@@ -197,7 +217,7 @@ async function consumeCode(user: TwoFactorUser, code: string, now: Date, client:
     },
     data: { totpLastStep: step, totpFailedCount: 0, totpLockedUntil: null },
   });
-  if (updated.count === 0) return recordWrongCode(user, now, client);
+  if (updated.count === 0) return recordWrongCode(user, attempt, now, client);
 }
 
 export async function getTwoFactorStatus(userId: string, client: DbClient = prisma): Promise<TwoFactorStatus> {
@@ -256,8 +276,9 @@ export async function checkAdminLoginCode(
     if (!pending) {
       throw new ApiError("TWO_FACTOR_NOT_SET_UP", "Please scan the QR code first.", 409);
     }
+    const attempt = await claimCodeAttempt(user, now, client);
     const step = verifyTotp(pending, (input.code ?? "").trim(), now);
-    if (step === null) return recordWrongCode(user, now, client);
+    if (step === null) return recordWrongCode(user, attempt, now, client);
 
     await client.$transaction(async (tx) => {
       const updated = await tx.user.updateMany({
@@ -282,13 +303,14 @@ export async function checkAdminLoginCode(
   }
 
   if (input.recoveryCode) {
-    if (!looksLikeRecoveryCode(input.recoveryCode)) return recordWrongCode(user, now, client);
+    const attempt = await claimCodeAttempt(user, now, client);
+    if (!looksLikeRecoveryCode(input.recoveryCode)) return recordWrongCode(user, attempt, now, client);
     const codeHash = keyedHash(normalizeRecoveryCode(input.recoveryCode));
     const used = await client.adminRecoveryCode.updateMany({
       where: { userId: user.id, codeHash, usedAt: null },
       data: { usedAt: now },
     });
-    if (used.count === 0) return recordWrongCode(user, now, client);
+    if (used.count === 0) return recordWrongCode(user, attempt, now, client);
     await client.user.update({ where: { id: user.id }, data: { totpFailedCount: 0, totpLockedUntil: null } });
     const left = await client.adminRecoveryCode.count({ where: { userId: user.id, usedAt: null } });
     await audit(client, { actorId: user.id, action: "ADMIN_2FA_RECOVERY_USED", userId: user.id, metadata: { codesLeft: left } });
@@ -346,8 +368,9 @@ export async function confirmPhoneChange(
   if (!user.totpEnabledAt || !pending) {
     throw new ApiError("NO_PHONE_CHANGE", "Start the phone change again from the Security page.", 409);
   }
+  const attempt = await claimCodeAttempt(user, now, client);
   const step = verifyTotp(pending, code.trim(), now);
-  if (step === null) return recordWrongCode(user, now, client);
+  if (step === null) return recordWrongCode(user, attempt, now, client);
 
   await client.$transaction(async (tx) => {
     const updated = await tx.user.updateMany({
@@ -357,6 +380,7 @@ export async function confirmPhoneChange(
         totpPendingSecretEnc: null,
         totpLastStep: step,
         totpFailedCount: 0,
+        totpLockedUntil: null,
       },
     });
     if (updated.count === 0) {
@@ -377,7 +401,7 @@ export async function cancelPhoneChange(userId: string, client: DbClient = prism
 /** Ends every login of this admin, this one included. */
 export async function signOutEverywhere(userId: string, client: DbClient = prisma): Promise<void> {
   const user = await loadUser(userId, client);
-  await client.user.update({ where: { id: user.id }, data: { sessionInvalidBefore: sessionCutoff(new Date()) } });
+  await client.user.update({ where: { id: user.id }, data: { sessionInvalidBefore: new Date() } });
   await audit(client, { actorId: user.id, action: "ADMIN_SIGNED_OUT_EVERYWHERE", userId: user.id });
 }
 
@@ -419,7 +443,7 @@ export async function resetTwoFactorFor(
         totpLastStep: null,
         totpFailedCount: 0,
         totpLockedUntil: null,
-        sessionInvalidBefore: sessionCutoff(now),
+        sessionInvalidBefore: now,
       },
     });
     // Unused codes stop working; the rows stay as a record.

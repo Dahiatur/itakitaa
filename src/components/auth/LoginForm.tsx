@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { postJson } from "@/lib/client-api";
+import { safeNextPath } from "@/lib/google-auth";
 import { ACCOUNT_LOCKED_MESSAGE } from "@/lib/login-lock";
 import { ADMIN_SESSION_ENDED_MESSAGE, adminCodePath } from "@/lib/admin-session";
 
@@ -21,6 +22,7 @@ type LoginCodeResponse = {
 
 const codeErrors: Record<string, string> = {
   PHONE_CODE_REQUIRED: "Enter the 6-digit code from the SMS.",
+  RATE_LIMITED: "Too many login attempts. Please wait a while and try again.",
   CODE_INCORRECT: "That code is incorrect. Please check the SMS and try again.",
   CODE_EXPIRED: "That code has expired. Select “Send a new code”.",
   TOO_MANY_ATTEMPTS: "Too many incorrect attempts. Select “Send a new code”.",
@@ -64,10 +66,7 @@ export function LoginForm({
       : null,
   );
 
-  const safeCallback =
-    callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-      ? callbackUrl
-      : "/dashboard";
+  const safeCallback = safeNextPath(callbackUrl);
 
   async function requestCode(): Promise<LoginCodeResponse | null> {
     const result = await postJson<LoginCodeResponse>("/api/auth/login-code", {

@@ -10,12 +10,15 @@ import { parseGoogleProfile } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import {
   ACCOUNT_LOCKED_MESSAGE,
+  LOGIN_LOCK_FAILURES,
+  failureWindowStart,
   isLoginLocked,
-  nextFailedLoginState,
+  lockEnd,
 } from "@/lib/login-lock";
 import { sendAccountLockedEmail } from "@/lib/email/auth-emails";
 import { loginSchema } from "@/lib/validation/auth";
 import { ApiError } from "@/lib/api";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   loginCodeRequired,
   verifyPhoneCode,
@@ -78,28 +81,35 @@ async function findUserForLogin(email: string) {
   throw lastError;
 }
 
-async function recordFailedLogin(user: {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-  failedLoginCount: number;
-  updatedAt: Date;
-}): Promise<void> {
+/**
+ * Counts one password try and returns its number in the current window, or
+ * null if the account is locked. One statement, so a request that read the
+ * account before another one locked it can't slip in another try.
+ */
+async function claimLoginAttempt(user: { id: string }): Promise<number | null> {
   const now = new Date();
-  const next = nextFailedLoginState(user, now);
-  if (!next.locked) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginCount: next.failedLoginCount },
-    });
-    return;
-  }
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { failedLoginCount: 0, lockedUntil: next.lockedUntil },
+  // Old failures stop counting. Conditional, so only one of several parallel
+  // requests resets and the others count on top of it.
+  await prisma.user.updateMany({
+    where: { id: user.id, updatedAt: { lt: failureWindowStart(now) } },
+    data: { failedLoginCount: 0 },
   });
+  const rows = await prisma.$queryRaw<{ failedLoginCount: number }[]>`
+    UPDATE "User" SET "failedLoginCount" = "failedLoginCount" + 1, "updatedAt" = ${now}
+    WHERE "id" = ${user.id} AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now})
+    RETURNING "failedLoginCount"`;
+  return rows[0]?.failedLoginCount ?? null;
+}
+
+async function lockLogin(user: { id: string; email: string; name: string; role: string }): Promise<void> {
+  const now = new Date();
+  const lockedUntil = lockEnd(now);
+  // Only the request that sets the lock logs it and emails the owner.
+  const set = await prisma.user.updateMany({
+    where: { id: user.id, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+    data: { failedLoginCount: 0, lockedUntil },
+  });
+  if (set.count === 0) return;
   logger.warn("Password login locked", { userId: user.id, role: user.role });
 
   // Tell the owner, and leave a trail for admin accounts (D079). Neither may
@@ -112,7 +122,7 @@ async function recordFailedLogin(user: {
           action: "ADMIN_LOGIN_LOCKED",
           entityType: "User",
           entityId: user.id,
-          metadata: { lockedUntil: next.lockedUntil.toISOString() },
+          metadata: { lockedUntil: lockedUntil.toISOString() },
         },
       });
     }
@@ -136,30 +146,35 @@ export async function checkPasswordLogin(email: string, password: string) {
   }
   if (!user) return null;
 
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-  if (isLoginLocked(user, new Date())) {
-    // Only someone who knows the password learns about the lock; a guesser
-    // keeps seeing the usual "didn't match" (D079). Guesses don't extend it.
-    if (passwordMatches) {
-      throw new ApiError("ACCOUNT_LOCKED", ACCOUNT_LOCKED_MESSAGE, 423);
-    }
+  // While locked the password isn't checked at all: answering differently for
+  // the right one would let guessing carry on through the lock (D096). Guesses
+  // don't extend the lock.
+  const locked = () => new ApiError("ACCOUNT_LOCKED", ACCOUNT_LOCKED_MESSAGE, 423);
+  if (isLoginLocked(user, new Date())) throw locked();
+
+  // The try is counted before the password is checked, so parallel guesses
+  // can't get more than the limit between them.
+  const attempt = await claimLoginAttempt(user);
+  if (attempt === null) throw locked();
+  if (attempt > LOGIN_LOCK_FAILURES) {
+    await lockLogin(user);
+    throw locked();
+  }
+
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    if (attempt === LOGIN_LOCK_FAILURES) await lockLogin(user);
     return null;
   }
-  if (!passwordMatches) {
-    await recordFailedLogin(user);
-    return null;
-  }
+
+  // The password was right, so the count starts again, restricted or not.
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { failedLoginCount: 0, lockedUntil: null },
+  });
 
   if (user.isBanned) return null;
   if (user.suspendedUntil && user.suspendedUntil.getTime() > Date.now()) {
     return null;
-  }
-
-  if (user.failedLoginCount !== 0 || user.lockedUntil) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginCount: 0, lockedUntil: null },
-    });
   }
 
   return user;
@@ -194,6 +209,9 @@ async function applySessionUpdate(token: JWT, data: unknown): Promise<JWT> {
       token.role = user.role as AppRole;
       token.phoneCodeVerified = false;
       startLogin(token);
+      // The login happened at the Google step. A saved copy of this half-done
+      // sign-up must not count as a fresh login later (D096).
+      token.authAt = token.pendingGoogle.authAt ?? 0;
       delete token.pendingGoogle;
     }
     return token;
@@ -244,7 +262,14 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         code: { label: "SMS code", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        // This endpoint is reachable without the login-code route, so it has
+        // its own per-connection cap against spraying many accounts (D096).
+        const forwarded = String(req?.headers?.["x-forwarded-for"] ?? "").split(",")[0].trim();
+        if (forwarded && !checkRateLimit(`credentials:${forwarded}`, 30, 15 * 60_000).allowed) {
+          throw new Error("RATE_LIMITED");
+        }
+
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
@@ -314,6 +339,7 @@ export const authOptions: NextAuthOptions = {
             sub: identity.sub,
             email: identity.email,
             name: identity.name,
+            authAt: Date.now(),
           };
         }
         // Students still confirm a Google login with an SMS code when that is on.

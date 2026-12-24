@@ -715,3 +715,13 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 
 **Decision (2026-12-24):** production rewrites a `DATABASE_URL` on the session pooler (port 5432) to the transaction pooler (6543, `pgbouncer=true`) in `src/lib/database-url.ts`. Supabase's session pooler allows 15 clients, and the live site logged `EMAXCONNSESSION` errors on 2026-12-23 when more functions than that were warm. Every lock in the code is transaction-scoped, so nothing depends on a session. This replaces D031's choice for runtime only; `DIRECT_URL` (migrations) is unchanged. To go back, revert that file.
 
+## D096 — Backend security review fixes
+**Decision:**
+- Session cutoffs (password change or reset, ban, suspension) compare with the login time (`authAt`), not the JWT `iat`. NextAuth re-issues the token on every session read, so `iat` moved past the cutoff and old sessions survived. This fixes D027.
+- While password login is locked the password is not checked, and every try gets the lock message. Before, only the right password got it, so guessing carried on through the lock. This replaces that part of D079.
+- Wrong password, SMS code and admin code tries are counted before the check, so parallel requests share one limit.
+- SMS codes: the daily limit also counts per phone number. Password reset emails: one a minute per account. The NextAuth login endpoint has a per-connection limit.
+- A student can have 5 unpaid or unchecked bookings at once, so one account can't block a tutor's week.
+- Sent sign-in, reset, parent and payout-number emails drop their stored body, so the database holds no usable links.
+- The "next page" address after login refuses backslashes, tabs and newlines.
+**Impact:** Anyone signed in before 2026-12-22 whose account had a password change or restriction logs in again. Accounts that haven't verified a shared phone number share its daily SMS limit.

@@ -392,6 +392,38 @@ export async function lockTutorTime(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`tutor-time:${tutorId}`}))`;
 }
 
+/** Unpaid or unchecked bookings one student may have at once (D096). */
+export const MAX_OPEN_HOLDS = 5;
+
+/**
+ * A hold blocks a tutor's time, and a made-up TrxID keeps it blocked until an
+ * admin looks, so one account only gets a few. Call inside the transaction
+ * that creates the booking: the row lock makes parallel requests take turns.
+ */
+export async function assertOpenHoldLimit(
+  tx: Prisma.TransactionClient,
+  studentId: string,
+  now: Date,
+): Promise<void> {
+  await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${studentId} FOR NO KEY UPDATE`;
+  const open = await tx.booking.count({
+    where: {
+      studentId,
+      OR: [
+        { status: "PENDING_PAYMENT", holdExpiresAt: { gt: now } },
+        { status: "PAYMENT_SUBMITTED" },
+      ],
+    },
+  });
+  if (open >= MAX_OPEN_HOLDS) {
+    throw new ApiError(
+      "TOO_MANY_HOLDS",
+      `You already have ${MAX_OPEN_HOLDS} bookings waiting for payment. Pay or cancel one, then book the next.`,
+      429,
+    );
+  }
+}
+
 export async function createBooking(
   studentId: string,
   input: CreateBookingInput,
@@ -497,6 +529,7 @@ export async function createBooking(
           );
         }
 
+        await assertOpenHoldLimit(tx, studentId, now);
         const booking = await tx.booking.create({
           data: {
             code,
