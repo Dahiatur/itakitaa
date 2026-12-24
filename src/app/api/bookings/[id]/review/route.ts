@@ -33,11 +33,15 @@ export async function POST(
     const input = createReviewSchema.parse(await readJson(request));
     const result = await createReview(user.id, id, input);
 
+    // No rating totals here: they stay unchanged for a held review (D097).
     return jsonOk(
       {
-        ...result,
-        message:
-          "Thank you for the review. It's live on your tutor's profile now.",
+        reviewId: result.reviewId,
+        bookingId: result.bookingId,
+        rating: result.rating,
+        comment: result.comment,
+        createdAt: result.createdAt,
+        message: "Thank you for the review.",
       },
       201,
     );

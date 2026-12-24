@@ -111,6 +111,14 @@ describeWithDatabase("approved tutor profile changes (D084)", () => {
     expect((await getLatestTutorEdit(tutorId, prisma))!.status).toBe("REPLACED");
   });
 
+  it("won't approve a bio with a phone number (D097)", async () => {
+    await submitTutorEdit(userId, { ...base(), bio: `${base().bio} Call 01712-345678.` }, prisma);
+    await expect(approveTutorEdit(adminId, await pendingId(), ALL_CHECKS, prisma)).rejects.toMatchObject({
+      code: "BIO_HAS_PHONE",
+    });
+    expect((await live()).bio).toBe(base().bio);
+  });
+
   it("needs the matching checks, then applies everything and audits it", async () => {
     const next = {
       ...base(),

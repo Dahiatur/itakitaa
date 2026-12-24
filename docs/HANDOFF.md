@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-24
 
-## 2026-12-24 — D097 copy rewrite
+## 2026-12-24 — D097 phone numbers in reviews and bios
+
+- A new path that publishes a bio or a review note must call `containsPhoneNumber`. Keep the bio check out of `getTutorApprovalBlockers`; tutors see those.
+- No migration, no new environment variable.
+
+## 2026-12-24 — D098 copy rewrite
 
 - Copy says the senior has passed the course (Farhan). Grades aren't checked yet.
 - `layout(body, footerNote)` in `src/lib/email/templates.ts`; pass `IGNORE_NOTE` only where the recipient may not have asked for the email.

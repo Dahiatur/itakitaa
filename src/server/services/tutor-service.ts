@@ -8,9 +8,11 @@ import { chooseUniqueSlug, slugify } from "@/lib/slug";
 import {
   canEditTutorProfile,
   canSubmitTutorProfile,
+  BIO_PHONE_MESSAGE,
   getTutorApprovalBlockers,
   type TutorReadinessInput,
 } from "@/lib/tutor-rules";
+import { containsPhoneNumber } from "@/lib/flags";
 import { isOwnedMediaKey } from "@/lib/upload-rules";
 import {
   dedupeCourses,
@@ -419,6 +421,10 @@ export async function approveTutor(
       409,
       { form: blockers.join(" ") },
     );
+  }
+
+  if (containsPhoneNumber(profile.bio)) {
+    throw new ApiError("BIO_HAS_PHONE", BIO_PHONE_MESSAGE, 409);
   }
 
   // D065: the judgement checks a person makes by eye, ticked one by one.

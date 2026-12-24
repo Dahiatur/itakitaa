@@ -6,7 +6,8 @@ import { getAppUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { TUTOR_REVIEW_CHECKS } from "@/lib/people";
 import { checksForChanges, diffTutorProfile } from "@/lib/tutor-edit";
-import { getTutorApprovalBlockers } from "@/lib/tutor-rules";
+import { containsPhoneNumber } from "@/lib/flags";
+import { BIO_PHONE_MESSAGE, getTutorApprovalBlockers } from "@/lib/tutor-rules";
 import { tutorProfileSchema, type TutorProfileInput } from "@/lib/validation/tutor";
 import {
   sendMeetLinkChangedEmail,
@@ -224,6 +225,9 @@ export async function approveTutorEdit(
   }
   const next = parsed.data;
   assertReady(profile, next);
+  if (containsPhoneNumber(next.bio)) {
+    throw new ApiError("BIO_HAS_PHONE", BIO_PHONE_MESSAGE, 409);
+  }
 
   const live = liveProfileInput(profile);
   const changes = diffTutorProfile(live, next);
