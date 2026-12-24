@@ -41,3 +41,6 @@ export const strikeTypeLabels: Record<StrikeTypeValue, string> = {
   ACADEMIC_DISHONESTY: "Academic dishonesty",
   OTHER: "Other",
 };
+
+/** D097: set on a review held for a phone number. The student is not told. */
+export const REVIEW_HELD_PHONE_REASON = "Held automatically: phone number in the note.";

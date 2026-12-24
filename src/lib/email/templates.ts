@@ -637,6 +637,26 @@ export function flagAlertAdminEmail(input: {
   };
 }
 
+export function heldReviewAdminEmail(input: {
+  bookingCode: string;
+  studentName: string;
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const code = escapeHtml(input.bookingCode);
+  const student = escapeHtml(input.studentName);
+
+  return {
+    subject: `Review held: ${input.bookingCode} (phone number)`,
+    html: layout(`
+      <h1 style="${H1}">A review was held</h1>
+      <p style="margin:0 0 8px;line-height:1.6;"><strong>${student}</strong> left a review on booking <strong>${code}</strong> with a phone number in it. It is not public and does not count towards the rating.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Unhiding it publishes the note as written, number included.</p>
+      ${button(input.url, "Open reviews")}
+    `),
+    text: `Review held\n\n${input.studentName} left a review on booking ${input.bookingCode} with a phone number in it. It is not public and does not count towards the rating.\n\nUnhiding it publishes the note as written, number included: ${input.url}\n`,
+  };
+}
+
 export function reminder24hEmail(input: {
   name: string;
   otherName: string;

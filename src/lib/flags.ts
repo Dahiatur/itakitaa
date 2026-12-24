@@ -332,6 +332,15 @@ export function shouldHoldMessage(content: string): boolean {
 }
 
 /**
+ * D097: phone numbers only, for public text (review notes and tutor bios).
+ * Reads the phone finder directly, because `findContactSpans` reports a number
+ * inside a link or an email address as that link or email.
+ */
+export function containsPhoneNumber(content: string): boolean {
+  return findPhoneSpans(content).length > 0;
+}
+
+/**
  * Repeat-offender escalation (blueprint §4.3). One flagged message is advisory;
  * three or more flagged messages from the same sender inside the window means a pattern the
  * admin should look at first. It never punishes anyone on its own.

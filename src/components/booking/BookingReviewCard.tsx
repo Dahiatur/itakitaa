@@ -1,4 +1,8 @@
-import { REVIEW_MAX_RATING, REVIEW_MIN_RATING } from "@/config/reviews";
+import {
+  REVIEW_HELD_PHONE_REASON,
+  REVIEW_MAX_RATING,
+  REVIEW_MIN_RATING,
+} from "@/config/reviews";
 
 const reviewDate = new Intl.DateTimeFormat("en-BD", {
   dateStyle: "medium",
@@ -45,7 +49,7 @@ export function BookingReviewCard(props: {
         <p className="mt-2 text-sm text-muted">You didn&apos;t add a note.</p>
       )}
 
-      {props.review.isHidden ? (
+      {props.review.isHidden && props.review.hiddenReason !== REVIEW_HELD_PHONE_REASON ? (
         <div className="mt-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm leading-6">
           <p className="font-semibold">This review is hidden from the public.</p>
           <p className="mt-1 text-muted">

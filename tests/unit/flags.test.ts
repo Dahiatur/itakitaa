@@ -4,6 +4,7 @@ import {
   flagReasonFor,
   isAllowedLink,
   findContactSpans,
+  containsPhoneNumber,
   shouldHoldMessage,
 } from "@/lib/flags";
 
@@ -195,5 +196,26 @@ describe("repeat flag escalation", () => {
     expect(repeatFlagWindowStart(now).toISOString()).toBe(
       "2026-11-10T09:00:00.000Z",
     );
+  });
+});
+
+describe("containsPhoneNumber (D097)", () => {
+  it("finds numbers, including ones inside a link or an email", () => {
+    for (const text of [
+      "call 01712-345678",
+      "০১৭১২৩৪৫৬৭৮",
+      "zero one seven one two three four five six seven eight",
+      "https://wa.me/8801712345678",
+      "01712345678@gmail.com",
+    ]) {
+      expect(containsPhoneNumber(text), text).toBe(true);
+    }
+  });
+
+  it("leaves ordinary bio details alone", () => {
+    expect(
+      containsPhoneNumber("CSE 2019-2023, CGPA 3.85, EEE 101 and 201, ID 2019-1-60-123."),
+    ).toBe(false);
+    expect(containsPhoneNumber("Notes at example.com or me@example.com")).toBe(false);
   });
 });
