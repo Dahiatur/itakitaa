@@ -1,6 +1,7 @@
 import {
   H1,
   NOTE_BOX,
+  IGNORE_NOTE,
   button,
   escapeHtml,
   layout,
@@ -112,7 +113,7 @@ export function parentConfirmEmail(input: {
       <p style="margin:0 0 12px;line-height:1.6;">We only send these once you confirm. You can stop them with one click at any time.</p>
       ${button(input.confirmUrl, "Yes, send me the notes")}
       <p style="margin:0;font-size:13px;line-height:1.6;color:#545a74;">This link works for ${input.days} days. If you don't know ${student}, ignore this email and nothing more will arrive.</p>
-    `),
+    `, IGNORE_NOTE),
     text: `Hi ${input.parentName.split(" ")[0] || "there"},\n\n${input.studentName} studies with tutors on itakitaa and added you to receive a short note after each session: what was covered, how it went, any homework and what comes next.\n\nWe only send these once you confirm: ${input.confirmUrl}\n\nThis link works for ${input.days} days. If you don't know ${input.studentName}, ignore this email and nothing more will arrive.\n`,
   };
 }

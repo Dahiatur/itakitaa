@@ -113,7 +113,7 @@ export function CompletionPanel(props: {
         <p className="mt-1 text-sm leading-6 text-muted">
           Please confirm the session so your payout can be released. It
           completes automatically on {deadline} if you opened the class with
-          the Join button here, or once the student says it happened.
+          the Join button here, or if the student says it happened.
         </p>
       )}
 

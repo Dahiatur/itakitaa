@@ -15,6 +15,9 @@ const DISPLAY_FONT = "'Anek Latin','Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 export const H1 = `font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.01em;color:#141a33;margin:0 0 14px;`;
 export const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radius:${T.radius};line-height:1.6;`;
 
+/** Only for emails someone can trigger with another person's address. */
+export const IGNORE_NOTE = "If this wasn't you, you can ignore this email.";
+
 /**
  * The shell every email shares (D064): the wordmark in the brand colour, a
  * white card with the site's corners, and a footer band like the site footer.
@@ -22,7 +25,10 @@ export const NOTE_BOX = `background:#f5f7fe;border:1px solid #dde3f6;border-radi
  * published Design settings (see `applyEmailTheme`). Tables and inline styles
  * because that is what mail apps render reliably.
  */
-export function layout(body: string): string {
+export function layout(
+  body: string,
+  footerNote = "Questions? Reply to this email.",
+): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -50,8 +56,8 @@ export function layout(body: string): string {
             <tr>
               <td style="background:${T.band};border-radius:${T.radius};padding:24px 28px;font-family:${BODY_FONT};font-size:13px;line-height:1.6;color:#c9cee0;">
                 <img src="${T.logoOnBand}" width="96" height="22" alt="itakitaa" style="display:block;border:0;width:96px;height:22px;margin:0 0 10px;" />
-                Peer tutoring from verified university students who have already passed your course.<br />
-                <span style="color:#9aa1bd;">If this wasn't you, you can ignore this email.</span>
+                Peer tutoring from verified university students who have taken your course.<br />
+                <span style="color:#9aa1bd;">${footerNote}</span>
               </td>
             </tr>
           </table>
@@ -82,11 +88,11 @@ export function verificationEmail(input: { name: string; url: string }): {
   return {
     subject: "Verify your itakitaa email",
     html: layout(`
-      <h1 style="${H1}">Hi ${name}, one quick click.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Verify your email so we know it's really you. This link works for 24 hours.</p>
+      <h1 style="${H1}">Hi ${name}, please verify your email.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">This link works for 24 hours.</p>
       ${button(input.url, "Verify my email")}
-      <p style="margin:0;line-height:1.6;">Once that's done, you can find a bhaiya or apu who actually gets the chapter.</p>
-    `),
+      <p style="margin:0;line-height:1.6;">Once that's done, your account is ready.</p>
+    `, IGNORE_NOTE),
     text: `Hi ${input.name},\n\nVerify your itakitaa email (link valid for 24 hours):\n${input.url}\n\nIf this wasn't you, ignore this email.\n`,
   };
 }
@@ -101,10 +107,10 @@ export function resetPasswordEmail(input: { name: string; url: string }): {
     subject: "Reset your itakitaa password",
     html: layout(`
       <h1 style="${H1}">Hi ${name}, forgot your password?</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">It happens. Click below to set a new one. This link works for 1 hour.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Click below to set a new one. This link works for 1 hour.</p>
       ${button(input.url, "Set a new password")}
       <p style="margin:0;line-height:1.6;">If you didn't ask for this, you can safely ignore the email — your current password still works.</p>
-    `),
+    `, IGNORE_NOTE),
     text: `Hi ${input.name},\n\nReset your itakitaa password (link valid for 1 hour):\n${input.url}\n\nIf you didn't ask for this, ignore this email.\n`,
   };
 }
@@ -145,11 +151,11 @@ export function adminSecurityAlertEmail(input: {
     html: layout(`
       <h1 style="${H1}">Hi ${name}, ${escapeHtml(input.headline.toLowerCase())}</h1>
       <p style="margin:0 0 8px;line-height:1.6;">${escapeHtml(input.detail)}</p>
-      <p style="margin:0 0 8px;line-height:1.6;">When: ${escapeHtml(input.whenText)} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">When: ${escapeHtml(input.whenText)}.</p>
       <p style="margin:0 0 8px;line-height:1.6;">If this wasn't you or your team, reset your password now and ask the other admin to reset your two-factor login.</p>
       ${button(input.securityUrl, "Open admin security")}
     `),
-    text: `Hi ${input.name},\n\n${input.headline}.\n${input.detail}\nWhen: ${input.whenText} (Dhaka time).\n\nIf this wasn't you or your team, reset your password now and ask the other admin to reset your two-factor login.\n\nAdmin security: ${input.securityUrl}\n`,
+    text: `Hi ${input.name},\n\n${input.headline}.\n${input.detail}\nWhen: ${input.whenText}.\n\nIf this wasn't you or your team, reset your password now and ask the other admin to reset your two-factor login.\n\nAdmin security: ${input.securityUrl}\n`,
   };
 }
 
@@ -161,13 +167,12 @@ export function tutorApprovedEmail(input: {
   return {
     subject: "You're approved — welcome to itakitaa",
     html: layout(`
-      <h1 style="${H1}">You're in, ${name}.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">A human from our team read your profile and approved it. Thank you for the care you put into it.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">Students will be able to find you as soon as search opens. Keep your Google Meet link current — it's how you'll meet your students.</p>
+      <h1 style="${H1}">Your profile is approved, ${name}.</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Students can find you now. Set your weekly hours so they can book you, and confirm your bKash number so we can pay you.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Keep your Google Meet link current. It's how you'll meet your students.</p>
       ${button(input.url, "See your profile")}
-      <p style="margin:0;line-height:1.6;">Questions? Just reply to this email. We're a small team and we read everything.</p>
     `),
-    text: `Hi ${input.name},\n\nYour itakitaa tutor profile is approved. Welcome aboard.\n\nSee your profile: ${input.url}\n\nKeep your Google Meet link current. Questions? Reply to this email.\n`,
+    text: `Hi ${input.name},\n\nYour itakitaa tutor profile is approved. Students can find you now. Set your weekly hours so they can book you, and confirm your bKash number so we can pay you.\n\nSee your profile: ${input.url}\n\nKeep your Google Meet link current. Questions? Reply to this email.\n`,
   };
 }
 
@@ -245,12 +250,12 @@ export function paymentConfirmedStudentEmail(input: {
     subject: "Your itakitaa session is confirmed",
     html: layout(`
       <h1 style="${H1}">You're confirmed, ${name}.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">We checked your payment of ৳${input.amount}. Your session with ${tutorName} for ${courseName} is booked for ${startAtLabel} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">We checked your payment of ৳${input.amount}. Your session with ${tutorName} for ${courseName} is booked for ${startAtLabel}.</p>
       ${meet}
       ${button(input.url, "Open your booking")}
       <p style="margin:0;line-height:1.6;">Please join a minute early. If something changes, cancel from the booking page so the time can go to someone else.</p>
     `),
-    text: `You're confirmed.\n\nWe checked your payment of ৳${input.amount}. Your session with ${input.tutorName} for ${input.courseName} is booked for ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your tutor's meeting link isn't on file yet.\n\n"}Open your booking: ${input.url}\n`,
+    text: `You're confirmed.\n\nWe checked your payment of ৳${input.amount}. Your session with ${input.tutorName} for ${input.courseName} is booked for ${input.startAtLabel}.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your tutor's meeting link isn't on file yet.\n\n"}Open your booking: ${input.url}\n`,
   };
 }
 
@@ -276,12 +281,12 @@ export function paymentConfirmedTutorEmail(input: {
     subject: `New confirmed session: ${input.courseName}`,
     html: layout(`
       <h1 style="${H1}">You have a confirmed session, ${name}.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">${studentName} booked ${courseName} for ${startAtLabel} (Dhaka time). Payment is confirmed and held safely by itakitaa.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">${studentName} booked ${courseName} for ${startAtLabel}. Payment is confirmed and held safely by itakitaa.</p>
       ${meet}
-      <p style="margin:0 0 8px;line-height:1.6;">Your payout after the session is ৳${input.tutorPayout} (the student paid ৳${input.amount}; platform commission is ৳${input.amount - input.tutorPayout}). Payouts are sent after completion.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your payout after the session is ৳${input.tutorPayout} (the student paid ৳${input.amount}; our platform fee is ৳${input.amount - input.tutorPayout}). We pay completed sessions on Sundays.</p>
       ${button(input.url, "Open the booking")}
     `),
-    text: `You have a confirmed session.\n\n${input.studentName} booked ${input.courseName} for ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Meeting link: ${input.meetLink}\n\n` : "Your profile has no meeting link yet.\n\n"}Payout after the session: ৳${input.tutorPayout} (student paid ৳${input.amount}).\n\nOpen the booking: ${input.url}\n`,
+    text: `You have a confirmed session.\n\n${input.studentName} booked ${input.courseName} for ${input.startAtLabel}.\n\n${input.meetLink ? `Meeting link: ${input.meetLink}\n\n` : "Your profile has no meeting link yet.\n\n"}Payout after the session: ৳${input.tutorPayout} (student paid ৳${input.amount}). We pay completed sessions on Sundays.\n\nOpen the booking: ${input.url}\n`,
   };
 }
 
@@ -344,7 +349,7 @@ export function bookingCancelledEmail(input: {
           : `<p style="margin:0 0 8px;line-height:1.6;">No refund is due under the cancellation policy for this booking.</p>`
       }
       ${button(input.url, "Open the booking")}
-      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and a human will help.</p>
+      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and we'll help.</p>
     `),
     text: `Hi ${input.name},\n\nBooking ${input.bookingCode} was cancelled. ${input.reason}.\n\n${total > 0 ? `A refund of ৳${total} is being arranged to your bKash number.${input.goodwill > 0 ? ` That includes ৳${input.goodwill} goodwill.` : ""}\n\n` : "No refund is due under the cancellation policy.\n\n"}Open the booking: ${input.url}\n`,
   };
@@ -373,7 +378,7 @@ function bookingCancelledTutorEmail(input: {
       <p style="margin:0 0 12px;line-height:1.6;">Booking <strong>${code}</strong> was cancelled. ${reason}.</p>
       <p style="margin:0 0 8px;line-height:1.6;">${money}</p>
       ${button(input.url, "Open the booking")}
-      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and a human will help.</p>
+      <p style="margin:0;line-height:1.6;">If anything here doesn't make sense, reply to this email and we'll help.</p>
     `),
     text: `Hi ${input.name},\n\nBooking ${input.bookingCode} was cancelled. ${input.reason}.\n\n${money}\n\nOpen the booking: ${input.url}\n`,
   };
@@ -399,12 +404,12 @@ export function bookingRescheduledEmail(input: {
     subject: `New time for ${input.courseName} (${input.bookingCode})`,
     html: layout(`
       <h1 style="${H1}">Hi ${name}, your session has a new time.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;"><strong>${escapeHtml(input.courseName)}</strong> moved from ${escapeHtml(input.oldStartLabel)} to <strong>${escapeHtml(input.newStartLabel)}</strong> (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;"><strong>${escapeHtml(input.courseName)}</strong> moved from ${escapeHtml(input.oldStartLabel)} to <strong>${escapeHtml(input.newStartLabel)}</strong>.</p>
       <p style="margin:0 0 8px;line-height:1.6;">${escapeHtml(input.note)}</p>
       <p style="margin:0 0 8px;line-height:1.6;">${extra}</p>
       ${button(input.url, "Open the booking")}
     `),
-    text: `Hi ${input.name},\n\n${input.courseName} moved from ${input.oldStartLabel} to ${input.newStartLabel} (Dhaka time).\n\n${input.note}\n\n${extra}\n\nOpen the booking: ${input.url}\n`,
+    text: `Hi ${input.name},\n\n${input.courseName} moved from ${input.oldStartLabel} to ${input.newStartLabel}.\n\n${input.note}\n\n${extra}\n\nOpen the booking: ${input.url}\n`,
   };
 }
 
@@ -464,7 +469,7 @@ export function tutorRejectedEmail(input: {
       <h1 style="${H1}">Hi ${name}, a small fix needed.</h1>
       <p style="margin:0 0 12px;line-height:1.6;">We reviewed your profile and can't approve it just yet. Here's what our team noticed:</p>
       <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
-      <p style="margin:0 0 8px;line-height:1.6;">This is normal — most profiles need one small tweak. Update what you can and submit again whenever you're ready.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Please update your profile and send it again.</p>
       ${button(input.url, "Update my profile")}
       <p style="margin:0;line-height:1.6;">If something in this note doesn't make sense, reply and we'll explain.</p>
     `),
@@ -659,12 +664,12 @@ export function reminder24hEmail(input: {
     subject: `Tomorrow: ${input.courseName} with ${input.otherName}`,
     html: layout(`
       <h1 style="${H1}">Your session is tomorrow, ${name}.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel} (Dhaka time).</p>
+      <p style="margin:0 0 8px;line-height:1.6;">You're meeting ${otherName} for ${courseName} at ${startAtLabel}.</p>
       ${meet}
       ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
       <p style="margin:0;line-height:1.6;">Join a minute early so you can settle in. If plans change, open the booking page so the time can be handled properly.</p>
     `),
-    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel} (Dhaka time).\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
+    text: `Your session is tomorrow.\n\nYou're meeting ${input.otherName} for ${input.courseName} at ${input.startAtLabel}.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page or message them in the chat.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\nJoin a minute early. If plans change, open the booking page.\n`,
   };
 }
 
@@ -690,12 +695,12 @@ export function reminder2hEmail(input: {
     subject: `In 2 hours: ${input.courseName} with ${input.otherName}`,
     html: layout(`
       <h1 style="${H1}">See you soon, ${name}.</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel} (Dhaka time), about two hours from now.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your session with ${otherName} for ${courseName} starts at ${startAtLabel}, about two hours from now.</p>
       ${meet}
       ${button(input.url, input.groupTutor ? "Open your classes" : "Open your booking")}
       <p style="margin:0;line-height:1.6;">${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : `Join a minute early. If you can't make it, message ${otherName} in the booking chat as soon as you can.`}</p>
     `),
-    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel} (Dhaka time), about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\n${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : "Join a minute early. If you can't make it, message them in the booking chat."}\n`,
+    text: `See you soon.\n\nYour session with ${input.otherName} for ${input.courseName} starts at ${input.startAtLabel}, about two hours from now.\n\n${input.meetLink ? `Join here: ${input.meetLink}\n\n` : "Your meeting link isn't on file yet. Open the booking page now.\n\n"}${input.groupTutor ? "Open your classes" : "Open your booking"}: ${input.url}\n\n${input.groupTutor ? "Join a minute early. If something stops you, contact the itakitaa team straight away so your students can be told." : "Join a minute early. If you can't make it, message them in the booking chat."}\n`,
   };
 }
 
@@ -718,12 +723,12 @@ export function completionPromptEmail(input: {
       subject: `Did your ${input.courseName} class happen?`,
       html: layout(`
         <h1 style="${H1}">Did your class happen, ${name}?</h1>
-        <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} class with ${otherName} was due to end at ${endedAtLabel} (Dhaka time). Please tell us whether it took place.</p>
-        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time. We won't share who raised it with the other person.</p>
-        <p style="margin:0 0 8px;line-height:1.6;">If we don't hear from you by ${autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} class with ${otherName} was due to end at ${endedAtLabel}. Please tell us whether it took place.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If we don't hear from you by ${autoReleaseAtLabel}, we'll take it as a yes and pay your tutor. If we have no record of your tutor joining, our team checks first.</p>
         ${button(input.url, "Yes or no, tell us here")}
       `),
-      text: `Did your class happen?\n\nYour ${input.courseName} class with ${input.otherName} was due to end at ${input.endedAtLabel} (Dhaka time). Please tell us whether it took place.\n\nIf it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.\n\nIf we don't hear from you by ${input.autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.\n\n${input.url}\n`,
+      text: `Did your class happen?\n\nYour ${input.courseName} class with ${input.otherName} was due to end at ${input.endedAtLabel}. Please tell us whether it took place.\n\nIf it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.\n\nIf we don't hear from you by ${input.autoReleaseAtLabel}, we'll take it as a yes and pay your tutor. If we have no record of your tutor joining, our team checks first.\n\n${input.url}\n`,
     };
   }
 
@@ -731,12 +736,12 @@ export function completionPromptEmail(input: {
     subject: `How did ${input.courseName} go?`,
     html: layout(`
       <h1 style="${H1}">How did it go, ${name}?</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">Your payout is released automatically on ${autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while a person reviews a concern.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${otherName} ended at ${endedAtLabel}. Confirm it happened so your payout can be prepared.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">Your payout is released automatically on ${autoReleaseAtLabel} if you opened the class with the Join button on the booking page, or if the student confirms. Once you both confirm, it's released right away. If we didn't see you join and the student doesn't answer, our team checks the class first.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If something went wrong, tell us instead. Payouts pause while our team reviews a concern.</p>
       ${button(input.url, "Confirm or raise a concern")}
     `),
-    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel} (Dhaka time). Confirm it happened so your payout can be prepared.\n\nYour payout is released automatically on ${input.autoReleaseAtLabel} (Dhaka time) if you opened the class with the Join button on the booking page, or as soon as the student confirms. If we didn't see you join and the student doesn't answer, our team checks the class first.\n\nIf something went wrong, tell us instead.\n\n${input.url}\n`,
+    text: `How did it go?\n\nYour ${input.courseName} session with ${input.otherName} ended at ${input.endedAtLabel}. Confirm it happened so your payout can be prepared.\n\nYour payout is released automatically on ${input.autoReleaseAtLabel} if you opened the class with the Join button on the booking page, or if the student confirms. Once you both confirm, it's released right away. If we didn't see you join and the student doesn't answer, our team checks the class first.\n\nIf something went wrong, tell us instead.\n\n${input.url}\n`,
   };
 }
 
@@ -753,13 +758,12 @@ export function reviewRequestEmail(input: {
   return {
     subject: `How was ${input.courseName} with ${input.tutorName}?`,
     html: layout(`
-      <h1 style="${H1}">One small favour, ${name}?</h1>
-      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${tutorName} is complete. A short review helps the next student choose with confidence.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">Tell us what worked and what could be better. We only publish reviews from real, completed bookings, and we never write them ourselves.</p>
+      <h1 style="${H1}">How was your session, ${name}?</h1>
+      <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} session with ${tutorName} is complete. A short review helps the next student choose.</p>
       ${button(input.url, "Leave a review")}
-      <p style="margin:0;line-height:1.6;">No pressure if you'd rather not. Your first name and last initial will show next to your review; your email stays private.</p>
+      <p style="margin:0;line-height:1.6;">Your first name and last initial will show next to your review; your email stays private.</p>
     `),
-    text: `One small favour?\n\nYour ${input.courseName} session with ${input.tutorName} is complete. A short review helps the next student choose with confidence.\n\nLeave a review: ${input.url}\n\nWe only publish reviews from real, completed bookings. Your first name and last initial will show next to your review; your email stays private. No pressure if you'd rather not.\n`,
+    text: `How was your session?\n\nYour ${input.courseName} session with ${input.tutorName} is complete. A short review helps the next student choose.\n\nLeave a review: ${input.url}\n\nYour first name and last initial will show next to your review; your email stays private.\n`,
   };
 }
 
@@ -775,13 +779,13 @@ export function tutorWarningEmail(input: {
     subject: "A warning about your itakitaa account",
     html: layout(`
       <h1 style="${H1}">Hi ${name}, a note from our team.</h1>
-      <p style="margin:0 0 12px;line-height:1.6;">A person on our team reviewed a recent concern and recorded a warning on your account. Here is what we saw:</p>
+      <p style="margin:0 0 12px;line-height:1.6;">Our team reviewed a recent concern and recorded a warning on your account. Here is what we saw:</p>
       <p style="margin:0 0 12px;padding:14px 16px;${NOTE_BOX}">${reason}</p>
       <p style="margin:0 0 8px;line-height:1.6;">This is a warning, not a suspension. Please take it seriously: repeated issues can lead to limits on your account.</p>
-      <p style="margin:0 0 8px;line-height:1.6;">If you think we've misunderstood something, reply to this email. A human will read it.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">If you think we've misunderstood something, reply to this email. We will read it.</p>
       ${button(input.url, "Open your dashboard")}
     `),
-    text: `Hi ${input.name},\n\nA person on our team reviewed a recent concern and recorded a warning on your itakitaa account.\n\nWhat we saw:\n${input.reason}\n\nThis is a warning, not a suspension. Repeated issues can lead to limits on your account.\n\nIf you think we've misunderstood something, reply to this email.\n\n${input.url}\n`,
+    text: `Hi ${input.name},\n\nOur team reviewed a recent concern and recorded a warning on your itakitaa account.\n\nWhat we saw:\n${input.reason}\n\nThis is a warning, not a suspension. Repeated issues can lead to limits on your account.\n\nIf you think we've misunderstood something, reply to this email.\n\n${input.url}\n`,
   };
 }
 

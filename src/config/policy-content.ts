@@ -102,7 +102,7 @@ const academicIntegrity: PolicySection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "Every booking has a Report button in the chat. Choose Academic dishonesty, add a sentence about what happened, and send it. Reports reach a human, and the other person is not told who reported.",
+        text: "Every booking has a Report button in the chat. Choose Academic dishonesty, add a sentence about what happened, and send it. Reports reach our team, and the other person is not told who reported.",
       },
       {
         kind: "paragraph",
@@ -179,7 +179,7 @@ const terms: PolicySection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "Every tutor profile is reviewed by a person before it appears in search. A tutor must provide a real photo, a short bio, at least one course, a demo video, a Google Meet link, and an hourly rate within the range itakitaa allows.",
+        text: "Every tutor profile is reviewed by our team before it appears in search. A tutor must provide a real photo, a short bio, at least one course, a demo video, a Google Meet link, and an hourly rate within the range itakitaa allows.",
       },
       {
         kind: "list",
@@ -187,22 +187,22 @@ const terms: PolicySection[] = [
           "Keep your availability realistic and join sessions on time.",
           "Use the Google Meet link saved on your profile for the session.",
           "Never ask a student to pay you outside the platform.",
-          "Do not move a confirmed session off itakitaa or arrange a private paid session to avoid commission.",
+          "Do not move a confirmed session off itakitaa or arrange a private paid session to avoid the platform fee.",
           "Keep the student's information private. Do not share their name, chat, or work.",
         ],
       },
       {
         kind: "paragraph",
-        text: "itakitaa keeps a platform commission from each session fee or group-class seat. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.",
+        text: "itakitaa keeps a platform fee from each session fee or group-class seat. The rest is the tutor's payout. A payout is created only after a session is completed, cancelled under the Refund Policy, or resolved through a dispute, and it is sent by bKash to the tutor.",
       },
     ],
   },
   {
-    heading: "Fees and commission",
+    heading: "Fees",
     blocks: [
       {
         kind: "paragraph",
-        text: "itakitaa sets the platform commission, the allowed range of tutor rates, and any other platform fees. These may change at itakitaa's discretion, and more detailed rules may be published later.",
+        text: "itakitaa sets the platform fee, the allowed range of tutor rates, and any other fees. These may change at itakitaa's discretion, and more detailed rules may be published later.",
       },
       {
         kind: "paragraph",
@@ -233,14 +233,14 @@ const terms: PolicySection[] = [
         items: [
           "You choose a real open slot and the price is fixed at that moment.",
           "The slot is held for 15 minutes while you send the bKash payment and submit the transaction details.",
-          `A human reviews the payment for up to ${PAYMENT_REVIEW_HOURS} hours. The slot stays reserved during that review.`,
+          `Our team reviews the payment for up to ${PAYMENT_REVIEW_HOURS} hours. The slot stays reserved during that review.`,
           "Once the payment is confirmed, the booking is confirmed and the Google Meet link becomes visible to both people.",
           "The money is held by itakitaa until the session is completed, cancelled, or resolved.",
         ],
       },
       {
         kind: "paragraph",
-        text: "Payment is manual at launch: you send money by bKash and submit the transaction ID. itakitaa does not store card details and does not move money automatically.",
+        text: "Payment is manual: you send money by bKash and submit the transaction ID. itakitaa does not store card details and does not move money automatically.",
       },
     ],
   },
@@ -282,7 +282,7 @@ const terms: PolicySection[] = [
       },
       {
         kind: "paragraph",
-        text: "Keyword flags in chat are advisory: a human reads the context before acting. A safety report can lead to a warning, strike, suspension, or ban, and every decision is logged.",
+        text: "Keyword flags in chat are advisory: our team reads the context before acting. A safety report can lead to a warning, strike, suspension, or ban, and every decision is logged.",
       },
     ],
   },
@@ -364,7 +364,7 @@ const refund: PolicySection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "Once a booking is confirmed, the refund depends on how much notice you give. The booking page shows the exact split before you confirm a cancellation, and the server recalculates it at that moment.",
+        text: "Once a booking is confirmed, the refund depends on how much notice you give. The booking page shows the exact split before you confirm a cancellation.",
       },
       {
         kind: "paragraph",
@@ -372,7 +372,7 @@ const refund: PolicySection[] = [
       },
       {
         kind: "paragraph",
-        text: "There is no in-app reschedule at launch. If you need a different time, cancel under this policy and book again, or contact support if something exceptional happened.",
+        text: "You can't reschedule in the app yet. If you need a different time, cancel under this policy and book again, or contact support if something exceptional happened.",
       },
     ],
   },
@@ -390,7 +390,7 @@ const refund: PolicySection[] = [
       },
       {
         kind: "paragraph",
-        text: "A no-show is decided by a human using the booking, chat, and join evidence. Opening the Meet link is evidence, not proof of attendance.",
+        text: "A no-show is decided by our team using the booking, chat, and join evidence. Opening the Meet link is evidence, not proof of attendance.",
       },
     ],
   },
@@ -406,7 +406,7 @@ const refund: PolicySection[] = [
           "If the tutor doesn't join, we either move the class to a new time or refund everyone. If you can't make the new time, you get 100% back.",
           "If you don't join a class that runs, no refund is due.",
           "If the tutor cancels a group class, every paid seat gets 100% back.",
-          "If a class is cut short, for example the tutor drops out partway, report it from your booking within the completion window and a person reviews it, which can mean a partial refund.",
+          "If a class is cut short, for example the tutor drops out partway, report it from your booking within the completion window and our team reviews it, which can mean a partial refund.",
         ],
       },
     ],
@@ -416,7 +416,7 @@ const refund: PolicySection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "Either participant can raise a concern from a finished booking instead of accepting the default outcome. The booking moves into a paused state: auto-release and payout stop until a person reviews the chat, payment, and join evidence.",
+        text: "Either participant can raise a concern from a finished booking instead of accepting the default outcome. The booking moves into a paused state: auto-release and payout stop until our team reviews the chat, payment, and join evidence.",
       },
       {
         kind: "paragraph",
@@ -475,10 +475,13 @@ const privacy: PolicySection[] = [
         kind: "list",
         items: [
           "Account: name, email address, mobile number, role, password hash, and email verification state.",
-          "Tutor details: university, department, year, gender (used only for the female-only search filter), bio, photo, demo video, courses, hourly rate, and Google Meet link.",
+          "Tutor details: university, department, year, gender (used only for the male or female tutor filter), bio, photo, demo video, courses, hourly rate, and Google Meet link.",
           "Bookings: course, start and end time, fee, status, booking code, and the Meet link saved for that session.",
           "Payment evidence: the bKash number you sent from, the transaction ID, the amount you claimed, and any note you add. We never collect your bKash PIN or card details.",
           "Chat: messages you send in a booking, plus safety reports you submit.",
+          "Sessions: notes your tutor writes and files shared for a class.",
+          "Parents: a parent's name and email, if a student adds one.",
+          "Tutor payouts: the bKash number and account name we pay.",
           "Safety and operations: keyword flags, reports, strikes, account actions, disputes, Meet-link open times, and an internal audit log of admin actions.",
           "Technical data needed to run the service, such as request logs and error information. We do not run advertising trackers.",
         ],
@@ -526,8 +529,10 @@ const privacy: PolicySection[] = [
         items: [
           "Supabase — managed Postgres database.",
           "Vercel — application hosting and scheduled jobs.",
-          "Cloudflare R2 — storage for tutor photos and demo videos.",
-          "Resend — transactional email delivery.",
+          "Cloudflare R2 — storage for tutor photos, demo videos and class files.",
+          "Gmail (Google) — sends our email.",
+          "Google — sign-in, if you choose “Continue with Google”.",
+          "Sentry — error reports, so we can fix problems.",
           "Pusher — realtime delivery for booking chat. Messages are stored in our database first, so chat still works if realtime is unavailable.",
           "Our own admin team — limited access for payment review, safety, disputes, and support.",
         ],
@@ -543,7 +548,7 @@ const privacy: PolicySection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "We use a session cookie to keep you signed in and a security token to protect forms. These are needed for the service to work. We do not use advertising or cross-site tracking cookies at launch.",
+        text: "We use a session cookie to keep you signed in and a security token to protect forms. These are needed for the service to work. We do not use advertising or cross-site tracking cookies.",
       },
     ],
   },

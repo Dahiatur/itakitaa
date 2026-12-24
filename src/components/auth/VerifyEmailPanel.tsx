@@ -39,7 +39,7 @@ export function VerifyEmailPanel({ token }: { token?: string }) {
         subtitle={`${verifiedEmail} has been verified. Your account is ready.`}
       >
         <div className="success-box">
-          Thank you for verifying your email. You can now book sessions.
+          Thank you for verifying your email. Log in to book a session, or to complete your tutor profile.
         </div>
         <Link href="/login" className="btn-primary mt-5 w-full">
           Log in to continue

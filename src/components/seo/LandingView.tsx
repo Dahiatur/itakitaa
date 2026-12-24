@@ -186,8 +186,8 @@ export function LandingBody({
               </ButtonLink>
             }
           >
-            Tutors are approved every week. Search all subjects in the meantime,
-            or check back soon.
+            We&apos;re still adding tutors here. Search all subjects in the
+            meantime, or check back soon.
           </EmptyState>
         )}
       </LandingSection>

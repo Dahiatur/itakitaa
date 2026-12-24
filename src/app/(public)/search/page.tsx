@@ -30,7 +30,7 @@ const searchMetadata: Metadata = {
     url: `${appUrl}/search`,
     title: "Find a tutor · itakitaa",
     description:
-      "1-on-1 peer tutoring from verified university students in Bangladesh. Search by course, university, and price.",
+      "One-on-one peer tutoring from verified university students in Bangladesh. Search by course, university, and price.",
   },
 };
 
@@ -177,8 +177,7 @@ export default async function SearchPage(props: {
                   />
 
                   <p className="mt-6 text-small text-muted">
-                    Ratings and session counts only come from real sessions on
-                    itakitaa. Stars show up once a tutor has 3 reviews.
+                    Stars appear after a tutor has 3 reviews.
                   </p>
                 </>
               ) : (
@@ -188,7 +187,7 @@ export default async function SearchPage(props: {
                   title={
                     hasFilters
                       ? "No tutors match your search"
-                      : "Tutors are being onboarded"
+                      : "Our first tutors are on the way"
                   }
                   action={
                     <div className="flex flex-col gap-2 sm:flex-row">

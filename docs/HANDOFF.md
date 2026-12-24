@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 — D097 copy rewrite
+
+- Say "has taken the course", never "passed": grades aren't checked.
+- `layout(body, footerNote)` in `src/lib/email/templates.ts`; pass `IGNORE_NOTE` only where the recipient may not have asked for the email.
+
 ## 2026-12-24 — phone layout and form bug fixes
 
 - Two-column pages use `grid-cols-1` / `minmax(0,1fr)` so long text can't widen them; user-typed text uses `wrap-anywhere`.

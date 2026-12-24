@@ -725,3 +725,8 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - Sent sign-in, reset, parent and payout-number emails drop their stored body, so the database holds no usable links.
 - The "next page" address after login refuses backslashes, tabs and newlines.
 **Impact:** Anyone signed in before 2026-12-22 whose account had a password change or restriction logs in again. Accounts that haven't verified a shared phone number share its daily SMS limit.
+
+## D097 — Public and email copy rewrite
+
+**Decision (2026-12-24, Farhan):** public pages, emails and a few policy lines follow the rewrite plan. Copy says a senior "has taken" the course, not "passed" it: we check university email, photo and demo video, never grades.
+**Impact:** Payout copy states the weekly Sunday batch (D081) and both ways a session completes (D074). Emails end with "Questions? Reply to this email."; only emails someone can trigger with another person's address (verify, password reset, parent and team invites) keep the "If this wasn't you" line (`IGNORE_NOTE`). Policy date is 24 December 2026.

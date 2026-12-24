@@ -10,7 +10,7 @@ import { ButtonLink, Highlight } from "@/components/kit";
 export const metadata: Metadata = {
   title: "About itakitaa",
   description:
-    "itakitaa connects university students with verified seniors who have already completed the course they need help with.",
+    "itakitaa connects university students with verified seniors who have taken the course they need help with.",
 };
 
 export default function AboutPage() {
@@ -24,33 +24,28 @@ export default function AboutPage() {
             <Highlight>already been there.</Highlight>
           </h1>
           <p className="mt-4 max-w-2xl text-[1.0625rem] text-muted">
-            itakitaa is a peer tutoring platform for university students in
-            Bangladesh. We connect students with verified seniors who have
-            already completed the course they need help with, for one-on-one
-            sessions and small group classes on Google Meet.
+            Every semester, someone ahead of you has already taken the
+            course you&apos;re stuck on. itakitaa helps you find that person
+            and book them safely on Google Meet.
           </p>
         </div>
       </section>
 
       <section className="container-page py-12" aria-labelledby="believe-heading">
         <h2 id="believe-heading" className="text-[1.75rem] font-bold">
-          What we stand for
+          Why students use itakitaa
         </h2>
         <div className="mt-5 grid gap-5 md:grid-cols-3">
-          <Value icon={<GraduationCap aria-hidden className="size-6" />} title="Learning from peers">
-            A senior who recently completed a course knows where students get
-            stuck and how the exams are set. That experience is what we help
-            students reach.
+          <Value icon={<GraduationCap aria-hidden className="size-6" />} title="They remember what was hard">
+            A recent senior knows where students get stuck and how the exam
+            is set.
           </Value>
-          <Value icon={<ShieldCheck aria-hidden className="size-6" />} title="Trust and safety">
-            Every tutor is verified with a university email and reviewed by our
-            team. Chats stay on the platform, and any concern can be reported
-            in one tap.
+          <Value icon={<ShieldCheck aria-hidden className="size-6" />} title="Checked before you see them">
+            University email, photo and demo lesson, reviewed by our team.
           </Value>
-          <Value icon={<Wallet aria-hidden className="size-6" />} title="Fair payments">
-            Students pay by bKash and the payment is held until the session
-            takes place. Tutors are paid by bKash once the
-            session is complete.
+          <Value icon={<Wallet aria-hidden className="size-6" />} title="Money held until the session">
+            You pay by bKash, and we hold the money until the session.
+            Tutors are paid by bKash on Sundays for completed sessions.
           </Value>
         </div>
       </section>

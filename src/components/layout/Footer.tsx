@@ -61,7 +61,7 @@ export function Footer() {
           <div className="col-span-2 max-w-xs md:col-span-1">
             <Wordmark className="w-36 text-white" />
             <p className="mt-2 leading-6 text-white/70">
-              Peer tutoring from verified university students who have already passed your course.
+              Peer tutoring from verified university students who have taken your course.
             </p>
             <p className="mt-4 font-display text-[1.375rem] font-bold leading-tight">
               Every tutor checked.

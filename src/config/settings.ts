@@ -381,7 +381,7 @@ function designDefinitions(): SettingDefinition[] {
       help: "Shown after the headline with the highlighter swipe. Leave empty for none.",
       defaultValue: "",
       maxLength: 40,
-      placeholder: "already passed it.",
+      placeholder: "has taken it.",
     },
     {
       key: DESIGN_KEYS.heroSubheading,
@@ -392,7 +392,7 @@ function designDefinitions(): SettingDefinition[] {
       defaultValue: "",
       maxLength: 220,
       placeholder:
-        "Learn from verified university seniors, one-on-one or in small groups on Google Meet.",
+        "Book a verified senior, one-on-one or in a small group, on Google Meet.",
     },
     homeSection(DESIGN_KEYS.homeClasses, "Open group classes", "The blueprint band with classes students can join."),
     homeSection(DESIGN_KEYS.homeCourses, "Browse by course", "The course showcase carousel."),

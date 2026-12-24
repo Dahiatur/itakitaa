@@ -179,7 +179,7 @@ export async function submitPayment(
       if (booking.status === "PAYMENT_SUBMITTED") {
         throw new ApiError(
           "PAYMENT_ALREADY_SUBMITTED",
-          "We already have your payment details. A human is checking them now.",
+          "We already have your payment details. Our team is checking them now.",
           409,
         );
       }
@@ -244,7 +244,7 @@ export async function submitPayment(
       if (paymentUpdate.count === 0) {
         throw new ApiError(
           "PAYMENT_ALREADY_SUBMITTED",
-          "We already have your payment details. A human is checking them now.",
+          "We already have your payment details. Our team is checking them now.",
           409,
         );
       }

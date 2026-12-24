@@ -67,7 +67,7 @@ export default async function ClassesPage() {
             illustration="exam-crunch"
             title="No group classes are open right now"
             action={
-              <ButtonLink href="/search">Book a 1-on-1 session</ButtonLink>
+              <ButtonLink href="/search">Book a one-on-one session</ButtonLink>
             }
           >
             Tutors usually publish classes a week or two before exams. Please

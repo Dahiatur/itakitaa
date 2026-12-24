@@ -1,5 +1,5 @@
 import { sendEmail } from "@/lib/email/provider";
-import { button, escapeHtml, H1, layout } from "@/lib/email/templates";
+import { button, escapeHtml, H1, IGNORE_NOTE, layout } from "@/lib/email/templates";
 import { ADMIN_ROLE_LABELS, type AdminRole } from "@/lib/admin-roles";
 
 export function adminInviteEmail(input: {
@@ -17,7 +17,7 @@ export function adminInviteEmail(input: {
       <p style="margin:0 0 8px;line-height:1.6;">${inviter} added you to the admin panel as <strong>${escapeHtml(role)}</strong>. Open the link to set your name and password.</p>
       <p style="margin:0 0 8px;line-height:1.6;">The link works once and runs out in ${input.days} days. If you weren't expecting this, you can ignore it.</p>
       ${button(input.url, "Join the team")}
-    `),
+    `, IGNORE_NOTE),
     text: `${input.inviterName} added you to the itakitaa admin panel as ${role}.\n\nJoin the team: ${input.url}\n\nThe link works once and runs out in ${input.days} days. If you weren't expecting this, you can ignore it.\n`,
   };
 }
