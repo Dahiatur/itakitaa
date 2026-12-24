@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import * as Sentry from "@sentry/nextjs";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { logger } from "@/lib/logger";
+import { checkBackupFreshness } from "@/server/services/backup-check-service";
 import { expireHolds } from "@/server/services/booking-service";
 import {
   autoCompleteDueBookings,
@@ -116,6 +117,8 @@ async function runTasks() {
   );
   const emailRetries = await step("emailRetries", () => retryFailedEmails({ now }));
 
+  const backup = await step("backupCheck", () => checkBackupFreshness({ now }));
+
   if (failed.length > 0) {
     throw new Error(`Cron tasks failed: ${failed.join(", ")}`);
   }
@@ -146,6 +149,7 @@ async function runTasks() {
       payoutNumberReminders: payoutNumberReminders!.sent,
       emailsRetried: emailRetries!.sent,
       emailRetryErrors: emailRetries!.failed,
+      databaseBackup: backup,
     },
   };
 }

@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 — D098 nightly database backup
+
+- `.github/workflows/backup.yml` + `scripts/backup/`. Off until the repo variable `BACKUP_ENABLED=true`; setup steps in `docs/BACKUP_AND_RECOVERY.md`. No backup exists until a run says `Backup OK`.
+- `backup_reader` needs SELECT on new tables; default privileges cover migrations run as `postgres`. A new non-`public` schema would not be backed up.
+- The repo is public, so the job must never print data.
+
 ## 2026-12-24 — D097 phone numbers in reviews and bios
 
 - A new path that publishes a bio or a review note must call `containsPhoneNumber`. Keep the bio check out of `getTutorApprovalBlockers`; tutors see those.
