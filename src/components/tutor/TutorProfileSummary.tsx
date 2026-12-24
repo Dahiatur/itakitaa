@@ -66,7 +66,7 @@ export function TutorProfileSummary(props: {
           <h3 className="text-sm font-bold uppercase tracking-wide text-muted">
             About
           </h3>
-          <p className="mt-2 whitespace-pre-line text-sm leading-6">
+          <p className="mt-2 whitespace-pre-line wrap-anywhere text-sm leading-6">
             {props.bio || "No bio yet."}
           </p>
         </div>

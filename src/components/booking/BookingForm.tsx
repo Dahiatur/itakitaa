@@ -230,7 +230,7 @@ export function BookingForm({
       </p>
 
       {/* Summary + action: sticky above the mobile nav, inline on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:static md:mt-6 md:rounded-card md:border md:p-4 md:backdrop-blur-none">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:static md:mt-6 md:rounded-card md:border md:p-4 md:backdrop-blur-none">
         {error ? (
           <p
             role="alert"

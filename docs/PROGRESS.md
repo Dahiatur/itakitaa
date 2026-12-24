@@ -4,6 +4,7 @@ Last updated: 2026-12-24
 
 ## Status
 
+- UI bug fixes (phone layout, iPhone zoom, class-file remove errors): **built — lint, typecheck and unit tests pass; local browser check at 320, 390 and 1440px. Waiting for review and merge; no migration.**
 - D096 (backend security review): **built — lint, typecheck, unit, integration tests and build pass. Waiting for review and merge; no migration.**
 - D093 (notification bell in the navbar): **built — lint, typecheck, unit and integration tests pass; local browser check at 390px and 1440px. Waiting for approval to merge; prod migration not applied yet.**
 - D092 (server moved next to the database, instant loading state in the admin panel): **built — lint, typecheck, unit tests and build pass; all 27 admin pages timed locally with production's 209ms database distance (mean 3.5s) and with 2ms (mean 0.08s).**

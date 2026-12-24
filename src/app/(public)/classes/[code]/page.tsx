@@ -155,7 +155,7 @@ export default async function CohortPage({
         </div>
       </section>
 
-      <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="container-page grid grid-cols-1 gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         {/* The seat card: first on phones, sticky on the right on desktop. */}
         <aside className="lg:sticky lg:top-24 lg:order-2" aria-label="Your seat">
           <div className="rounded-[1.25rem] border border-rule bg-paper p-5 shadow-lift">
@@ -187,7 +187,7 @@ export default async function CohortPage({
           {cohort.description ? (
             <section className="reveal">
               <h2 className="text-title font-bold">What the class covers</h2>
-              <p className="mt-2 whitespace-pre-line leading-7 text-ink">{cohort.description}</p>
+              <p className="mt-2 whitespace-pre-line wrap-anywhere leading-7 text-ink">{cohort.description}</p>
             </section>
           ) : null}
 

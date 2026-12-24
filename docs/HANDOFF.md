@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 — phone layout and form bug fixes
+
+- Two-column pages use `grid-cols-1` / `minmax(0,1fr)` so long text can't widen them; user-typed text uses `wrap-anywhere`.
+- `globals.css` holds fields at 16px on touch screens (iPhones zoom below that), whatever `text-sm` says.
+- Sticky price bars sit at `4rem`, the height of the phone tab bar.
+
 ## 2026-12-24 — D096 security review
 
 - Session cutoffs use `authAt`, never `iat`. Try counters (login, SMS code, admin code) increment before the check.

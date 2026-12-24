@@ -208,7 +208,7 @@ export default async function AdminTutorDetailPage({
         />
       ) : null}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <TutorProfileSummary
             name={profile.user.name}

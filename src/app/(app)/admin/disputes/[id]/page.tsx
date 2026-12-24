@@ -129,7 +129,7 @@ export default async function AdminDisputeDetailPage({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_360px]">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <section className="card border-danger/30 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">

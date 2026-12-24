@@ -98,7 +98,7 @@ export default async function AdminNoShowPage({
         )}
       </ol>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <AdminAttendanceEvidence
             evidence={evidence}

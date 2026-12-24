@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 
 /**
@@ -18,6 +18,8 @@ export function AdminSearchBox({
   autoFocus?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  // The header, the phone menu and the search page can each show a box.
+  const id = useId();
 
   useEffect(() => {
     if (!shortcut) return;
@@ -36,7 +38,7 @@ export function AdminSearchBox({
 
   return (
     <form action="/admin/search" method="get" role="search" className="relative">
-      <label htmlFor={shortcut ? "admin-search" : "admin-search-sheet"} className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Search people, bookings, classes and payments
       </label>
       <MagnifyingGlass
@@ -46,12 +48,12 @@ export function AdminSearchBox({
       />
       <input
         ref={input}
-        id={shortcut ? "admin-search" : "admin-search-sheet"}
+        id={id}
         name="q"
         type="search"
         defaultValue={defaultValue}
         autoFocus={autoFocus}
-        placeholder="Name, email, phone, TrxID…"
+        placeholder="Name, phone, TrxID…"
         autoComplete="off"
         className="field min-h-10 w-full py-2 pl-9 pr-9 text-sm"
       />

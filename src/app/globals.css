@@ -391,3 +391,13 @@
 @utility seat-torn {
   background-image: repeating-linear-gradient(-45deg, transparent 0 5px, currentColor 5px 6px);
 }
+
+/* iPhones zoom the page when a focused field's text is under 16px. Unlayered so
+   it also wins over text-sm on a field. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

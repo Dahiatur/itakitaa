@@ -54,7 +54,7 @@ export function AdminChatTranscript({
                 {dateTime.format(report.createdAt)}
               </p>
               {report.details ? (
-                <p className="mt-2 whitespace-pre-wrap wrap-break-word leading-6">
+                <p className="mt-2 whitespace-pre-wrap wrap-anywhere leading-6">
                   {report.details}
                 </p>
               ) : (
@@ -89,7 +89,7 @@ export function AdminChatTranscript({
                     {dateTime.format(message.createdAt)}
                   </time>
                 </div>
-                <p className="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6">
+                <p className="mt-1.5 whitespace-pre-wrap wrap-anywhere text-sm leading-6">
                   {message.content}
                 </p>
                 {held ? (
