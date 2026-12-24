@@ -207,6 +207,8 @@ describe("containsPhoneNumber (D097)", () => {
       "zero one seven one two three four five six seven eight",
       "https://wa.me/8801712345678",
       "01712345678@gmail.com",
+      "01712\u2013345678",
+      "01712\u200B345678",
     ]) {
       expect(containsPhoneNumber(text), text).toBe(true);
     }
