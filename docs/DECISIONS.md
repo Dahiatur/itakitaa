@@ -728,5 +728,5 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 
 ## D097 — Public and email copy rewrite
 
-**Decision (2026-12-24, Farhan):** public pages, emails and a few policy lines follow the rewrite plan. Copy says a senior "has taken" the course, not "passed" it: we check university email, photo and demo video, never grades.
+**Decision (2026-12-24, Farhan):** public pages, emails and a few policy lines follow the rewrite plan. Copy keeps saying a senior has passed the course. Signup checks university email, photo and demo video, not grades.
 **Impact:** Payout copy states the weekly Sunday batch (D081) and both ways a session completes (D074). Emails end with "Questions? Reply to this email."; only emails someone can trigger with another person's address (verify, password reset, parent and team invites) keep the "If this wasn't you" line (`IGNORE_NOTE`). Policy date is 24 December 2026.

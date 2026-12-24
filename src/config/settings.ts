@@ -381,7 +381,7 @@ function designDefinitions(): SettingDefinition[] {
       help: "Shown after the headline with the highlighter swipe. Leave empty for none.",
       defaultValue: "",
       maxLength: 40,
-      placeholder: "has taken it.",
+      placeholder: "already passed it.",
     },
     {
       key: DESIGN_KEYS.heroSubheading,

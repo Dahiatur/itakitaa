@@ -10,7 +10,7 @@ import { ButtonLink, Highlight } from "@/components/kit";
 export const metadata: Metadata = {
   title: "About itakitaa",
   description:
-    "itakitaa connects university students with verified seniors who have taken the course they need help with.",
+    "itakitaa connects university students with verified seniors who have already completed the course they need help with.",
 };
 
 export default function AboutPage() {
@@ -24,7 +24,7 @@ export default function AboutPage() {
             <Highlight>already been there.</Highlight>
           </h1>
           <p className="mt-4 max-w-2xl text-[1.0625rem] text-muted">
-            Every semester, someone ahead of you has already taken the
+            Every semester, someone ahead of you has already passed the
             course you&apos;re stuck on. itakitaa helps you find that person
             and book them safely on Google Meet.
           </p>

@@ -4,7 +4,7 @@ Last updated: 2026-12-24
 
 ## 2026-12-24 — D097 copy rewrite
 
-- Say "has taken the course", never "passed": grades aren't checked.
+- Copy says the senior has passed the course (Farhan). Grades aren't checked yet.
 - `layout(body, footerNote)` in `src/lib/email/templates.ts`; pass `IGNORE_NOTE` only where the recipient may not have asked for the email.
 
 ## 2026-12-24 — phone layout and form bug fixes

@@ -70,7 +70,7 @@ export default async function SubjectPage({ params }: Params) {
       <LandingHero
         crumbs={crumbs}
         eyebrow={`${subject.shortName} tutors`}
-        title={`${subject.name} tutors, from students who have taken it`}
+        title={`${subject.name} tutors, from students who passed it`}
         lead={subject.intro}
         stats={data.stats}
       />

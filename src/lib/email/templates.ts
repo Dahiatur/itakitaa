@@ -56,7 +56,7 @@ export function layout(
             <tr>
               <td style="background:${T.band};border-radius:${T.radius};padding:24px 28px;font-family:${BODY_FONT};font-size:13px;line-height:1.6;color:#c9cee0;">
                 <img src="${T.logoOnBand}" width="96" height="22" alt="itakitaa" style="display:block;border:0;width:96px;height:22px;margin:0 0 10px;" />
-                Peer tutoring from verified university students who have taken your course.<br />
+                Peer tutoring from verified university students who have already passed your course.<br />
                 <span style="color:#9aa1bd;">${footerNote}</span>
               </td>
             </tr>

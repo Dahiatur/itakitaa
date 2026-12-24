@@ -53,22 +53,22 @@ export const dynamic = "force-dynamic";
 const appUrl = getAppUrl();
 
 export const metadata: Metadata = {
-  title: { absolute: "itakitaa: learn from a senior who has taken your course" },
+  title: { absolute: "itakitaa: learn from a senior who passed your course" },
   description:
     "One-on-one peer tutoring from verified university students in Bangladesh. Search your course, book a time, pay with bKash and meet on Google Meet.",
   alternates: { canonical: appUrl },
   openGraph: {
     type: "website",
     url: appUrl,
-    title: "itakitaa: learn from a senior who has taken your course",
+    title: "itakitaa: learn from a senior who passed your course",
     description:
-      "Get help from a senior who has taken your course. We check every tutor's university email, photo and demo lesson.",
+      "Get help from a senior who has passed your course. We check every tutor's university email, photo and demo lesson.",
   },
   twitter: {
     card: "summary",
-    title: "itakitaa: learn from a senior who has taken your course",
+    title: "itakitaa: learn from a senior who passed your course",
     description:
-      "Learn from a senior who has taken your course. Book a time, pay with bKash, meet on Google Meet.",
+      "Learn from seniors who already passed your course. Book a time, pay with bKash, meet on Google Meet.",
   },
 };
 
@@ -103,7 +103,7 @@ export default async function HomePage() {
   const heroHeadline = customHeadline
     ? design.heroHeadline
     : "Stuck on a course? Learn it from a senior who";
-  const heroHighlight = customHeadline ? design.heroHighlight : design.heroHighlight || "has taken it.";
+  const heroHighlight = customHeadline ? design.heroHighlight : design.heroHighlight || "already passed it.";
   const heroSubheading =
     design.heroSubheading ||
     "Book a verified senior, one-on-one or in a small group, on Google Meet. Pay with bKash. If your tutor doesn't join, you get a full refund or a new time.";

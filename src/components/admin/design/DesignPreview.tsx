@@ -8,7 +8,7 @@ import { DEFAULT_THEME, previewVariables, type ThemeChoices } from "@/lib/theme"
 import type { DesignFieldValue } from "./DesignEditor";
 
 const DEFAULT_HEADLINE = "Stuck on a course? Learn it from a senior who";
-const DEFAULT_HIGHLIGHT = "has taken it.";
+const DEFAULT_HIGHLIGHT = "already passed it.";
 const DEFAULT_SUBHEADING =
   "Book a verified senior, one-on-one or in a small group, on Google Meet.";
 

@@ -51,7 +51,7 @@ export const SEO_SUBJECTS: readonly SeoSubject[] = [
     ],
     codePrefixes: ["EEE", "ETE", "ECE", "EE"],
     intro:
-      "Circuits, electronics, signals and machines are where many EEE students first fall behind, because each course builds on the last. An EEE tutor here is a senior who has taken the same courses, often at your university, and can walk you through the method behind past exam questions.",
+      "Circuits, electronics, signals and machines are where many EEE students first fall behind, because each course builds on the last. An EEE tutor here is a senior who has passed the same courses, often at your university, and can walk you through the method behind past exam questions.",
     related: ["physics", "mathematics", "computer-science"],
   },
   {
@@ -102,7 +102,7 @@ export const SEO_SUBJECTS: readonly SeoSubject[] = [
     keywords: ["physics", "electromagnetism", "optics", "waves and oscillations", "modern physics"],
     codePrefixes: ["PHY", "PHYS"],
     intro:
-      "First-year physics catches out a lot of engineering and science students. Physics tutors here are seniors who took these courses recently and know which derivations and numericals come up in exams.",
+      "First-year physics catches out a lot of engineering and science students. Physics tutors here are seniors who passed these courses recently and know which derivations and numericals come up in exams.",
     related: ["mathematics", "eee", "mechanical-engineering"],
   },
   {

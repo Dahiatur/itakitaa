@@ -38,7 +38,7 @@ export default async function SubjectsPage() {
           <p className="mt-5 font-semibold text-ballpoint">Subjects</p>
           <h1 className="mt-2 text-display font-bold">Find a tutor by subject</h1>
           <p className="mt-3 max-w-2xl text-muted">
-            Every tutor is a university student who has taken the course they
+            Every tutor is a university student who has passed the course they
             teach. Choose a subject to see their rates, reviews and the courses
             they cover.
           </p>

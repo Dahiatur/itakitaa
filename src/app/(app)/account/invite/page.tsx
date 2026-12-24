@@ -43,7 +43,7 @@ export default async function InvitePage() {
 
   const summary = await getReferralSummary(user.id);
   const link = `${getAppUrl()}/register?ref=${encodeURIComponent(summary.code)}`;
-  const message = `I've been using itakitaa for tutoring from university students who've taken the course. Sign up with my code ${summary.code} and get ৳${summary.friendDiscount} off your first session: ${link}`;
+  const message = `I've been using itakitaa for tutoring from university students who've already passed the course. Sign up with my code ${summary.code} and get ৳${summary.friendDiscount} off your first session: ${link}`;
 
   return (
     <div className="space-y-5">
