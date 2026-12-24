@@ -9,7 +9,7 @@ live host. Nothing here is deployed until someone runs `npm run cf:deploy`.
 |---|---|
 | `npm run cf:build` | Builds the Worker into `.open-next/` |
 | `npm run cf:preview` | Runs that build locally in Cloudflare's runtime (`localhost:8787`) |
-| `npm run cf:deploy` | Builds and deploys. Needs a Cloudflare login |
+| `npm run cf:deploy` | Builds and deploys. Needs a Cloudflare login. `-- --env preview` for the test copy |
 | `npm run test:integration:workers` | Runs the database tests over the driver Workers use |
 
 `cf:preview` reads its variables from `.dev.vars` (same format as `.env`, not
@@ -26,55 +26,70 @@ the `cf:*` scripts set:
 | Database client | `src/lib/db.ts`, Prisma's native engine | `src/lib/db-cloudflare.ts`, one client per request over `pg` |
 | Files in `public/` read by code | `src/lib/public-file.ts`, from disk | `src/lib/public-file-cloudflare.ts`, from static assets |
 | Pusher's HTTP client | `node-fetch` | built-in fetch |
+| Browser error reports | Sentry's own server hook | the `/sentry-tunnel` route |
 | Visitor address for rate limits | `x-forwarded-for` | `cf-connecting-ip` |
 | Region | `vercel.json` | `placement` in `wrangler.jsonc` |
 | Platform settings on public pages | cached for up to 5 minutes | read from the database on each request |
 
 ## Moving the live site
 
-Vercel stays live until step 5, and going back is pointing the domain at Vercel again.
+Vercel stays live until step 5.
 
-### 1. Database connection (Hyperdrive)
+### 1. Database connections (Hyperdrive)
 
-Hyperdrive keeps database connections open near the database and handles the
-encrypted connection to Supabase.
+Hyperdrive keeps connections open near the database and handles the encrypted
+connection to Supabase. Make one for the test copy, pointing at a database that is
+**not** the live one, and one for the live site:
 
 ```bash
+npx wrangler hyperdrive create itakitaa-preview-db --caching-disabled \
+  --connection-string="<test database URL>"
 npx wrangler hyperdrive create itakitaa-db --caching-disabled \
-  --connection-string="<DIRECT_URL>"
+  --connection-string="<live database URL>"
 ```
 
-**Keep `--caching-disabled`.** By default Hyperdrive answers repeated reads from a
-copy up to 60 seconds old, so a booked slot or a payment could show its old state.
+- **Keep `--caching-disabled`.** By default Hyperdrive answers repeated reads from a
+  copy up to 60 seconds old, so a booked slot or a payment could show its old state.
+- Use Supabase's **direct** connection string (`db.<ref>.supabase.co`), not a pooler
+  one; Cloudflare asks for this. If Hyperdrive can't reach it, use the session pooler
+  with `--origin-connection-limit` well under its 15 clients (D095).
 
-Put the returned id in the `hyperdrive` line of `wrangler.jsonc`. Without that
-binding the Worker connects with `DATABASE_URL` directly.
+Put each id in its own place in `wrangler.jsonc`: the test one under `env.preview`,
+the live one at the top level. A Hyperdrive binding wins over `DATABASE_URL`. Without
+one the Worker connects with `DATABASE_URL` directly, which has not been tried
+against Supabase.
 
-The database must run in UTC (checked on 2026-12-24: it does). In any other time
-zone the Cloudflare driver saves every time wrongly, so `/api/health` answers 503
-with `"db":"not-utc"`.
+The database must run in UTC (checked on 2026-12-24: the live one does). In any other
+time zone the Cloudflare driver saves every time wrongly, so `/api/health` answers
+503 with `"db":"not-utc"`.
 
 ### 2. Variables
 
-Build-time variables must be set where `cf:deploy` runs: every `NEXT_PUBLIC_*`,
-`R2_ACCOUNT_ID` and `R2_PUBLIC_BASE_URL` (security headers), `DATABASE_URL`, and the
-optional `SENTRY_*` values. Set `NEXT_PUBLIC_DEPLOY_ENV=preview` for a test copy and
-`production` for the live site.
+- **When building** (`cf:build`, `cf:deploy`): every `NEXT_PUBLIC_*`, `R2_ACCOUNT_ID`
+  and `R2_PUBLIC_BASE_URL` (security headers), `DATABASE_URL` (the "not found" page
+  reads the settings) and the optional `SENTRY_*` values. A change needs a new build.
+- **On the Worker:** everything the app reads, including the `NEXT_PUBLIC_*` values
+  again. That is `LAUNCH.md` section 1 plus `ADMIN_TOTP_KEY`, `NEXT_PUBLIC_SENTRY_DSN`
+  and, for Gmail, `EMAIL_PROVIDER=smtp`, `SMTP_USER` and `SMTP_PASS`. Add each with
+  `npx wrangler secret put <NAME>` (`--env preview` for the test copy).
 
-Everything in `LAUNCH.md` section 1 also goes into the Worker with
-`npx wrangler secret put <NAME>`. Vercel does not show saved values, so each one is
-entered again from its source. Two need care:
+`NEXT_PUBLIC_DEPLOY_ENV` is set by the scripts and `wrangler.jsonc`.
+
+Vercel does not show saved values, so each one is entered again from its source:
 
 - `ADMIN_TOTP_KEY`: a new value makes every admin set up two-factor login again.
 - `NEXTAUTH_SECRET`: a new value logs everyone out once.
 
+Deploy from a clean checkout without a `.env` file. OpenNext copies `.env` values into
+the Worker and uses them wherever a secret is missing.
+
 ### 3. Test copy
 
-Deploy to the free `workers.dev` address with a database that is **not** the live
-one, and check what a local run can't: the Supabase connection, response times from
-Bangladesh, CPU time per request (the free plan allows 10 ms), and Gmail sending.
-Then go through signup, booking, payment, admin login, a photo upload, a class file,
-chat between two browsers and an error reaching Sentry.
+`npm run cf:deploy -- --env preview` puts it on a free `workers.dev` address. Check
+what a local run can't: the Supabase connection, response times from Bangladesh, CPU
+time per request (the free plan allows 10 ms), and Gmail sending. Then go through
+signup, booking, payment, admin login, a photo upload, a class file, chat between two
+browsers and an error reaching Sentry.
 
 ### 4. Services that know the site's address
 
@@ -85,8 +100,10 @@ chat between two browsers and an error reaching Sentry.
 
 ### 5. Switch
 
-Point the domain at the Worker, watch Sentry and `/api/health` for a day, then turn
-Vercel off.
+Before pointing the domain at the Worker, add it to the Vercel project too and set
+Vercel's `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` to it, then redeploy there. Going
+back is then only a DNS change. After the switch, watch Sentry and `/api/health` for a
+day, then turn Vercel off.
 
 ## Known limits
 

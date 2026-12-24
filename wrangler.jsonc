@@ -11,7 +11,16 @@
   },
   // Run next to the database in Sydney, like "regions" in vercel.json (D092).
   "placement": { "region": "aws:ap-southeast-2" },
-  "observability": { "enabled": true }
-  // Add this once the Hyperdrive configuration exists:
-  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>" }]
+  "observability": { "enabled": true },
+  "vars": { "NEXT_PUBLIC_DEPLOY_ENV": "production" },
+  // The live site's Hyperdrive goes here (docs/CLOUDFLARE.md):
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<live id>" }],
+  "env": {
+    // The test copy, deployed as "itakitaa-preview". Bindings are not shared
+    // with the live site, so give it its own database here.
+    "preview": {
+      "vars": { "NEXT_PUBLIC_DEPLOY_ENV": "preview" }
+      // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<test database id>" }]
+    }
+  }
 }

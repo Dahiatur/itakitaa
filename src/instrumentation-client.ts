@@ -6,7 +6,8 @@ Sentry.init({
   // Send through our own domain so ad-blockers don't drop reports and the
   // CSP can stay connect-src 'self'. The server forwards them (see
   // sentry.server.config.ts).
-  tunnel: true,
+  // `true` needs a Node.js server; on Cloudflare the route does it (D100).
+  tunnel: process.env.DEPLOY_TARGET === "cloudflare" ? "/sentry-tunnel" : true,
   // Noise from browser extensions and flaky mobile networks, not our bugs.
   ignoreErrors: [
     "ResizeObserver loop limit exceeded",

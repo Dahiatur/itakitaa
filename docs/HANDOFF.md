@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 — D100 builds for Cloudflare Workers too
+
+- Vercel is still the live host. `docs/CLOUDFLARE.md` has the commands, the differences and the switch-over steps.
+- `*-cloudflare.ts` files replace their namesakes in the Cloudflare build only (`next.config.js`). A change to `src/lib/db.ts` or `src/lib/public-file.ts` needs the same change in its twin.
+- Code that reads the disk, or a package that opens its own connections, must be tried with `npm run cf:preview`.
+- No migration.
+
 ## 2026-12-24 — D098 nightly database backup
 
 - `.github/workflows/backup.yml` + `scripts/backup/`. Off until the repo variable `BACKUP_ENABLED=true`; setup steps in `docs/BACKUP_AND_RECOVERY.md`. No backup exists until a run says `Backup OK`.
