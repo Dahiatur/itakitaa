@@ -19,64 +19,55 @@ and test the database restore first.
 
 ## 2. Postgres backups
 
-### Provider backups
+Supabase's free plan has no automatic backups. The nightly workflow
+`.github/workflows/backup.yml` (D098) is the backup: it dumps the database,
+encrypts it, stores it in the private R2 bucket `itakitaa-backups`, restores
+that stored copy into a throwaway database and compares row counts.
 
-1. Open Supabase → project → **Database → Backups**.
-2. Confirm the retention window for the plan in use. Free projects may not
-   include automated backups or point-in-time recovery; do not assume they do.
-3. If the launch plan does not include a usable backup window, either upgrade or
-   run the manual dump below on a schedule and store it outside Supabase.
-4. Enable point-in-time recovery (PITR) if the plan offers it and the budget
-   allows. PITR is the only way to recover writes made after the last daily
-   backup.
+### One-time setup
 
-### Manual logical dump
+1. **Cloudflare → R2:** create the bucket `itakitaa-backups` (no public access).
+2. In the bucket's settings add **bucket lock rules**: prefix `daily/` 30 days,
+   prefix `monthly/` 90 days. Add **lifecycle rules** that delete `daily/` after
+   35 days and `monthly/` after 100 days.
+3. **R2 → Manage API tokens:** create a token with *Object Read & Write* for
+   that bucket only.
+4. **Supabase → SQL editor:** run `scripts/backup/read-only-role.sql` once, then
+   `alter role backup_reader password '<new long password, letters and digits>';`
+5. **GitHub → Settings → Secrets and variables → Actions.** Secrets:
+   `BACKUP_DB_PASSWORD`, `BACKUP_PASSPHRASE` (16+ characters),
+   `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`. Variables:
+   `R2_ACCOUNT_ID`, then `BACKUP_ENABLED` = `true`.
+6. **Actions → Database backup → Run workflow.** It must end with `Backup OK`.
 
-Run a dump before every production migration and on the schedule in section 6.
-Use the direct connection (`DIRECT_URL`, port 5432), not the transaction pooler.
+**Keep `BACKUP_PASSPHRASE` in a password manager and on paper.** GitHub cannot
+show it again, and without it no copy can be opened.
 
-```bash
-pg_dump "$DIRECT_URL" \
-  --format=custom \
-  --no-owner \
-  --no-privileges \
-  --file="itakitaa-$(date -u +%Y%m%dT%H%M%SZ).dump"
-```
+### Extra dump before a risky change
 
-PowerShell:
-
-```powershell
-$stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
-pg_dump $env:DIRECT_URL --format=custom --no-owner --no-privileges --file="itakitaa-$stamp.dump"
-```
-
-- Keep at least 7 daily dumps and one monthly dump for the soft-launch period.
-- Store dumps encrypted, outside the repository and outside the app's own
-  bucket. A leaked dump contains personal data and password hashes.
-- Check the exit code and the file size. A zero-byte dump is not a backup.
-- `pg_dump` must come from a PostgreSQL client at least as new as the server.
+Run the workflow by hand (step 6) before a production migration.
 
 ## 3. Restore drill
 
-Never restore over production. Restore into a separate database or a new
-Supabase project, verify it, then decide whether a production cutover is needed.
+Never restore over production. Only trust a copy from a run that ended with
+`Backup OK` (a copy that failed its restore test is still stored). Download it from Cloudflare (R2 → the bucket
+→ `daily/` or `monthly/`), then restore it into an empty database:
 
 ```bash
-createdb itakitaa_restore
-pg_restore \
-  --clean --if-exists \
-  --no-owner --no-privileges \
-  --dbname "postgresql://localhost/itakitaa_restore" \
-  itakitaa-YYYYMMDDTHHMMSSZ.dump
+gpg --decrypt --output itakitaa.dump itakitaa-YYYYMMDDTHHMMSSZ.dump.gpg
+psql -d "$EMPTY_DATABASE_URL" -c "drop schema public"   # the dump recreates it
+pg_restore --exit-on-error --no-owner --no-privileges \
+  --dbname "$EMPTY_DATABASE_URL" itakitaa.dump
 ```
 
-If `createdb` is not on PATH, create the empty database with pgAdmin or
-`psql -c "create database itakitaa_restore"` and keep the `pg_restore` arguments.
+Use PostgreSQL 17 tools or newer. Delete `itakitaa.dump` afterwards: it is not
+encrypted. Every table has row level security on with no policies, so the app
+must connect as the tables' owner (as it does today).
 
 Then check that migrations and data agree:
 
 ```bash
-DATABASE_URL="postgresql://localhost/itakitaa_restore" npx prisma migrate status
+DATABASE_URL="$EMPTY_DATABASE_URL" npx prisma migrate status
 ```
 
 Sanity queries (expect the same shape as production, not zero):
@@ -126,11 +117,11 @@ plan.
 
 | When | Action |
 |---|---|
-| Before every migration or risky deploy | Manual `pg_dump`, confirm file size, keep off Supabase |
-| Weekly during soft launch | Fresh dump plus a spot check that the file opens |
-| Monthly | Full restore drill into a scratch database |
-| After any incident | Dump the surviving state before repairs, then run a drill |
-| After a provider plan change | Re-check backup retention and PITR |
+| Nightly | Automatic backup with restore test |
+| Before every migration or risky deploy | Run the backup workflow by hand |
+| Every three months | Open a downloaded copy with the saved password (restore drill) |
+| After any incident | Run the backup workflow before repairs |
+| After a provider plan change | Re-check Supabase backup retention and PITR |
 
 ## 7. Incident response
 
@@ -195,8 +186,8 @@ plan.
 - Do not restore a dump over the live database.
 - Do not delete bookings, payments, messages, reviews, reports, or audit rows to
   "clean up" an incident. Use status fields.
-- Do not keep dumps in the repository, the R2 media bucket, or a shared drive
-  without encryption.
+- Do not keep dumps in the repository or the app's own buckets, or unencrypted
+  anywhere.
 - Do not rotate one half of a credential pair and leave the rest pointing at the
   old value.
 - Do not claim a backup exists until you have seen it and restored it once.

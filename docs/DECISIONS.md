@@ -733,3 +733,13 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - A bio with a number can't be approved, for new tutors and for edits. Admins see why on the tutor page and ask the tutor to change it.
 **Detection:** the chat phone finder (`containsPhoneNumber`, Bangla and spelled-out digits included), also inside links and email addresses. Emails and links on their own are not covered, nor are course names or class titles.
 **Impact:** no migration. The live database had no bio or review with a number on 2026-12-24.
+
+## D098 — Nightly database backup to private R2
+
+**Decision (2026-12-24, Farhan):** Supabase's free plan has no automatic backups, so GitHub Actions (`.github/workflows/backup.yml`, 02:17 Dhaka) dumps the `public` schema with `pg_dump`, encrypts it with a password only the owner keeps, and stores it in the private R2 bucket `itakitaa-backups`.
+- Each run downloads the stored copy, decrypts it, restores it into a throwaway Postgres 17 and compares every table's row count with the same snapshot.
+- Reads use `backup_reader` (read-only, bypasses RLS), not the app's password.
+- `daily/` copies: locked 30 days, deleted after 35. `monthly/`: locked 90, deleted after 100. Set as bucket rules in Cloudflare.
+- Failures: GitHub emails on a failed run; the cron tick logs an error (Sentry email) when the last success is over 36 hours old.
+- Runs outside the app, so a problem with the website or its keys does not take the backups with it. The same dump loads into any Postgres.
+**Impact:** no migration. Off until the repository variable `BACKUP_ENABLED` is `true`. Not covered: R2 files, Vercel environment variables, the Supabase `pg_cron` job and Vault secret.

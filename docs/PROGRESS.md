@@ -892,3 +892,4 @@ The Next.js 14 advisories, the Zod 3 runtime advisory, and the development-only 
 
 - 2026-12-23: D090, a course a tutor drops is removed even if a booking or class used it. Unit and integration tests pass.
 - 2026-12-23: D091, admins ask tutors to change marked profile sections; tutors are emailed and see the notes.
+- 2026-12-24: D098, nightly encrypted database backup with restore test (tested locally; waits for Cloudflare, Supabase and GitHub setup).
