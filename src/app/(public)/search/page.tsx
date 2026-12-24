@@ -66,7 +66,7 @@ export default async function SearchPage(props: {
 
   return (
     <div className="container-page py-6 sm:py-10">
-      <h1 className="text-[1.75rem] font-bold sm:text-[2.25rem]">
+      <h1 className="break-words text-[1.75rem] font-bold sm:text-[2.25rem]">
         {filters.q ? (
           <>
             Tutors for <span className="text-ballpoint">{filters.q}</span>

@@ -60,14 +60,26 @@ export type TransferRow = {
   failureReason: string | null;
   failedAt: Date | null;
   tutor: {
+    status: string;
     payoutNumber: string | null;
-    user: { id: string; name: string; email: string };
+    payoutConfirmedAt: Date | null;
+    payoutChangedAt: Date | null;
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      isBanned: boolean;
+      suspendedUntil: Date | null;
+      fraudWatchAt: Date | null;
+    };
   };
   /** Payouts still in this send (empty once it failed). */
   payouts: PayoutLine[];
   /** Today's total of the payouts still pending in it. */
   currentAmount: number;
   numberChangedSinceBuilt: boolean;
+  /** The tutor was blocked, paused or put on fraud watch since the batch was built. */
+  holdSinceBuilt: PayoutHoldReason | null;
 };
 
 export type BatchView = {
@@ -96,8 +108,13 @@ const transferSelect = {
   failedAt: true,
   tutor: {
     select: {
+      status: true,
       payoutNumber: true,
-      user: { select: { id: true, name: true, email: true } },
+      payoutConfirmedAt: true,
+      payoutChangedAt: true,
+      user: {
+        select: { id: true, name: true, email: true, isBanned: true, suspendedUntil: true, fraudWatchAt: true },
+      },
     },
   },
   payouts: { select: payoutLineSelect, orderBy: { createdAt: "asc" as const } },
@@ -109,7 +126,7 @@ function toBatchView(batch: {
   createdAt: Date;
   completedAt: Date | null;
   createdById: string | null;
-  transfers: Omit<TransferRow, "currentAmount" | "numberChangedSinceBuilt">[];
+  transfers: Omit<TransferRow, "currentAmount" | "numberChangedSinceBuilt" | "holdSinceBuilt">[];
 }): BatchView {
   const transfers: TransferRow[] = batch.transfers
     .map((t) => ({
@@ -119,6 +136,10 @@ function toBatchView(batch: {
           ? t.payouts.filter((p) => p.status === "PENDING").reduce((s, p) => s + p.amount, 0)
           : t.amount,
       numberChangedSinceBuilt: t.status === "PENDING" && t.tutor.payoutNumber !== t.toNumber,
+      holdSinceBuilt:
+        t.status === "PENDING"
+          ? payoutHoldReason({ tutor: t.tutor, user: t.tutor.user, disputeOpen: false }, new Date())
+          : null,
     }))
     .sort((a, b) => {
       const order = { PENDING: 0, FAILED: 1, SENT: 2 } as const;

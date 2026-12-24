@@ -498,7 +498,7 @@ describeWithDatabase("group classes (cohorts)", () => {
       admin.id,
       seat.id,
       { party: "STUDENT", note: "Student never opened the Meet link." },
-      { now },
+      { now: seat.startAt },
       prisma,
     );
     expect(result.amounts).toMatchObject({
