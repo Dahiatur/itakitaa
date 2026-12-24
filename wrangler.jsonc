@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers (D100). Setup steps: docs/CLOUDFLARE.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "itakitaa",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Run next to the database in Sydney, like "regions" in vercel.json (D092).
+  "placement": { "region": "aws:ap-southeast-2" },
+  "observability": { "enabled": true }
+  // Add this once the Hyperdrive configuration exists:
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>" }]
+}

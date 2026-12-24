@@ -11,4 +11,8 @@ describe("Vercel function region", () => {
       expect(JSON.parse(readFileSync(file, "utf8")).regions).toEqual(["syd1"]);
     },
   );
+
+  it("the Cloudflare Worker runs next to the database too (D100)", () => {
+    expect(readFileSync("wrangler.jsonc", "utf8")).toContain('"placement": { "region": "aws:ap-southeast-2" }');
+  });
 });

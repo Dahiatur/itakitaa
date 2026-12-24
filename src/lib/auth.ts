@@ -4,6 +4,7 @@ import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import type { AppRole } from "@/types/next-auth";
+import { clientIp } from "@/lib/client-ip";
 import { prisma } from "@/lib/db";
 import { getAuthSecret, getGoogleAuthConfig } from "@/lib/env";
 import { parseGoogleProfile } from "@/lib/google-auth";
@@ -265,8 +266,8 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         // This endpoint is reachable without the login-code route, so it has
         // its own per-connection cap against spraying many accounts (D096).
-        const forwarded = String(req?.headers?.["x-forwarded-for"] ?? "").split(",")[0].trim();
-        if (forwarded && !checkRateLimit(`credentials:${forwarded}`, 30, 15 * 60_000).allowed) {
+        const ip = clientIp((name) => req?.headers?.[name]);
+        if (ip && !checkRateLimit(`credentials:${ip}`, 30, 15 * 60_000).allowed) {
           throw new Error("RATE_LIMITED");
         }
 

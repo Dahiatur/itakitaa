@@ -2,11 +2,26 @@ const { withSentryConfig } = require("@sentry/nextjs/config");
 const { buildSecurityHeaders } = require("./config/security-headers");
 
 const isProduction = process.env.NODE_ENV === "production";
+// Set by the cf:* scripts. The Vercel build never sets it (D100).
+const forCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Fixed at build time: which host this build is for.
+  env: { DEPLOY_TARGET: forCloudflare ? "cloudflare" : "vercel" },
+  // Workers need their own database client and have no disk to read files from.
+  ...(forCloudflare && {
+    turbopack: {
+      resolveAlias: {
+        "@/lib/db": "./src/lib/db-cloudflare.ts",
+        "@/lib/public-file": "./src/lib/public-file-cloudflare.ts",
+        "node-fetch": "./src/lib/node-fetch-cloudflare.ts",
+        "abort-controller": "./src/lib/abort-controller-cloudflare.ts",
+      },
+    },
+  }),
   // The recolouring route reads the SVGs from public/ at runtime (D060).
   outputFileTracingIncludes: {
     "/api/illustrations/*": ["./public/illustrations/**/*"],
