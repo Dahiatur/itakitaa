@@ -4,6 +4,7 @@ Last updated: 2026-12-24
 
 ## Status
 
+- UI bug fixes (phone layout, iPhone zoom, class-file remove errors): **built — lint, typecheck and unit tests pass; local browser check at 320, 390 and 1440px. Waiting for review and merge; no migration.**
 - D096 (backend security review): **built — lint, typecheck, unit, integration tests and build pass. Waiting for review and merge; no migration.**
 - D094 (launch test fixes): **built — lint, typecheck, 535 unit and 164 integration tests pass; booking to payout driven in a local browser at 390px. No migration. Waiting for approval to merge.**
 - D093 (notification bell in the navbar): **built — lint, typecheck, unit and integration tests pass; local browser check at 390px and 1440px. Waiting for approval to merge; prod migration not applied yet.**

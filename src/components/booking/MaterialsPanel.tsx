@@ -11,7 +11,7 @@ import {
   UploadSimple,
 } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
-import { postJson } from "@/lib/client-api";
+import { deleteJson, postJson } from "@/lib/client-api";
 import {
   MATERIAL_ACCEPT,
   MATERIAL_MAX_MEGABYTES,
@@ -64,6 +64,7 @@ export function MaterialsPanel(props: {
   const [busy, setBusy] = useState<"uploading" | "checking" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const base = `/api/bookings/${props.bookingId}/materials`;
@@ -132,12 +133,13 @@ export function MaterialsPanel(props: {
   }
 
   async function remove(id: string) {
-    const response = await fetch(`${base}/${id}`, { method: "DELETE" });
-    if (response.ok) {
-      setMaterials((current) => current.filter((item) => item.id !== id));
-    } else {
-      setError("We couldn't remove that file. Please try again.");
-    }
+    setRemovingId(id);
+    setError(null);
+    setNotice(null);
+    const result = await deleteJson(`${base}/${id}`);
+    setRemovingId(null);
+    if (!result.ok) return setError(result.error.message);
+    setMaterials((current) => current.filter((item) => item.id !== id));
   }
 
   return (
@@ -186,7 +188,8 @@ export function MaterialsPanel(props: {
                 <button
                   type="button"
                   onClick={() => void remove(item.id)}
-                  className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-margin-soft hover:text-margin-text"
+                  disabled={removingId !== null}
+                  className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-margin-soft hover:text-margin-text disabled:opacity-50"
                   aria-label={`Remove ${item.fileName}`}
                 >
                   <Trash aria-hidden="true" className="h-5 w-5" />
@@ -199,6 +202,13 @@ export function MaterialsPanel(props: {
 
       {props.canUpload ? (
         <div className="border-t border-rule px-4 py-4 sm:px-5">
+          {/* Outside the full check: removing a file can fail at the limit too. */}
+          {error ? (
+            <p className="mb-3 text-small text-margin-text" role="alert">{error}</p>
+          ) : null}
+          {notice ? (
+            <p className="success-box mb-3 text-small" role="status">{notice}</p>
+          ) : null}
           {full ? (
             <p className="text-small text-muted">
               This session has {MATERIALS_PER_SESSION} files, the most it can hold. Remove one to add another.
@@ -227,13 +237,6 @@ export function MaterialsPanel(props: {
                 className="sr-only"
                 onChange={(event) => pick(event.target.files?.[0] ?? null)}
               />
-
-              {error ? (
-                <p className="mt-3 text-small text-margin-text" role="alert">{error}</p>
-              ) : null}
-              {notice ? (
-                <p className="success-box mt-3 text-small" role="status">{notice}</p>
-              ) : null}
 
               <button
                 type="button"

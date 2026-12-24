@@ -226,7 +226,7 @@ export function PublicTutorProfileView({
             {tutor.reviews.length > 0 ? (
               <ul className="mt-4 grid gap-3 xl:grid-cols-2">
                 {tutor.reviews.map((review) => (
-                  <li key={review.id} className="rounded-[1rem] border border-rule p-4">
+                  <li key={review.id} className="min-w-0 wrap-anywhere rounded-[1rem] border border-rule p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-semibold">
                         {review.reviewerName}
@@ -260,7 +260,7 @@ export function PublicTutorProfileView({
       </div>
 
       {/* Phones: sticky bar above the bottom navigation. */}
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t border-rule bg-paper/95 px-4 py-2.5 backdrop-blur-sm md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-rule bg-paper/95 px-4 py-2.5 backdrop-blur-sm md:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <Price

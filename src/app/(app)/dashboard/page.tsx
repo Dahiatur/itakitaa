@@ -67,7 +67,7 @@ export default async function DashboardPage() {
       {user.role === "TUTOR" ? <TutorDashboard user={user} now={now} /> : null}
 
       {user.role === "ADMIN" ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <Panel id="admin-heading" title="Administration">
             <p className="px-4 py-5 text-small text-muted sm:px-5">
               Tutor verification, payments, refunds, payouts and reports are

@@ -89,7 +89,7 @@ export default async function AdminUserDetailPage({
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           <section className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -422,7 +422,7 @@ export default async function AdminUserDetailPage({
             {user.reportsMade.length === 0 && user.reportsAgainst.length === 0 ? (
               <p className="mt-3 text-sm text-muted">No reports on this account.</p>
             ) : (
-              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 wrap-anywhere lg:grid-cols-2">
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
                     Reports made

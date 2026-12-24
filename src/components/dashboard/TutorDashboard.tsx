@@ -252,7 +252,7 @@ export async function TutorDashboard({ user, now }: { user: User; now: Date }) {
         </ul>
       </nav>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-6">
           {needsSetup ? <SetupCard steps={steps} /> : null}
           {next && nextGroup ? (

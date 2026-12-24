@@ -100,7 +100,7 @@ function MessageText({ content, own }: { content: string; own: boolean }) {
               href={part.href}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className={`break-words underline underline-offset-2 ${
+              className={`underline underline-offset-2 ${
                 own ? "text-paper" : "text-ballpoint hover:text-ballpoint-dark"
               }`}
             >
@@ -610,7 +610,7 @@ export function ChatPanel(props: {
                             : "bg-panel text-ink"
                         } ${message.pending ? "opacity-70" : ""}`}
                       >
-                        <p className="whitespace-pre-wrap wrap-break-word">
+                        <p className="whitespace-pre-wrap wrap-anywhere">
                           <MessageText content={message.content} own={own} />
                         </p>
                       </div>
