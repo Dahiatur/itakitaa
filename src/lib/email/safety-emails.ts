@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { sendTrackedEmail, type DbClient } from "@/lib/email/tracked";
 import {
   flagAlertAdminEmail,
+  heldReviewAdminEmail,
   reportAlertAdminEmail,
 } from "@/lib/email/templates";
 
@@ -70,6 +71,40 @@ export async function sendFlagAdminAlert(input: {
 
   return sendTrackedEmail({
     dedupeKey: `message:${input.messageId}:flag_alert`,
+    type: "FLAG_ALERT",
+    to: adminEmail,
+    bookingId: input.bookingId,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    client: input.client,
+  });
+}
+
+/** D097: tells the team a review was held for a phone number. */
+export async function sendHeldReviewAdminAlert(input: {
+  reviewId: string;
+  bookingId: string;
+  bookingCode: string;
+  studentName: string;
+  client?: DbClient;
+}) {
+  const adminEmail = getAdminEmail();
+  if (!adminEmail) {
+    logger.warn("ADMIN_EMAIL is not set; skipped held-review alert", {
+      reviewId: input.reviewId,
+    });
+    return "skipped" as const;
+  }
+
+  const template = heldReviewAdminEmail({
+    bookingCode: input.bookingCode,
+    studentName: input.studentName,
+    url: `${getAppUrl()}/admin/reviews`,
+  });
+
+  return sendTrackedEmail({
+    dedupeKey: `review:${input.reviewId}:held_alert`,
     type: "FLAG_ALERT",
     to: adminEmail,
     bookingId: input.bookingId,

@@ -725,3 +725,11 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - Sent sign-in, reset, parent and payout-number emails drop their stored body, so the database holds no usable links.
 - The "next page" address after login refuses backslashes, tabs and newlines.
 **Impact:** Anyone signed in before 2026-12-22 whose account had a password change or restriction logs in again. Accounts that haven't verified a shared phone number share its daily SMS limit.
+
+## D097 — No phone numbers in public reviews and tutor bios
+
+**Decision (2026-12-24, Farhan):** a phone number in public text lets people arrange classes outside the site, so it doesn't go public. Quiet, as in D068: nothing tells the writer about a rule.
+- A review note with a number is saved hidden with a fixed reason. It stays out of the profile and the rating, the student sees their review as usual, and admins get an email. Unhiding it on `/admin/reviews` publishes it as written.
+- A bio with a number can't be approved, for new tutors and for edits. Admins see why on the tutor page and ask the tutor to change it.
+**Detection:** the chat phone finder (`containsPhoneNumber`, Bangla and spelled-out digits included), also inside links and email addresses. Emails and links on their own are not covered, nor are course names or class titles.
+**Impact:** no migration. The live database had no bio or review with a number on 2026-12-24.

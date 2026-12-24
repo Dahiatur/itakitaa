@@ -13,7 +13,8 @@ import { isUniversityEmail } from "@/config/universities";
 import { strikeTypeLabels, type StrikeTypeValue } from "@/config/reviews";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
-import { getTutorApprovalBlockers } from "@/lib/tutor-rules";
+import { BIO_PHONE_MESSAGE, getTutorApprovalBlockers } from "@/lib/tutor-rules";
+import { containsPhoneNumber } from "@/lib/flags";
 import { checksForChanges, diffTutorProfile } from "@/lib/tutor-edit";
 import { changeSection, unchangedSections } from "@/lib/tutor-changes";
 import { getMediaUrl } from "@/server/storage";
@@ -186,6 +187,10 @@ export default async function AdminTutorDetailPage({
             </div>
           )}
         </section>
+      ) : null}
+
+      {containsPhoneNumber(pending?.proposed?.bio ?? profile.bio) ? (
+        <div className="error-box mt-6">{BIO_PHONE_MESSAGE}</div>
       ) : null}
 
       {pending?.proposed ? (

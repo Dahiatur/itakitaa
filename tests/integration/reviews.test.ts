@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient, type BookingStatus } from "@prisma/client";
+import { REVIEW_HELD_PHONE_REASON } from "@/config/reviews";
 import { createBooking } from "@/server/services/booking-service";
 import { sendChatMessage } from "@/server/services/chat-service";
 import {
@@ -322,6 +323,29 @@ describeWithDatabase("reviews, rating moderation, strikes, and account blocks", 
       created.reviewId,
     );
     expect(visibleProfile?.reviews[0].reviewerName).not.toContain("student");
+  });
+
+  it("holds a note with a phone number out of the profile and the rating (D097)", async () => {
+    const booking = await seedBooking({
+      studentId: otherStudent.id,
+      status: "COMPLETED",
+      startAt: new Date("2026-10-21T05:00:00.000Z"),
+      endAt: new Date("2026-10-21T06:00:00.000Z"),
+    });
+    const before = await prisma.tutorProfile.findUniqueOrThrow({ where: { id: tutorProfileId } });
+
+    const result = await createReview(
+      otherStudent.id,
+      booking.id,
+      { rating: 1, comment: "Call 01712-345678 for private lessons" },
+      {},
+      prisma,
+    );
+    reviewIds.push(result.reviewId);
+
+    expect(result.ratingCount).toBe(before.ratingCount);
+    const saved = await prisma.review.findUniqueOrThrow({ where: { id: result.reviewId } });
+    expect(saved).toMatchObject({ isHidden: true, hiddenReason: REVIEW_HELD_PHONE_REASON });
   });
 
   it("asks for a review once per completed booking", async () => {

@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-24
 
+## 2026-12-24 — D097 phone numbers in reviews and bios
+
+- A new path that publishes a bio or a review note must call `containsPhoneNumber`. Keep the bio check out of `getTutorApprovalBlockers`; tutors see those.
+- No migration, no new environment variable.
+
 ## 2026-12-24 — phone layout and form bug fixes
 
 - Two-column pages use `grid-cols-1` / `minmax(0,1fr)` so long text can't widen them; user-typed text uses `wrap-anywhere`.

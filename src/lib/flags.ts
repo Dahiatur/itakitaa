@@ -87,7 +87,7 @@ const DIGIT_TOKEN = new RegExp(
 );
 
 /** What may sit between two pieces of one number: spaces, dashes, dots, brackets. */
-const NUMBER_JOINER = /^[\s\-.()/,_]{0,3}$/u;
+const NUMBER_JOINER = /^[\s\p{Pd}.()/,_\u200B-\u200D\u2060]{0,3}$/u;
 
 /** A full BD mobile number: 01[3-9] + 8 digits, optionally with +880/880 for the 0. */
 const BD_MOBILE = /^(?:\+?880|0)1[3-9]\d{8}$/;
@@ -329,6 +329,15 @@ export function flagReasonFor(flags: DetectedFlag[]): string | null {
  */
 export function shouldHoldMessage(content: string): boolean {
   return findContactSpans(content).length > 0;
+}
+
+/**
+ * D097: phone numbers only, for public text (review notes and tutor bios).
+ * Reads the phone finder directly, because `findContactSpans` reports a number
+ * inside a link or an email address as that link or email.
+ */
+export function containsPhoneNumber(content: string): boolean {
+  return findPhoneSpans(content).length > 0;
 }
 
 /**

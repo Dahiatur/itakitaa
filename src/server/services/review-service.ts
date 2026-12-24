@@ -1,11 +1,14 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { REVIEW_REQUEST_WINDOW_DAYS } from "@/config/reviews";
+import { REVIEW_HELD_PHONE_REASON, REVIEW_REQUEST_WINDOW_DAYS } from "@/config/reviews";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { containsPhoneNumber } from "@/lib/flags";
+import { logger } from "@/lib/logger";
 import { normalizeRatingAverage, reviewEligibility } from "@/lib/reviews";
 import { isUniqueConstraintError } from "@/lib/prisma-errors";
 import type { CreateReviewInput } from "@/lib/validation/review";
 import { sendReviewRequestEmail } from "@/lib/email/review-emails";
+import { sendHeldReviewAdminAlert } from "@/lib/email/safety-emails";
 import { assertAccountActive } from "@/server/services/account-service";
 
 export type DbClient = PrismaClient;
@@ -115,8 +118,13 @@ export async function createReview(
     );
   }
 
+  // D097: a note with a phone number is saved hidden, so it stays off the
+  // public profile and out of the rating until an admin unhides it.
+  const held = input.comment !== null && containsPhoneNumber(input.comment);
+  let result: ReviewResult;
+
   try {
-    return await client.$transaction(
+    result = await client.$transaction(
       async (tx) => {
         const current = await tx.booking.findFirst({
           where: { id: booking.id, studentId: actorId },
@@ -151,6 +159,8 @@ export async function createReview(
             tutorId: current.tutorId,
             rating: input.rating,
             comment: input.comment,
+            isHidden: held,
+            hiddenReason: held ? REVIEW_HELD_PHONE_REASON : null,
           },
           select: {
             id: true,
@@ -184,6 +194,23 @@ export async function createReview(
     }
     throw error;
   }
+
+  if (held) {
+    // Best effort: the review is saved and listed under hidden reviews anyway.
+    try {
+      await sendHeldReviewAdminAlert({
+        reviewId: result.reviewId,
+        bookingId: result.bookingId,
+        bookingCode: booking.code,
+        studentName: booking.student.name,
+        client,
+      });
+    } catch (error) {
+      logger.error("Could not send held review alert", error, { reviewId: result.reviewId });
+    }
+  }
+
+  return result;
 }
 
 async function requireAdminActor(

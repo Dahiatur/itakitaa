@@ -87,3 +87,10 @@ export function getTutorApprovalBlockers(
 export function isTutorProfileComplete(input: TutorReadinessInput): boolean {
   return getTutorApprovalBlockers(input).length === 0;
 }
+
+/**
+ * D097: shown to admins only. Kept out of the blockers above, which the tutor
+ * sees when sending a profile.
+ */
+export const BIO_PHONE_MESSAGE =
+  "The bio has a phone number in it. Ask the tutor to remove it before approving.";
