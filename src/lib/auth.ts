@@ -10,12 +10,15 @@ import { parseGoogleProfile } from "@/lib/google-auth";
 import { logger } from "@/lib/logger";
 import {
   ACCOUNT_LOCKED_MESSAGE,
+  LOGIN_LOCK_FAILURES,
+  failureWindowStart,
   isLoginLocked,
-  nextFailedLoginState,
+  lockEnd,
 } from "@/lib/login-lock";
 import { sendAccountLockedEmail } from "@/lib/email/auth-emails";
 import { loginSchema } from "@/lib/validation/auth";
 import { ApiError } from "@/lib/api";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   loginCodeRequired,
   verifyPhoneCode,
@@ -78,27 +81,27 @@ async function findUserForLogin(email: string) {
   throw lastError;
 }
 
-async function recordFailedLogin(user: {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-  failedLoginCount: number;
-  updatedAt: Date;
-}): Promise<void> {
-  const now = new Date();
-  const next = nextFailedLoginState(user, now);
-  if (!next.locked) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginCount: next.failedLoginCount },
-    });
-    return;
-  }
+/** Counts one password try and returns its number in the current window. */
+async function claimLoginAttempt(user: { id: string }): Promise<number> {
+  // Old failures stop counting. Conditional, so only one of several parallel
+  // requests resets and the others count on top of it.
+  await prisma.user.updateMany({
+    where: { id: user.id, updatedAt: { lt: failureWindowStart(new Date()) } },
+    data: { failedLoginCount: 0 },
+  });
+  const row = await prisma.user.update({
+    where: { id: user.id },
+    data: { failedLoginCount: { increment: 1 } },
+    select: { failedLoginCount: true },
+  });
+  return row.failedLoginCount;
+}
 
+async function lockLogin(user: { id: string; email: string; name: string; role: string }): Promise<void> {
+  const lockedUntil = lockEnd(new Date());
   await prisma.user.update({
     where: { id: user.id },
-    data: { failedLoginCount: 0, lockedUntil: next.lockedUntil },
+    data: { failedLoginCount: 0, lockedUntil },
   });
   logger.warn("Password login locked", { userId: user.id, role: user.role });
 
@@ -112,7 +115,7 @@ async function recordFailedLogin(user: {
           action: "ADMIN_LOGIN_LOCKED",
           entityType: "User",
           entityId: user.id,
-          metadata: { lockedUntil: next.lockedUntil.toISOString() },
+          metadata: { lockedUntil: lockedUntil.toISOString() },
         },
       });
     }
@@ -136,17 +139,19 @@ export async function checkPasswordLogin(email: string, password: string) {
   }
   if (!user) return null;
 
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-  if (isLoginLocked(user, new Date())) {
-    // Only someone who knows the password learns about the lock; a guesser
-    // keeps seeing the usual "didn't match" (D079). Guesses don't extend it.
-    if (passwordMatches) {
-      throw new ApiError("ACCOUNT_LOCKED", ACCOUNT_LOCKED_MESSAGE, 423);
-    }
-    return null;
-  }
-  if (!passwordMatches) {
-    await recordFailedLogin(user);
+  // While locked the password isn't checked at all: answering differently for
+  // the right one would let guessing carry on through the lock (D096). Guesses
+  // don't extend the lock.
+  const locked = () => new ApiError("ACCOUNT_LOCKED", ACCOUNT_LOCKED_MESSAGE, 423);
+  if (isLoginLocked(user, new Date())) throw locked();
+
+  // The try is counted before the password is checked, so parallel guesses
+  // can't get more than the limit between them.
+  const attempt = await claimLoginAttempt(user);
+  if (attempt > LOGIN_LOCK_FAILURES) throw locked();
+
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    if (attempt === LOGIN_LOCK_FAILURES) await lockLogin(user);
     return null;
   }
 
@@ -155,12 +160,10 @@ export async function checkPasswordLogin(email: string, password: string) {
     return null;
   }
 
-  if (user.failedLoginCount !== 0 || user.lockedUntil) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginCount: 0, lockedUntil: null },
-    });
-  }
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { failedLoginCount: 0, lockedUntil: null },
+  });
 
   return user;
 }
@@ -244,7 +247,14 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         code: { label: "SMS code", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        // This endpoint is reachable without the login-code route, so it has
+        // its own per-connection cap against spraying many accounts (D096).
+        const forwarded = String(req?.headers?.["x-forwarded-for"] ?? "").split(",")[0].trim();
+        if (forwarded && !checkRateLimit(`credentials:${forwarded}`, 30, 15 * 60_000).allowed) {
+          throw new Error("RATE_LIMITED");
+        }
+
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 

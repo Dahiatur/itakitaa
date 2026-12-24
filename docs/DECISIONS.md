@@ -698,3 +698,12 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 **Decision:** A bell left of the account button for signed-in users. No notification table: the feed is read from the email log, unread chat messages, disputes, tutor review results and, for admins, the queues their role can act on. `User.notificationsSeenAt` is the only new state. It refreshes on page changes, on return to the tab and every 2 minutes.
 **Why:** Every important event is already recorded, so nothing new has to be written at each event, and the bell cannot drift from the emails.
 **Impact:** A new user-facing email type needs a line in `src/lib/notifications.ts` to appear. Seen is per account, not per item. Not shown: tutor meet-link changes. The admin console has its own layout without the navbar, so the bell is not inside it.
+
+## D096 — Backend security review fixes
+**Decision:**
+- Session cutoffs (password change or reset, ban, suspension) compare with the login time (`authAt`), not the JWT `iat`. NextAuth re-issues the token on every session read, so `iat` moved past the cutoff and old sessions survived. This fixes D027.
+- While password login is locked the password is not checked, and every try gets the lock message. Before, only the right password got it, so guessing carried on through the lock. This replaces that part of D079.
+- Wrong password, SMS code and admin code tries are counted before the check, so parallel requests share one limit.
+- SMS codes: the daily limit also counts per phone number. Password reset emails: one a minute per account. The NextAuth login endpoint has a per-connection limit.
+- The "next page" address after login refuses backslashes, tabs and newlines.
+**Impact:** Anyone signed in before 2026-12-22 whose account had a password change or restriction logs in again. Someone who shares a phone number with another account shares its daily SMS limit.

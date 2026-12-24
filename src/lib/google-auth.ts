@@ -101,7 +101,9 @@ export function sessionCutoff(now: Date): Date {
 }
 
 export function safeNextPath(value: string | null | undefined): string {
-  if (value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")) {
+  // Browsers drop tabs and newlines and read "\" as "/", so any of them can
+  // turn a path into another site's address (D096).
+  if (value && value.startsWith("/") && !value.startsWith("//") && !/[\\\t\r\n]/.test(value)) {
     return value;
   }
   return "/dashboard";

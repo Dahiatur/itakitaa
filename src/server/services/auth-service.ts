@@ -223,6 +223,13 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) return;
 
+  // One reset email a minute per account, whoever asks, so the form can't be
+  // used to flood someone's inbox (D096).
+  const justSent = await prisma.passwordResetToken.count({
+    where: { userId: user.id, usedAt: null, createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
+  });
+  if (justSent > 0) return;
+
   const token = generateToken();
   const tokenHash = hashToken(token);
   const expiresAt = tokenExpiry(RESET_TOKEN_HOURS);

@@ -74,48 +74,50 @@ export async function sendPhoneCode(
 
   const maskedPhone = maskPhone(user.phone);
 
-  const recent = await client.phoneVerificationCode.findMany({
-    where: {
-      userId,
-      createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { createdAt: true, usedAt: true },
-  });
-
-  // The cooldown only protects a code that is still waiting to be used, so a
-  // student who logs out and straight back in still gets a fresh code.
-  const pending = recent[0] && !recent[0].usedAt ? recent[0] : null;
-  if (isPhoneCodeCoolingDown(pending?.createdAt ?? null, now)) {
-    return { sent: false, cooldown: true, maskedPhone };
-  }
-
-  if (recent.length >= PHONE_CODE_DAILY_LIMIT) {
-    throw new ApiError(
-      "RATE_LIMITED",
-      "We've sent several codes today. Please try again tomorrow, or contact support if the SMS isn't arriving.",
-      429,
-    );
-  }
-
   const code = (options.generate ?? generatePhoneCode)();
+  const phone = user.phone;
 
-  // Only the newest code counts: retire any older unused code first.
-  await client.$transaction([
-    client.phoneVerificationCode.updateMany({
+  // One lock per phone number, so parallel requests (or several accounts using
+  // one number) can't send more texts than the limits allow (D096).
+  const coolingDown = await client.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${phone}))`;
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const recent = await tx.phoneVerificationCode.findMany({
+      where: { userId, createdAt: { gte: since } },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true, usedAt: true },
+    });
+
+    const pending = recent[0] && !recent[0].usedAt ? recent[0] : null;
+    if (isPhoneCodeCoolingDown(pending?.createdAt ?? null, now)) return true;
+
+    const sentToNumber = await tx.phoneVerificationCode.count({
+      where: { phone, createdAt: { gte: since } },
+    });
+    if (Math.max(recent.length, sentToNumber) >= PHONE_CODE_DAILY_LIMIT) {
+      throw new ApiError(
+        "RATE_LIMITED",
+        "We've sent several codes today. Please try again tomorrow, or contact support if the SMS isn't arriving.",
+        429,
+      );
+    }
+
+    await tx.phoneVerificationCode.updateMany({
       where: { userId, usedAt: null },
       data: { usedAt: now },
-    }),
-    client.phoneVerificationCode.create({
+    });
+    await tx.phoneVerificationCode.create({
       data: {
         userId,
-        phone: user.phone,
+        phone,
         codeHash: hashPhoneCode(userId, code),
         expiresAt: phoneCodeExpiry(now),
         createdAt: now,
       },
-    }),
-  ]);
+    });
+    return false;
+  });
+  if (coolingDown) return { sent: false, cooldown: true, maskedPhone };
 
   await (options.send ?? sendSms)({ to: user.phone, text: phoneCodeText(code) });
 
@@ -155,7 +157,13 @@ export async function verifyPhoneCode(
     );
   }
 
-  if (latest.attempts >= PHONE_CODE_MAX_ATTEMPTS) {
+  // Take one of the tries before comparing, so parallel guesses can't get
+  // more than the limit between them (D096).
+  const counted = await client.phoneVerificationCode.updateMany({
+    where: { id: latest.id, usedAt: null, attempts: { lt: PHONE_CODE_MAX_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (counted.count === 0) {
     throw new ApiError(
       "TOO_MANY_ATTEMPTS",
       "Too many wrong tries for this code. Please ask for a new one.",
@@ -164,10 +172,6 @@ export async function verifyPhoneCode(
   }
 
   if (!phoneCodeMatches(userId, code, latest.codeHash)) {
-    await client.phoneVerificationCode.updateMany({
-      where: { id: latest.id, usedAt: null },
-      data: { attempts: { increment: 1 } },
-    });
     throw new ApiError(
       "CODE_INCORRECT",
       "That code doesn't match. Check the SMS and try again.",
