@@ -733,3 +733,8 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - A bio with a number can't be approved, for new tutors and for edits. Admins see why on the tutor page and ask the tutor to change it.
 **Detection:** the chat phone finder (`containsPhoneNumber`, Bangla and spelled-out digits included), also inside links and email addresses. Emails and links on their own are not covered, nor are course names or class titles.
 **Impact:** no migration. The live database had no bio or review with a number on 2026-12-24.
+
+## D098 — Public and email copy rewrite
+
+**Decision (2026-12-24, Farhan):** public pages, emails and a few policy lines follow the rewrite plan. Copy keeps saying a senior has passed the course. Signup checks university email, photo and demo video, not grades.
+**Impact:** Payout copy states the weekly Sunday batch (D081) and both ways a session completes (D074). Emails end with "Questions? Reply to this email."; only emails someone can trigger with another person's address (verify, password reset, parent and team invites) keep the "If this wasn't you" line (`IGNORE_NOTE`). Policy date is 24 December 2026.

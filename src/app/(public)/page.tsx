@@ -53,20 +53,20 @@ export const dynamic = "force-dynamic";
 const appUrl = getAppUrl();
 
 export const metadata: Metadata = {
-  title: { absolute: "itakitaa — find a student who gets it" },
+  title: { absolute: "itakitaa: learn from a senior who passed your course" },
   description:
-    "1-on-1 peer tutoring from verified university students in Bangladesh. Search your course, book a time, pay with bKash and meet on Google Meet.",
+    "One-on-one peer tutoring from verified university students in Bangladesh. Search your course, book a time, pay with bKash and meet on Google Meet.",
   alternates: { canonical: appUrl },
   openGraph: {
     type: "website",
     url: appUrl,
-    title: "itakitaa — find a student who gets it",
+    title: "itakitaa: learn from a senior who passed your course",
     description:
-      "Peer tutoring from verified university students in Bangladesh. Same syllabus, same exam pressure, someone who actually gets it.",
+      "Get help from a senior who has passed your course. We check every tutor's university email, photo and demo lesson.",
   },
   twitter: {
     card: "summary",
-    title: "itakitaa — find a student who gets it",
+    title: "itakitaa: learn from a senior who passed your course",
     description:
       "Learn from seniors who already passed your course. Book a time, pay with bKash, meet on Google Meet.",
   },
@@ -78,7 +78,7 @@ const TUTOR_PERKS = [
   "Choose the courses you teach and the hours you're free.",
   "Set your own hourly rate.",
   "Students pay through itakitaa, so you never chase a payment.",
-  "Your payout goes to your bKash after each completed session.",
+  "We pay completed sessions to your bKash weekly, on Sundays.",
 ];
 
 export default async function HomePage() {
@@ -106,7 +106,7 @@ export default async function HomePage() {
   const heroHighlight = customHeadline ? design.heroHighlight : design.heroHighlight || "already passed it.";
   const heroSubheading =
     design.heroSubheading ||
-    "Learn from verified university seniors, one-on-one or in small groups on Google Meet. Pay with bKash, and get a full refund if your tutor doesn't attend.";
+    "Book a verified senior, one-on-one or in a small group, on Google Meet. Pay with bKash. If your tutor doesn't join, you get a full refund or a new time.";
 
   for (const [label, result] of [
     ["Landing stats unavailable", statsResult],
@@ -160,7 +160,7 @@ export default async function HomePage() {
           <div>
             <p className="motion-safe:animate-[reveal-up_600ms_var(--ease-out)_both] inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-small font-semibold text-muted">
               <span className="size-2 rounded-full bg-highlighter ring-2 ring-highlighter-ink/30" />
-              Peer tutoring for university students
+              For university students in Bangladesh
             </p>
             <h1 className="mt-5 max-w-[18ch] text-display font-bold leading-[1.12] tracking-[-0.01em] text-balance motion-safe:animate-[reveal-up_700ms_var(--ease-out)_80ms_both] sm:text-[3.5rem]">
               {heroHeadline}
@@ -190,8 +190,8 @@ export default async function HomePage() {
               </dl>
             ) : (
               <p className="mt-6 max-w-xl text-small text-muted">
-                We&apos;re onboarding our first tutors. Every profile you see
-                here has been verified by our team.
+                We&apos;re adding our first tutors. Our team checks every
+                profile before it goes live.
               </p>
             )}
             {signedInCta ? (
@@ -245,12 +245,12 @@ export default async function HomePage() {
                   id="classes-heading"
                   className="mt-3 text-[2rem] font-bold leading-[1.1] sm:text-[2.5rem]"
                 >
-                  Exams coming up? Join a small group class and pay less.
+                  Exam coming up? Study it in a small group and pay less.
                 </h2>
                 <p className="mt-2 text-white/70">
-                  A senior leads a focused session for a small group. Early
-                  seats cost less, and if a class doesn&apos;t reach its minimum
-                  size, everyone receives a full refund.
+                  A senior takes a small group through the topics that matter
+                  before the exam. The first seats cost the least. If too few
+                  students join, everyone gets a full refund.
                 </p>
               </div>
               <Link
@@ -289,7 +289,7 @@ export default async function HomePage() {
               Browse by course
             </h2>
             <p className="mt-1 text-muted">
-              See who teaches each course and when they&apos;re available.
+              Pick your course to see who teaches it and when they&apos;re free.
             </p>
           </div>
           <Carousel
@@ -315,8 +315,8 @@ export default async function HomePage() {
               Featured tutors
             </h2>
             <p className="mt-1 text-muted">
-              Every tutor is verified: university email, profile photo and a
-              short demo lesson.
+              We check every tutor&apos;s university email, photo and demo
+              lesson.
             </p>
           </div>
           {featured.length > 0 ? (
@@ -381,25 +381,24 @@ export default async function HomePage() {
                 n={1}
                 title="Find your course"
               >
-                Search by course name or code, such as EEE 201, and choose a
-                tutor whose availability suits you.
+                Search a course name or code, such as EEE 201. Choose a tutor
+                and a time that suits you.
               </Step>
               <Step
                 icon={<Wallet aria-hidden className="size-6" />}
                 n={2}
                 title="Pay with bKash"
               >
-                Your slot is held for 15 minutes while you send the payment and
-                submit the transaction ID. Most payments are confirmed within a
-                few hours.
+                Send the money within 15 minutes and enter the transaction ID.
+                We usually confirm it within a few hours.
               </Step>
               <Step
                 icon={<VideoCamera aria-hidden className="size-6" />}
                 n={3}
                 title="Join on Google Meet"
               >
-                Your Meet link appears once payment is confirmed. Tutors are paid
-                only after the session is complete.
+                Your Meet link appears on your booking. Your tutor is paid only
+                after the session.
               </Step>
             </ol>
           </div>
@@ -416,11 +415,11 @@ export default async function HomePage() {
             <div>
               <Illustration name="payment-lock" className="mb-4 w-32 sm:w-40" />
               <h2 id="refund-heading" className="text-[1.75rem] font-bold">
-                Your payment is protected until the session takes place
+                We hold your money until the session is done
               </h2>
               <p className="mt-3 text-muted">
-                If your plans change, our refund rules are clear, and the booking
-                page shows the exact amount before you cancel.
+                Plans change. Before you cancel, the booking page shows
+                exactly what you will get back.
               </p>
               <ul className="mt-5 space-y-3">
                 <li className="flex gap-3">
@@ -440,9 +439,8 @@ export default async function HomePage() {
                     className="mt-0.5 size-5 shrink-0 text-ballpoint"
                   />
                   <span>
-                    Concerned about something in the chat? Tap Report. Our team
-                    reviews it in confidence, and the other person is not told
-                    who reported it.
+                    Something wrong in the chat? Tap Report. We look into it,
+                    and the other person isn&apos;t told who reported.
                   </span>
                 </li>
               </ul>
@@ -480,9 +478,9 @@ export default async function HomePage() {
                 Passed a difficult course? Get paid to teach it.
               </h2>
               <p className="mt-3 text-white/75">
-                Teach the courses you excelled in, on your own schedule, and
-                set your own hourly rate. You&apos;ll need a university email, a profile photo, a short
-                demo video and a Google Meet link.
+                Teach the courses you did well in, at your own rate and
+                hours. You need a university email, a photo, a short demo
+                video and a Meet link.
               </p>
               <ButtonLink
                 href={user ? "/tutor" : "/register?role=tutor"}
@@ -490,7 +488,7 @@ export default async function HomePage() {
                 variant="marker"
                 className="mt-6"
               >
-                {user ? "Open your tutor dashboard" : "Apply in 5 minutes"}
+                {user ? "Open your tutor dashboard" : "Apply to tutor"}
               </ButtonLink>
               {!user ? (
                 <a

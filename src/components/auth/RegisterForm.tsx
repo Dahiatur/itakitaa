@@ -84,7 +84,11 @@ export function RegisterForm({
   return (
     <AuthCard
       title="Create your account"
-      subtitle="It takes about a minute. Verify your email and you can start booking."
+      subtitle={
+        role === "TUTOR"
+          ? "It takes about a minute. Verify your email, then complete your profile."
+          : "It takes about a minute. Verify your email and you can start booking."
+      }
       footer={
         <p>
           Already have an account?{" "}

@@ -17,7 +17,7 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   title: "Tutor on itakitaa",
   description:
-    "Teach a course you have completed, one-on-one on Google Meet. Set your own hours and rate, and get paid by bKash after each session.",
+    "Teach a course you have completed, one-on-one on Google Meet. Set your own hours and rate, and get paid to your bKash every week.",
   alternates: { canonical: `${appUrl}/for-tutors` },
 };
 
@@ -43,11 +43,11 @@ export default function ForTutorsPage() {
             <Highlight swipe>already completed.</Highlight>
           </h1>
           <p className="mt-4 max-w-xl text-[1.0625rem] text-muted">
-            Juniors are struggling with the same chapters you once did. Teach
-            them one-on-one on Google Meet, on your own schedule, at a rate you set.
+            Juniors are stuck on the chapters you&apos;ve already mastered.
+            Teach them on Google Meet, when you&apos;re free, at your own rate.
           </p>
           <ButtonLink href="/register?role=tutor" size="lg" className="mt-6">
-            Apply in 5 minutes
+            Apply to tutor
           </ButtonLink>
         </div>
       </section>
@@ -63,13 +63,16 @@ export default function ForTutorsPage() {
                 session is confirmed.
               </Point>
               <Point icon={<CheckCircle aria-hidden className="size-5" />}>
-                After the session, you and the student both confirm it. If no
-                concern is raised, it is completed automatically{" "}
-                {AUTO_RELEASE_HOURS} hours after it ends.
+                A session completes as soon as you and the student both confirm
+                it. It also completes {AUTO_RELEASE_HOURS} hours after it ends
+                if the student confirmed it, or if you joined from the booking
+                page and nobody reports a problem. Otherwise our team checks
+                first.
               </Point>
               <Point icon={<Wallet aria-hidden className="size-5" />}>
-                Your payout (the session fee minus itakitaa&apos;s platform
-                fee) is then sent to your bKash account. If a student cancels late or
+                On Sundays we send your earnings (the session fee minus our
+                platform fee) for sessions marked complete by Saturday night.
+                Add and confirm your bKash number first. If a student cancels late or
                 doesn&apos;t attend, you are compensated as set out in the
                 refund policy.
               </Point>
@@ -77,7 +80,7 @@ export default function ForTutorsPage() {
           </div>
           <div>
             <Illustration name="verified-badge" className="mb-3 w-24" />
-            <h2 className="text-[1.75rem] font-bold">What we check</h2>
+            <h2 className="text-[1.75rem] font-bold">What you need to apply</h2>
             <p className="mt-2 text-muted">
               Our team reviews every profile before it goes live. You&apos;ll need:
             </p>
@@ -128,8 +131,8 @@ export default function ForTutorsPage() {
             title="Attend every session, or cancel early"
           >
             If you can&apos;t make a session, contact support as early as
-            possible. A no-show means a full refund for the student and no payout
-            for you.
+            possible. If you don&apos;t join, the student gets a refund or a new time,
+            you aren&apos;t paid, and it is recorded.
           </Rule>
         </div>
       </section>
@@ -137,10 +140,9 @@ export default function ForTutorsPage() {
       <section className="bg-ink text-white">
         <div className="container-page flex flex-col items-start gap-5 py-12 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-[1.75rem] font-bold">Ready when you are</h2>
+            <h2 className="text-[1.75rem] font-bold">Apply with your university email</h2>
             <p className="mt-1 text-white/75">
-              Apply with your university email. Your profile goes live once our
-              team has reviewed it.
+              Your profile goes live once our team has reviewed it.
             </p>
           </div>
           <ButtonLink href="/register?role=tutor" size="lg" variant="marker">

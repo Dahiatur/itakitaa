@@ -204,7 +204,7 @@ export async function createCohort(
 
   if (bookings.some((b) => rangesOverlap(startAt, endAt, b.startAt, b.endAt))) {
     const message =
-      "You already have a 1-on-1 session booked during that time. Please pick another time.";
+      "You already have a one-on-one session booked during that time. Please pick another time.";
     throw new ApiError("TIME_CONFLICT", message, 409, { startTime: message });
   }
 

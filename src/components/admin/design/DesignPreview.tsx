@@ -10,7 +10,7 @@ import type { DesignFieldValue } from "./DesignEditor";
 const DEFAULT_HEADLINE = "Stuck on a course? Learn it from a senior who";
 const DEFAULT_HIGHLIGHT = "already passed it.";
 const DEFAULT_SUBHEADING =
-  "Learn from verified university seniors, one-on-one or in small groups on Google Meet.";
+  "Book a verified senior, one-on-one or in a small group, on Google Meet.";
 
 const toneClass: Record<string, string> = {
   brand: "bg-ballpoint text-white",

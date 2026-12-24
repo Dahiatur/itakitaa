@@ -4,6 +4,7 @@ Last updated: 2026-12-24
 
 ## Status
 
+- D098 (copy rewrite): **built — lint, typecheck and unit tests pass; local browser check at 390px and 1440px. Waiting for review and merge; no migration.**
 - D097 (no phone numbers in public reviews or tutor bios): **built — lint, typecheck, unit and review/tutor-edit integration tests pass. No migration.**
 - UI bug fixes (phone layout, iPhone zoom, class-file remove errors): **built — lint, typecheck and unit tests pass; local browser check at 320, 390 and 1440px. Waiting for review and merge; no migration.**
 - D096 (backend security review): **built — lint, typecheck, unit, integration tests and build pass. Waiting for review and merge; no migration.**

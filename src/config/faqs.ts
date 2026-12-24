@@ -10,7 +10,7 @@ export type Faq = { question: string; answer: string };
 export function studentFaqs(): Faq[] {
   return [
     {
-      question: "Is this academic cheating?",
+      question: "Is this cheating?",
       answer:
         "No. Tutors explain concepts, work through practice questions and review your own attempts. They never sit exams or write work you submit. Our Academic Integrity Policy sets out the rules, and every chat has a Report button if anyone crosses the line.",
     },
@@ -36,7 +36,7 @@ export function studentFaqs(): Faq[] {
     {
       question: "How much does itakitaa charge?",
       answer:
-        "The price shown is the price you pay, with no extra charges at checkout. itakitaa keeps a platform fee from each booking and the tutor receives the rest once the session is complete.",
+        "You pay the price shown, with nothing added. Our platform fee comes out of it, and the rest goes to your tutor.",
     },
     {
       question: "How do I report a concern?",
@@ -78,7 +78,7 @@ export function tutorFaqs(): Faq[] {
     },
     {
       question: "When are tutors paid?",
-      answer: `After a session, both sides confirm it. If no concern is raised, it completes automatically ${AUTO_RELEASE_HOURS} hours after it ends, and your payout is sent to your bKash account.`,
+      answer: `A session completes as soon as you and the student both confirm it. It also completes ${AUTO_RELEASE_HOURS} hours after it ends if the student confirmed it, or if you joined from the booking page and nobody reports a problem. Otherwise our team checks first. We pay completed sessions on Sundays to your confirmed bKash number.`,
     },
   ];
 }

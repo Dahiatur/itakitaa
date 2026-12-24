@@ -231,7 +231,7 @@ export default async function CohortPage({
                     ? `. Each additional seat costs ৳${cohort.seatPriceStep} more, so joining early costs less. Your price is fixed when you join`
                     : ""
                 }.`,
-                "If you miss the class, it can't be refunded once it has taken place. If the tutor doesn't attend, you can choose a full refund or a new time.",
+                "If you miss a class that runs, there is no refund. If the tutor doesn't join, we move the class or refund you. If the new time doesn't suit you, you get a full refund.",
                 `If fewer than ${cohort.minSeats} students have paid a day before, the class is cancelled and everyone receives a full refund.`,
               ].map((text, i) => (
                 <li key={i} className="flex gap-3">

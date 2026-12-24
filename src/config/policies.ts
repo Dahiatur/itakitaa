@@ -65,7 +65,7 @@ export const POLICIES: readonly PolicySummary[] = [
 ] as const;
 
 /** Shown on every policy page so readers know which version they agreed to. */
-export const POLICY_LAST_UPDATED = "14 December 2026";
+export const POLICY_LAST_UPDATED = "24 December 2026";
 
 export function policyHref(slug: PolicySlug): `/policies/${PolicySlug}` {
   return `/policies/${slug}`;

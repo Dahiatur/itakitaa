@@ -14,11 +14,11 @@ import { IllustrationColorsProvider } from "@/components/kit/IllustrationColors"
 export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
   title: {
-    default: "itakitaa — find a student who gets it",
+    default: "itakitaa: learn from a senior who passed your course",
     template: "%s · itakitaa",
   },
   description:
-    "1-on-1 peer tutoring from verified university students in Bangladesh. Same syllabus, same exam pressure, someone who actually gets it.",
+    "Get help from a senior who has passed your course. We check every tutor's university email, photo and demo lesson.",
   applicationName: "itakitaa",
 };
 

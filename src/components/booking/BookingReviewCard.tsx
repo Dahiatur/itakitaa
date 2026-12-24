@@ -56,7 +56,7 @@ export function BookingReviewCard(props: {
             {props.review.hiddenReason
               ? `Our team's note: ${props.review.hiddenReason}`
               : "Our team hid it while they look into a concern."}{" "}
-            If you think this is a mistake, contact support and a person will
+            If you think this is a mistake, contact support and we will
             read it again.
           </p>
         </div>

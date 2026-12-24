@@ -20,12 +20,11 @@ export default function PoliciesIndexPage() {
           Last updated {POLICY_LAST_UPDATED}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          The rules, written down.
+          Our policies
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-          These four pages describe how tutoring, money, safety, and data work
-          on itakitaa. They are plain language on purpose. If something is
-          unclear, ask support before you book.
+          How booking, payment, refunds, safety and your data work. Ask
+          support if anything is unclear.
         </p>
       </header>
 
