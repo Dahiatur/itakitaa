@@ -739,7 +739,7 @@ export function completionPromptEmail(input: {
       html: layout(`
         <h1 style="${H1}">Did your class happen, ${name}?</h1>
         <p style="margin:0 0 8px;line-height:1.6;">Your ${courseName} class with ${otherName} was due to end at ${endedAtLabel} (Dhaka time). Please tell us whether it took place.</p>
-        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time. We won't share who raised it with the other person.</p>
+        <p style="margin:0 0 8px;line-height:1.6;">If it didn't, or something went wrong, tell us and we'll hold the payment while we sort out a refund or a new time.</p>
         <p style="margin:0 0 8px;line-height:1.6;">If we don't hear from you by ${autoReleaseAtLabel} (Dhaka time), we'll take it as a yes and pay your tutor.</p>
         ${button(input.url, "Yes or no, tell us here")}
       `),

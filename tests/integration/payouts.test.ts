@@ -242,7 +242,7 @@ describeWithDatabase("weekly payouts and payout numbers (D081)", () => {
 
     // A single "pay now" can't take a payout out of the batch.
     await expect(
-      markPayoutPaid(adminId, a.payout.id, { trxId: "SINGLE1" }, { now: sundayMorning }, prisma),
+      markPayoutPaid(adminId, a.payout.id, { trxId: "SINGLE1", toNumber: "01611111111" }, { now: sundayMorning }, prisma),
     ).rejects.toMatchObject({ code: "PAYOUT_IN_BATCH" });
 
     // Sending: the total must be today's, then every payout is paid with one TrxID.
@@ -282,7 +282,7 @@ describeWithDatabase("weekly payouts and payout numbers (D081)", () => {
     const other = await seedTutor("other", "01622222222");
     const c = await completedClass(other.tutorId, 300, new Date(sundayMorning.getTime() + 3_600_000));
     await expect(
-      markPayoutPaid(adminId, c.payout.id, { trxId: `WEEK${suffix.slice(0, 4).toUpperCase()}` }, { now: sundayMorning }, prisma),
+      markPayoutPaid(adminId, c.payout.id, { trxId: `WEEK${suffix.slice(0, 4).toUpperCase()}`, toNumber: "01622222222" }, { now: sundayMorning }, prisma),
     ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED" });
   });
 

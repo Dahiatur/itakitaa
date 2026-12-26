@@ -416,7 +416,7 @@ export default async function AdminTutorDetailPage({
           </div>
 
           {profile.status === "PENDING_REVIEW" ? (
-            <AdminTutorActions tutorId={profile.id} canApprove={blockers.length === 0} blockers={blockers} />
+            <AdminTutorActions tutorId={profile.id} version={profile.updatedAt.toISOString()} canApprove={blockers.length === 0} blockers={blockers} />
           ) : null}
 
           {profile.status === "APPROVED" ? (

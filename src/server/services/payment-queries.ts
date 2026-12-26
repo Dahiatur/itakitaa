@@ -17,7 +17,8 @@ const queueBookingSelect = {
   tutor: {
     select: {
       slug: true,
-      user: { select: { name: true, email: true, phone: true } },
+      status: true,
+      user: { select: { name: true, email: true, phone: true, isBanned: true, suspendedUntil: true } },
     },
   },
 } satisfies Prisma.BookingSelect;
@@ -137,6 +138,7 @@ const paymentDetailInclude = {
           id: true,
           slug: true,
           userId: true,
+          status: true,
           meetLink: true,
           user: {
             select: {
@@ -144,6 +146,8 @@ const paymentDetailInclude = {
               name: true,
               email: true,
               phone: true,
+              isBanned: true,
+              suspendedUntil: true,
             },
           },
         },

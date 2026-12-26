@@ -30,7 +30,7 @@ function chunks<T>(items: T[]): T[][] {
 /** For each payment, the other records that carry its TrxID. */
 export async function findOtherTrxIdUses(
   payments: { id: string; trxId: string | null }[],
-  client: PrismaClient = prisma,
+  client: Pick<PrismaClient, "payment" | "refund" | "payout"> = prisma,
 ): Promise<Map<string, OtherTrxUse[]>> {
   const result = new Map<string, OtherTrxUse[]>();
   const trxIds = [

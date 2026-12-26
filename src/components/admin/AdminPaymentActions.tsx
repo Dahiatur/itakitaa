@@ -16,6 +16,8 @@ export function AdminPaymentActions(props: {
   claimedAmount: number | null;
   /** Other records with the same TrxID (D061). */
   otherUses: string[];
+  /** Set when the tutor is banned, suspended or paused. */
+  tutorRestriction: string | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "reject">("idle");
@@ -27,6 +29,7 @@ export function AdminPaymentActions(props: {
     Number.isInteger(received) && received >= 1 && received <= props.amount;
   const [acknowledgeDuplicate, setAcknowledgeDuplicate] = useState(false);
   const duplicate = props.otherUses.length > 0;
+  const [acknowledgeRestricted, setAcknowledgeRestricted] = useState(false);
   const [busy, setBusy] = useState<"confirm" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,12 +43,17 @@ export function AdminPaymentActions(props: {
     setError(null);
     const result = await postJson<DecisionResponse>(
       `/api/admin/payments/${props.paymentId}/confirm`,
-      duplicate ? { acknowledgeDuplicate } : {},
+      {
+        ...(duplicate ? { acknowledgeDuplicate } : {}),
+        ...(props.tutorRestriction ? { acknowledgeRestrictedTutor: acknowledgeRestricted } : {}),
+      },
     );
     setBusy(null);
 
     if (!result.ok) {
       setError(result.error.message);
+      // The tutor or TrxID may have changed since the page loaded.
+      router.refresh();
       return;
     }
 
@@ -103,6 +111,21 @@ export function AdminPaymentActions(props: {
         </div>
       ) : null}
 
+      {props.tutorRestriction ? (
+        <div className="error-box mb-4 leading-6">
+          <p className="font-semibold">{props.tutorRestriction}.</p>
+          <label className="mt-3 flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4"
+              checked={acknowledgeRestricted}
+              onChange={(event) => setAcknowledgeRestricted(event.target.checked)}
+            />
+            <span>Confirm this booking anyway.</span>
+          </label>
+        </div>
+      ) : null}
+
       {props.claimedAmount !== null && props.claimedAmount !== props.amount ? (
         <div className="mb-4 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm leading-6">
           The student claimed <strong>৳{props.claimedAmount}</strong>, but the
@@ -120,7 +143,11 @@ export function AdminPaymentActions(props: {
         <button
           type="button"
           className="btn-primary w-full sm:w-auto"
-          disabled={busy !== null || (duplicate && !acknowledgeDuplicate)}
+          disabled={
+            busy !== null ||
+            (duplicate && !acknowledgeDuplicate) ||
+            (props.tutorRestriction !== null && !acknowledgeRestricted)
+          }
           onClick={() => void confirm()}
         >
           {busy === "confirm" ? "Confirming…" : `Confirm ৳${props.amount} received`}

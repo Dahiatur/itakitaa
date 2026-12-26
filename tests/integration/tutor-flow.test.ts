@@ -172,8 +172,15 @@ describeWithDatabase("tutor profile lifecycle", () => {
       await expect(approveTutor(adminId, draft.id, prisma)).rejects.toMatchObject({
         code: "REVIEW_CHECKS_MISSING",
       });
+      await expect(
+        approveTutor(adminId, draft.id, prisma, {
+          checks: TUTOR_REVIEW_CHECK_KEYS,
+          version: draft.updatedAt.toISOString(),
+        }),
+      ).rejects.toMatchObject({ code: "STATUS_CHANGED" });
       const approved = await approveTutor(adminId, draft.id, prisma, {
         checks: TUTOR_REVIEW_CHECK_KEYS,
+        version: resubmitted.updatedAt.toISOString(),
       });
       expect(approved.status).toBe("APPROVED");
       expect(sendTutorApprovedEmail).toHaveBeenCalledTimes(1);

@@ -7,6 +7,7 @@ import { AdminPageHeader } from "@/components/admin/shell/AdminPageHeader";
 import { Badge } from "@/components/kit/Badge";
 import { PAYMENT_REVIEW_HOURS } from "@/config/payments";
 import { adminCan } from "@/lib/admin-permissions";
+import { tutorRestriction } from "@/lib/booking";
 import { getCurrentUser } from "@/lib/current-user";
 import {
   listPaymentsForReview,
@@ -98,6 +99,7 @@ export default async function AdminPaymentsPage(props: {
               const amountDiffers =
                 payment.claimedAmount !== null &&
                 payment.claimedAmount !== payment.amountDue;
+              const restriction = tutorRestriction(payment.booking.tutor, now);
               return (
                 <li key={payment.id} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,8 +120,9 @@ export default async function AdminPaymentsPage(props: {
                     />
                   </div>
 
-                  {uses.length > 0 || amountDiffers ? (
+                  {uses.length > 0 || amountDiffers || restriction ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
+                      {restriction ? <Badge tone="warning">{restriction}</Badge> : null}
                       {uses.length > 0 ? (
                         <Badge tone="warning">TrxID also on: {uses.map((u) => u.label).join("; ")}</Badge>
                       ) : null}

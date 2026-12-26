@@ -64,6 +64,8 @@ export type TransferRow = {
     payoutNumber: string | null;
     payoutConfirmedAt: Date | null;
     payoutChangedAt: Date | null;
+    payoutAccountName: string | null;
+    payoutCheckedAt: Date | null;
     user: {
       id: string;
       name: string;
@@ -74,7 +76,7 @@ export type TransferRow = {
     };
   };
   /** Payouts still in this send (empty once it failed). */
-  payouts: PayoutLine[];
+  payouts: (PayoutLine & { booking: { dispute: { status: string } | null } })[];
   /** Today's total of the payouts still pending in it. */
   currentAmount: number;
   numberChangedSinceBuilt: boolean;
@@ -112,12 +114,20 @@ const transferSelect = {
       payoutNumber: true,
       payoutConfirmedAt: true,
       payoutChangedAt: true,
+      payoutAccountName: true,
+      payoutCheckedAt: true,
       user: {
         select: { id: true, name: true, email: true, isBanned: true, suspendedUntil: true, fraudWatchAt: true },
       },
     },
   },
-  payouts: { select: payoutLineSelect, orderBy: { createdAt: "asc" as const } },
+  payouts: {
+    select: {
+      ...payoutLineSelect,
+      booking: { select: { ...payoutLineSelect.booking.select, dispute: { select: { status: true } } } },
+    },
+    orderBy: { createdAt: "asc" as const },
+  },
 } as const;
 
 function toBatchView(batch: {
@@ -131,6 +141,16 @@ function toBatchView(batch: {
   const transfers: TransferRow[] = batch.transfers
     .map((t) => ({
       ...t,
+      // A waiting send shows today's account name and asks for a check if it is new.
+      ...(t.status === "PENDING"
+        ? {
+            accountName: t.tutor.payoutAccountName ?? "",
+            needsNameCheck:
+              t.needsNameCheck ||
+              !t.tutor.payoutCheckedAt ||
+              (t.tutor.payoutAccountName ?? "") !== t.accountName,
+          }
+        : {}),
       currentAmount:
         t.status === "PENDING"
           ? t.payouts.filter((p) => p.status === "PENDING").reduce((s, p) => s + p.amount, 0)
@@ -138,7 +158,16 @@ function toBatchView(batch: {
       numberChangedSinceBuilt: t.status === "PENDING" && t.tutor.payoutNumber !== t.toNumber,
       holdSinceBuilt:
         t.status === "PENDING"
-          ? payoutHoldReason({ tutor: t.tutor, user: t.tutor.user, disputeOpen: false }, new Date())
+          ? payoutHoldReason(
+              {
+                tutor: t.tutor,
+                user: t.tutor.user,
+                disputeOpen: t.payouts.some(
+                  (p) => p.status === "PENDING" && p.booking.dispute?.status === "OPEN",
+                ),
+              },
+              new Date(),
+            )
           : null,
     }))
     .sort((a, b) => {

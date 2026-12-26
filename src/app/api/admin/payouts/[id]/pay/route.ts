@@ -23,6 +23,9 @@ export async function POST(
     // Outside the weekly batch (D081): the reason is kept on the payout.
     const result = await markPayoutPaid(admin.id, id, {
       trxId: input.trxId,
+      toNumber: input.toNumber,
+      overrideHold: input.overrideHold,
+      seenHold: input.seenHold,
       note: `Paid outside the weekly batch: ${input.reason}`,
     });
 

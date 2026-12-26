@@ -5,6 +5,7 @@ import {
   groupPayoutsByTutor,
   latestWeeklyCutoff,
   normalizeTrxId,
+  PAYOUT_HOLD_LABELS,
   payoutHoldReason,
   type PayoutHoldReason,
 } from "@/lib/payouts";
@@ -218,7 +219,16 @@ export type TransferSentResult = { transferId: string; amount: number; payouts: 
 export async function markTransferSent(
   adminId: string,
   transferId: string,
-  input: { trxId: string; amount: number; nameChecked?: boolean },
+  input: {
+    trxId: string;
+    amount: number;
+    nameChecked?: boolean;
+    /** The account name the admin was shown; defaults to the batch's. */
+    accountName?: string;
+    /** The admin saw a hold placed since the batch was built and records the send anyway. */
+    overrideHold?: boolean;
+    seenHold?: string;
+  },
   options: { now?: Date } = {},
   client: DbClient = prisma,
 ): Promise<TransferSentResult> {
@@ -236,12 +246,7 @@ export async function markTransferSent(
       toNumber: true,
       accountName: true,
       needsNameCheck: true,
-      tutor: {
-        select: {
-          payoutNumber: true,
-          user: { select: { id: true, name: true, email: true } },
-        },
-      },
+      tutor: { select: { user: { select: { id: true, name: true, email: true } } } },
     },
   });
   if (!transfer) {
@@ -254,21 +259,6 @@ export async function markTransferSent(
       409,
     );
   }
-  if (transfer.tutor.payoutNumber !== transfer.toNumber) {
-    throw new ApiError(
-      "PAYOUT_NUMBER_CHANGED",
-      "This tutor changed their payout number after the batch was built. Don't send to the old number: mark this row as failed and it will go out next week to the new one.",
-      409,
-    );
-  }
-  if (transfer.needsNameCheck && !input.nameChecked) {
-    throw new ApiError(
-      "NAME_CHECK_NEEDED",
-      "This is the first payout to this number. Tick that the name bKash showed matches before marking it sent.",
-      422,
-    );
-  }
-
   const classes = await client.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trx:${trxId}`}))`;
@@ -297,6 +287,7 @@ export async function markTransferSent(
               courseName: true,
               cohort: { select: { title: true } },
               payment: { select: { id: true } },
+              dispute: { select: { status: true } },
             },
           },
         },
@@ -309,6 +300,47 @@ export async function markTransferSent(
           payouts.length === 0
             ? "Every payout in this row was cancelled since the batch was built. Mark it as failed instead."
             : `This tutor's total is now ৳${amount}, not ৳${input.amount}, because a class changed. Refresh and send the new total.`,
+          409,
+        );
+      }
+
+      // The tutor may have changed since the batch was built.
+      const tutor = await tx.tutorProfile.findUniqueOrThrow({
+        where: { id: transfer.tutorId },
+        select: candidateSelect.tutor.select,
+      });
+      if (tutor.payoutNumber !== transfer.toNumber) {
+        throw new ApiError(
+          "PAYOUT_NUMBER_CHANGED",
+          "This tutor changed their payout number after the batch was built. Don't send to the old number: mark this row as failed and it will go out next week to the new one.",
+          409,
+        );
+      }
+      const accountName = tutor.payoutAccountName ?? "";
+      const needsNameCheck =
+        transfer.needsNameCheck || !tutor.payoutCheckedAt || accountName !== transfer.accountName;
+      const nameChecked =
+        Boolean(input.nameChecked) && (input.accountName ?? transfer.accountName) === accountName;
+      if (needsNameCheck && !nameChecked) {
+        throw new ApiError(
+          "NAME_CHECK_NEEDED",
+          `This number or account name is new. Tick that the name bKash showed matches ${accountName} before marking it sent.`,
+          422,
+        );
+      }
+      const hold = payoutHoldReason(
+        {
+          tutor,
+          user: tutor.user,
+          disputeOpen: payouts.some((p) => p.booking.dispute?.status === "OPEN"),
+        },
+        now,
+      );
+      const seen = input.seenHold === undefined || (hold !== null && input.seenHold === PAYOUT_HOLD_LABELS[hold]);
+      if (hold && !(input.overrideHold && seen)) {
+        throw new ApiError(
+          "PAYOUT_ON_HOLD",
+          `On hold since the batch was built: ${PAYOUT_HOLD_LABELS[hold].toLowerCase()}. If you haven't sent it, mark it as not sent. If you already have, tick the box to record it.`,
           409,
         );
       }
@@ -352,12 +384,10 @@ export async function markTransferSent(
         bookingIds.filter((id) => withRefund.has(id)),
       );
 
-      if (input.nameChecked || !transfer.needsNameCheck) {
-        await tx.tutorProfile.updateMany({
-          where: { id: transfer.tutorId, payoutNumber: transfer.toNumber, payoutCheckedAt: null },
-          data: { payoutCheckedAt: now },
-        });
-      }
+      await tx.tutorProfile.updateMany({
+        where: { id: transfer.tutorId, payoutNumber: transfer.toNumber, payoutCheckedAt: null },
+        data: { payoutCheckedAt: now },
+      });
 
       await tx.auditLog.create({
         data: {
@@ -371,7 +401,8 @@ export async function markTransferSent(
             toNumber: transfer.toNumber,
             amount,
             trxId,
-            nameChecked: Boolean(input.nameChecked),
+            nameChecked,
+            ...(hold ? { holdOverridden: hold } : {}),
             payoutIds: payouts.map((p) => p.id),
             bookingCodes: payouts.map((p) => p.booking.code),
           },

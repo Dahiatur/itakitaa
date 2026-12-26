@@ -763,3 +763,12 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - A payment rejected after money arrived can refund the amount actually received. A refund queued because review ran out says the payment was never checked. The D008 behaviour is unchanged.
 - A concern can be opened only once the class has started.
 **Impact:** no migration.
+
+## D102 — Payout, confirmation and approval checks
+
+**Decision (2026-12-26, Farhan: "fix the security issues"):**
+- "Pay now" and batch sending recheck payout holds on the server. Paying a held payout needs a tick, which is logged.
+- Confirming a payment for a restricted tutor warns the admin and needs a tick; statement bulk confirm skips it.
+- Only tutor cancellations count against a tutor's completion rate. Past counts are not changed.
+- Tutor approval applies only to the profile version the admin was looking at.
+**Impact:** no migration.

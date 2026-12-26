@@ -567,7 +567,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       const payoutPaid = await markPayoutPaid(
         admin.id,
         row.payout!.id,
-        { trxId: "BKHPAYOUT01" },
+        { trxId: "BKHPAYOUT01", toNumber: null, overrideHold: true },
         { now: baseNow },
         prisma,
       );
@@ -614,7 +614,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       await markPayoutPaid(
         admin.id,
         row.payout!.id,
-        { trxId: "BKHPAYOUT02" },
+        { trxId: "BKHPAYOUT02", toNumber: null, overrideHold: true },
         { now: baseNow },
         prisma,
       );
@@ -770,7 +770,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       await markPayoutPaid(
         admin.id,
         result.payoutId!,
-        { trxId: "BKHPAYOUT03" },
+        { trxId: "BKHPAYOUT03", toNumber: null, overrideHold: true },
         { now: baseNow },
         prisma,
       );
@@ -779,7 +779,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
         markPayoutPaid(
           admin.id,
           result.payoutId!,
-          { trxId: "BKHPAYOUT03" },
+          { trxId: "BKHPAYOUT03", toNumber: null, overrideHold: true },
           { now: baseNow },
           prisma,
         ),
@@ -806,9 +806,9 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
 
       const first = await payoutFor();
       const second = await payoutFor();
-      await markPayoutPaid(admin.id, first, { trxId: trx }, { now: baseNow }, prisma);
+      await markPayoutPaid(admin.id, first, { trxId: trx, toNumber: null, overrideHold: true }, { now: baseNow }, prisma);
       await expect(
-        markPayoutPaid(admin.id, second, { trxId: ` ${trx.toLowerCase()} ` }, { now: baseNow }, prisma),
+        markPayoutPaid(admin.id, second, { trxId: ` ${trx.toLowerCase()} `, toNumber: null, overrideHold: true }, { now: baseNow }, prisma),
       ).resolves.toMatchObject({ payoutId: second });
 
       // Another tutor's payout can't reuse it.
@@ -828,7 +828,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       const third = await payoutFor();
       await prisma.payout.update({ where: { id: third }, data: { tutorId: otherProfile.id } });
       await expect(
-        markPayoutPaid(admin.id, third, { trxId: trx }, { now: baseNow }, prisma),
+        markPayoutPaid(admin.id, third, { trxId: trx, toNumber: null, overrideHold: true }, { now: baseNow }, prisma),
       ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED", status: 409 });
 
       // Nor can any payout reuse a student's payment TrxID.
@@ -838,7 +838,7 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
       });
       const fourth = await payoutFor();
       await expect(
-        markPayoutPaid(admin.id, fourth, { trxId: studentTrx! }, { now: baseNow }, prisma),
+        markPayoutPaid(admin.id, fourth, { trxId: studentTrx!, toNumber: null, overrideHold: true }, { now: baseNow }, prisma),
       ).rejects.toMatchObject({ code: "TRX_ID_ALREADY_USED" });
       expect(
         await prisma.payout.findUniqueOrThrow({ where: { id: fourth } }),

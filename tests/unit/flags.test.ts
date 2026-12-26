@@ -260,3 +260,17 @@ describe("prose and punctuation around contacts and links", () => {
     }
   });
 });
+
+describe("study text is not read as contact details", () => {
+  it("accepts chemistry wording and lists of numbers", () => {
+    for (const text of [
+      "Look at proton NMR spectra",
+      "Solved 0.15, 0.255, 0.355",
+      "CSE 110 + 111, 220, 221",
+    ]) {
+      expect(containsPhoneOrEmail(text), text).toBe(false);
+    }
+    expect(containsPhoneOrEmail("call me, 01712 345 678, tonight")).toBe(true);
+    expect(containsPhoneOrEmail("017,1234,5678")).toBe(true);
+  });
+});

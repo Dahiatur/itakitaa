@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { AdminPaymentActions } from "@/components/admin/AdminPaymentActions";
 import { ReviewTimerBadge } from "@/components/admin/ReviewTimerBadge";
 import { adminCan } from "@/lib/admin-permissions";
+import { tutorRestriction } from "@/lib/booking";
 import { getCurrentUser } from "@/lib/current-user";
 import { completionSplit } from "@/lib/money";
 import { getPaymentDetail } from "@/server/services/payment-queries";
@@ -257,6 +258,7 @@ export default async function AdminPaymentDetailPage({
               amount={payment.amountDue}
               claimedAmount={payment.claimedAmount}
               otherUses={otherUses.map((use) => use.label)}
+              tutorRestriction={tutorRestriction(booking.tutor, new Date())}
             />
           ) : (
             <div className="card p-5 text-sm leading-6 text-muted">

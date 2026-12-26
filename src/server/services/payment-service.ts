@@ -23,7 +23,8 @@ import {
   type CancellationTerms,
 } from "@/config/payments";
 import { TIMEZONE } from "@/config/booking";
-import { isHoldExpired } from "@/lib/booking";
+import { isHoldExpired, tutorRestriction } from "@/lib/booking";
+import { PAYOUT_HOLD_LABELS, normalizeTrxId, payoutHoldReason } from "@/lib/payouts";
 import {
   addSessionRefund,
   cancellationRuleLabel,
@@ -103,8 +104,11 @@ const paymentContextInclude = {
         select: {
           id: true,
           userId: true,
+          status: true,
           meetLink: true,
-          user: { select: { id: true, name: true, email: true, phone: true } },
+          user: {
+            select: { id: true, name: true, email: true, phone: true, isBanned: true, suspendedUntil: true },
+          },
         },
       },
     },
@@ -325,6 +329,8 @@ export async function confirmPayment(
     now?: Date;
     /** The admin saw the "TrxID used elsewhere" warning and confirms anyway (D061). */
     allowDuplicateTrxId?: boolean;
+    /** The admin saw that the tutor is banned, suspended or paused and confirms anyway. */
+    allowRestrictedTutor?: boolean;
     /** Set when the confirm came from a bKash statement match (D061). */
     statement?: StatementEvidence;
   } = {},
@@ -385,15 +391,11 @@ export async function confirmPayment(
     );
   }
 
-  // One bKash transfer pays for one booking (D061).
-  const otherUses =
-    (await findOtherTrxIdUses([{ id: paymentId, trxId: payment.trxId }], client)).get(
-      paymentId,
-    ) ?? [];
-  if (otherUses.length > 0 && !options.allowDuplicateTrxId) {
+  const restriction = tutorRestriction(payment.booking.tutor, now);
+  if (restriction && !options.allowRestrictedTutor) {
     throw new ApiError(
-      "TRX_ID_USED_ELSEWHERE",
-      `This TrxID is already on another record: ${otherUses.map((u) => u.label).join("; ")}. Check the bKash statement, then tick the box to confirm anyway or reject the payment.`,
+      "TUTOR_RESTRICTED",
+      `${restriction}. Open the payment and tick the box to confirm anyway, or reject it.`,
       409,
     );
   }
@@ -405,8 +407,25 @@ export async function confirmPayment(
   );
   let meetLink = payment.booking.tutor.meetLink;
 
+  let otherUses: { label: string }[] = [];
+
   await client.$transaction(
     async (tx) => {
+      // One bKash transfer pays for one booking (D061). Checked under the same
+      // lock as refunds and payouts.
+      if (payment.trxId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trx:${normalizeTrxId(payment.trxId)}`}))`;
+      }
+      otherUses =
+        (await findOtherTrxIdUses([{ id: paymentId, trxId: payment.trxId }], tx)).get(paymentId) ?? [];
+      if (otherUses.length > 0 && !options.allowDuplicateTrxId) {
+        throw new ApiError(
+          "TRX_ID_USED_ELSEWHERE",
+          `This TrxID is already on another record: ${otherUses.map((u) => u.label).join("; ")}. Check the bKash statement, then tick the box to confirm anyway or reject the payment.`,
+          409,
+        );
+      }
+
       // Locked, so a link change approved at the same moment (D084) can't leave
       // this booking on the old room.
       const [tutor] = await tx.$queryRaw<{ meetLink: string | null }[]>`
@@ -472,6 +491,7 @@ export async function confirmPayment(
             ...(otherUses.length > 0
               ? { trxIdAlsoOn: otherUses.map((u) => u.label) }
               : {}),
+            ...(restriction ? { tutorRestriction: restriction } : {}),
             ...(options.statement ? { via: "bkash-statement", statement: options.statement } : {}),
           },
         },
@@ -808,7 +828,7 @@ export async function cancelConfirmedBooking(
         );
       }
 
-      if (options.countAgainstTutor !== false) {
+      if (cancelledBy === "TUTOR" && options.countAgainstTutor !== false) {
         await tx.tutorProfile.update({
           where: { id: booking.tutorId },
           data: { sessionsCancelled: { increment: 1 } },
@@ -1217,7 +1237,15 @@ export async function assertPayoutTrxIdUnused(
 export async function markPayoutPaid(
   adminId: string,
   payoutId: string,
-  input: { trxId: string; note?: string },
+  input: {
+    trxId: string;
+    note?: string;
+    /** The payout number the admin was shown. */
+    toNumber: string | null;
+    /** The admin saw the hold and pays anyway. */
+    overrideHold?: boolean;
+    seenHold?: string;
+  },
   options: { now?: Date } = {},
   client: DbClient = prisma,
 ): Promise<PayoutPaidResult> {
@@ -1290,6 +1318,40 @@ export async function markPayoutPaid(
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trx:${trxId}`}))`;
       await assertPayoutTrxIdUnused(trxId, payout.tutorId, tx);
 
+      const tutor = await tx.tutorProfile.findUniqueOrThrow({
+        where: { id: payout.tutorId },
+        select: {
+          status: true,
+          payoutNumber: true,
+          payoutConfirmedAt: true,
+          payoutChangedAt: true,
+          user: { select: { isBanned: true, suspendedUntil: true, fraudWatchAt: true } },
+        },
+      });
+      if (tutor.payoutNumber !== input.toNumber) {
+        throw new ApiError(
+          "PAYOUT_NUMBER_CHANGED",
+          "This tutor's payout number changed since you opened the page. Refresh and check the new number.",
+          409,
+        );
+      }
+      const { dispute } = await tx.booking.findUniqueOrThrow({
+        where: { id: payout.bookingId },
+        select: { dispute: { select: { status: true } } },
+      });
+      const hold = payoutHoldReason(
+        { tutor, user: tutor.user, disputeOpen: dispute?.status === "OPEN" },
+        now,
+      );
+      const seen = input.seenHold === undefined || (hold !== null && input.seenHold === PAYOUT_HOLD_LABELS[hold]);
+      if (hold && !(input.overrideHold && seen)) {
+        throw new ApiError(
+          "PAYOUT_ON_HOLD",
+          `On hold: ${PAYOUT_HOLD_LABELS[hold].toLowerCase()}. Tick the box to pay anyway.`,
+          409,
+        );
+      }
+
       const update = await tx.payout.updateMany({
         where: {
           id: payoutId,
@@ -1337,6 +1399,8 @@ export async function markPayoutPaid(
             bookingCode: payout.booking.code,
             amount: payout.amount,
             trxId,
+            toNumber: input.toNumber,
+            ...(hold ? { holdOverridden: hold } : {}),
             refundsExist: refundCount > 0,
             paymentStatus,
           },
