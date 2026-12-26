@@ -4,6 +4,7 @@ Last updated: 2026-12-26
 
 ## Status
 
+- D103 (admin "student asked" / "tutor can't join" cancel buttons): **fixed — lint, typecheck, unit and payment integration tests pass. No migration.**
 - D102 (payout, confirmation and approval checks): **built — lint, typecheck and unit tests pass; integration tests run in CI. No migration.**
 - D101 (hardening round): **built — lint, typecheck and unit tests pass; integration tests run in CI. No migration.**
 - D100 (code also builds for Cloudflare Workers; Vercel stays live): **built — lint, typecheck and unit tests pass; the integration tests pass on both database drivers; signup, email, login, a four-way booking race, payment, admin two-factor login, confirmation, settings and cron driven locally in the Workers runtime and in the Node build. Not deployed to Cloudflare: that waits on Workers paid and the domain. No migration.**

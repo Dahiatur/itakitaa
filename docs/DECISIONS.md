@@ -772,3 +772,8 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - Only tutor cancellations count against a tutor's completion rate. Past counts are not changed.
 - Tutor approval applies only to the profile version the admin was looking at.
 **Impact:** no migration.
+
+## D103 — Admin cancel for a student or tutor
+
+**Decision (2026-12-26):** "Cancel — student asked" and "Cancel — tutor can't join" work for admins. They apply the same refund and completion-rate rules as if that person had cancelled; before this they always failed. A single group-class seat can't be cancelled as "tutor can't join"; the whole class is cancelled instead.
+**Impact:** no migration.
