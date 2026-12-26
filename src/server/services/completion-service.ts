@@ -585,7 +585,7 @@ export async function openBookingDispute(
           status: "DISPUTED",
           disputeId: dispute.id,
           message:
-            "Thank you for telling us. Payouts are paused while a person reviews this booking. We won't tell the other person who raised it.",
+            "Thank you for telling us. Payouts are paused while a person reviews this booking. We'll be in touch if we need anything from you.",
         };
       } catch (error) {
         if (isUniqueConstraintError(error)) {

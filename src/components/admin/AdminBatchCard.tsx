@@ -76,7 +76,7 @@ export function AdminBatchCard({ batch, actions }: { batch: BatchView; actions: 
               ) : t.status === "FAILED" ? (
                 <Badge tone="warning">Not sent</Badge>
               ) : t.needsNameCheck ? (
-                <Badge tone="highlight">New number</Badge>
+                <Badge tone="highlight">Check name</Badge>
               ) : null}
             </div>
 
@@ -124,6 +124,7 @@ export function AdminBatchCard({ batch, actions }: { batch: BatchView; actions: 
                 accountName={t.accountName}
                 needsNameCheck={t.needsNameCheck}
                 numberChanged={t.numberChangedSinceBuilt}
+                holdLabel={t.holdSinceBuilt ? PAYOUT_HOLD_LABELS[t.holdSinceBuilt] : null}
               />
             ) : null}
           </li>

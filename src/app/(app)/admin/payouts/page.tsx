@@ -142,7 +142,12 @@ export default async function AdminPayoutsPage(props: {
                   </p>
                 )}
                 {payout.hold !== "NO_NUMBER" ? (
-                  <AdminPayoutAction payoutId={payout.id} amount={payout.amount} />
+                  <AdminPayoutAction
+                    payoutId={payout.id}
+                    amount={payout.amount}
+                    toNumber={payout.tutor.payoutNumber}
+                    holdLabel={payout.hold ? PAYOUT_HOLD_LABELS[payout.hold] : null}
+                  />
                 ) : (
                   <p className="mt-2 text-xs text-muted">
                     The tutor has been emailed to add their bKash number. It appears on their dashboard too.

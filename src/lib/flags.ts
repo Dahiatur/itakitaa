@@ -212,8 +212,8 @@ function regexSpans(
     const text = kind === "link" ? trimLinkEnd(match[0]) : match[0];
     if (!text) continue;
     if (kind === "link" && isAllowedLink(text)) continue;
-    // "Look at live examples" is prose: these two need ".com" after a plain "at".
-    if (kind === "email" && /\sat\s+(?:live|outlook)$/i.test(text)) continue;
+    // "Look at live examples" is prose: these need ".com" after a plain "at".
+    if (kind === "email" && /\sat\s+(?:live|outlook|proton)$/i.test(text)) continue;
     const start = match.index ?? 0;
     spans.push({ kind, start, end: start + text.length, text });
   }
@@ -347,7 +347,8 @@ export function containsPhoneNumber(content: string): boolean {
  */
 export function containsPhoneOrEmail(content: string): boolean {
   return (
-    containsPhoneNumber(content) ||
+    // Study text lists numbers ("0.15, 0.255"), so a comma and space ends a number.
+    content.split(/,\s+/).some(containsPhoneNumber) ||
     findContactSpans(content).some((span) => span.kind === "email")
   );
 }

@@ -61,6 +61,11 @@ export const markTransferSentSchema = z.object({
   /** The total the admin saw, so a payout cancelled since then is caught. */
   amount: z.number().int().positive(),
   nameChecked: z.boolean().optional(),
+  /** The account name the admin was shown when ticking. */
+  accountName: z.string().optional(),
+  overrideHold: z.boolean().optional(),
+  /** The hold the admin ticked, so a different one that appeared since is shown first. */
+  seenHold: z.string().optional(),
 });
 
 export const markTransferFailedSchema = z.object({
@@ -73,6 +78,11 @@ export const markTransferFailedSchema = z.object({
 
 export const payNowSchema = z.object({
   trxId,
+  /** The payout number the admin was shown. */
+  toNumber: z.string().nullable(),
+  overrideHold: z.boolean().optional(),
+  /** The hold the admin ticked, so a different one that appeared since is shown first. */
+  seenHold: z.string().optional(),
   reason: z
     .string()
     .trim()

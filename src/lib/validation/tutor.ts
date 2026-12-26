@@ -157,6 +157,11 @@ export const tutorApprovalSchema = z.object({
   checks: z.array(z.string().trim().max(40)).max(20).default([]),
 });
 
+/** A new profile is approved for the exact version the admin read. */
+export const tutorProfileApprovalSchema = tutorApprovalSchema.extend({
+  version: z.iso.datetime(),
+});
+
 export const tutorStatusChangeSchema = z.object({
   reason: z
     .string()

@@ -45,6 +45,8 @@ export const confirmPaymentSchema = z.object({
   note: optionalNote,
   /** The admin saw the "TrxID used elsewhere" warning and confirms anyway. */
   acknowledgeDuplicate: z.boolean().optional(),
+  /** The admin saw that the tutor is banned, suspended or paused and confirms anyway. */
+  acknowledgeRestrictedTutor: z.boolean().optional(),
 });
 
 export const rejectPaymentSchema = z.object({

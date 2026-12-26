@@ -47,6 +47,11 @@ const dateOnly = new Intl.DateTimeFormat("en-BD", {
 /** Payment states that mean money really arrived and was accepted. */
 const PAID_STATUSES = ["HELD", "RELEASED", "PARTIALLY_REFUNDED"] as const;
 
+/** A session refund that is owed or sent; `refundedAmount` only counts sent ones. */
+const NO_SESSION_REFUND = {
+  none: { kind: "SESSION", status: { not: "FAILED" } },
+} satisfies Prisma.RefundListRelationFilter;
+
 function isBlocked(user: { isBanned: boolean; suspendedUntil: Date | null }, now: Date): boolean {
   return user.isBanned || Boolean(user.suspendedUntil && user.suspendedUntil > now);
 }
@@ -363,6 +368,7 @@ export async function qualifyReferrals(
           some: {
             status: "COMPLETED",
             payment: { status: { in: [...PAID_STATUSES] }, refundedAmount: 0 },
+            refunds: NO_SESSION_REFUND,
           },
         },
       },
@@ -397,6 +403,7 @@ export async function qualifyReferrals(
           studentId: referral.refereeId,
           status: "COMPLETED",
           payment: { status: { in: [...PAID_STATUSES] }, refundedAmount: 0 },
+          refunds: NO_SESSION_REFUND,
         },
         orderBy: { completedAt: "asc" },
         select: { id: true },

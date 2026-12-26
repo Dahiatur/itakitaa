@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 — D102 payout, confirmation and approval checks
+
+- No migration.
+- Admin screens have new ticks for held payouts and restricted tutors.
+
 ## 2026-12-26 — D101 hardening round
 
 - No migration.

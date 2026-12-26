@@ -24,6 +24,7 @@ export async function POST(
 
     const result = await confirmPayment(admin.id, id, {
       allowDuplicateTrxId: input.acknowledgeDuplicate === true,
+      allowRestrictedTutor: input.acknowledgeRestrictedTutor === true,
     });
 
     return jsonOk({

@@ -16,10 +16,16 @@ export function AdminTransferActions(props: {
   accountName: string;
   needsNameCheck: boolean;
   numberChanged: boolean;
+  holdLabel: string | null;
 }) {
   const router = useRouter();
   const [trxId, setTrxId] = useState("");
-  const [nameChecked, setNameChecked] = useState(false);
+  // The tick belongs to the name it was made against.
+  const [checkedName, setCheckedName] = useState<string | null>(null);
+  const nameChecked = checkedName === props.accountName;
+  // The label that was ticked: a new hold starts unticked.
+  const [tickedHold, setTickedHold] = useState<string | null>(null);
+  const overrideHold = tickedHold !== null && tickedHold === props.holdLabel;
   const [failing, setFailing] = useState(props.numberChanged);
   const [reason, setReason] = useState(
     props.numberChanged ? "Tutor changed their payout number after the batch was built" : "",
@@ -32,11 +38,20 @@ export function AdminTransferActions(props: {
     setError(null);
     const result = await postJson<{ message: string }>(
       `/api/admin/payouts/transfers/${props.transferId}/sent`,
-      { trxId, amount: props.amount, nameChecked },
+      {
+        trxId,
+        amount: props.amount,
+        nameChecked,
+        accountName: props.accountName,
+        overrideHold,
+        seenHold: tickedHold ?? undefined,
+      },
     );
     setBusy(false);
     if (!result.ok) {
       setError(result.error.message);
+      // Show the current name and any new hold.
+      router.refresh();
       return;
     }
     router.refresh();
@@ -78,12 +93,26 @@ export function AdminTransferActions(props: {
                 type="checkbox"
                 className="mt-1 size-5 shrink-0 accent-ballpoint"
                 checked={nameChecked}
-                onChange={(e) => setNameChecked(e.target.checked)}
+                onChange={(e) => setCheckedName(e.target.checked ? props.accountName : null)}
                 disabled={busy}
               />
               <span>
-                <strong>First payout to this number.</strong> Before you press send in bKash, check the name it shows
+                <strong>New number or account name.</strong> Before you press send in bKash, check the name it shows
                 matches <strong>{props.accountName}</strong>. Tick when it does.
+              </span>
+            </label>
+          ) : null}
+          {props.holdLabel ? (
+            <label className="flex items-start gap-3 text-small leading-6">
+              <input
+                type="checkbox"
+                className="mt-1 size-5 shrink-0 accent-ballpoint"
+                checked={overrideHold}
+                onChange={(e) => setTickedHold(e.target.checked ? props.holdLabel : null)}
+                disabled={busy}
+              />
+              <span>
+                On hold: {props.holdLabel.toLowerCase()}. <strong>I already sent this, record it anyway.</strong>
               </span>
             </label>
           ) : null}
@@ -104,7 +133,12 @@ export function AdminTransferActions(props: {
               <button
                 type="button"
                 className="btn-primary sm:w-auto"
-                disabled={busy || trxId.trim().length < 4 || (props.needsNameCheck && !nameChecked)}
+                disabled={
+                  busy ||
+                  trxId.trim().length < 4 ||
+                  (props.needsNameCheck && !nameChecked) ||
+                  (props.holdLabel !== null && !overrideHold)
+                }
                 onClick={() => void markSent()}
               >
                 {busy && !failing ? "Saving…" : `Mark ৳${props.amount} sent`}

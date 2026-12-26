@@ -263,13 +263,23 @@ export async function saveTutorProfile(
   const slug = user.tutorProfile ? null : await pickSlug(client, user.name);
 
   await client.$transaction(
-    (tx) =>
-      applyTutorProfile(
+    async (tx) => {
+      // The profile may have been sent for review since the check above.
+      await tx.$queryRaw`SELECT "id" FROM "TutorProfile" WHERE "userId" = ${userId} FOR UPDATE`;
+      const current = await tx.tutorProfile.findUnique({
+        where: { userId },
+        select: { status: true },
+      });
+      if (current && !canEditTutorProfile(current.status)) {
+        throw new ApiError("PROFILE_LOCKED", statusLockMessage(current.status), 409);
+      }
+      await applyTutorProfile(
         tx,
         userId,
         input,
         slug ?? `${slugify(user.name)}-${Date.now().toString(36)}`,
-      ),
+      );
+    },
     { maxWait: 5_000, timeout: 20_000 },
   );
 
@@ -393,7 +403,7 @@ export async function approveTutor(
   adminId: string,
   tutorId: string,
   client: DbClient = prisma,
-  options: { checks?: readonly string[] } = {},
+  options: { checks?: readonly string[]; version?: string } = {},
 ): Promise<TutorDecisionResult> {
   const profile = await getTutorProfileById(tutorId, client);
 
@@ -438,12 +448,21 @@ export async function approveTutor(
     );
   }
 
+  // The approval only counts for the version the admin had on screen.
+  if (options.version !== profile.updatedAt.toISOString()) {
+    throw new ApiError(
+      "STATUS_CHANGED",
+      "This profile changed since you opened it. Refresh the page and check it again.",
+      409,
+    );
+  }
+
   const now = new Date();
 
   await client.$transaction(
     async (tx) => {
       const updated = await tx.tutorProfile.updateMany({
-        where: { id: tutorId, status: "PENDING_REVIEW" },
+        where: { id: tutorId, status: "PENDING_REVIEW", updatedAt: profile.updatedAt },
         data: {
           status: "APPROVED",
           approvedAt: now,

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import {
   BOOKING_HORIZON_DAYS,
   MIN_LEAD_MINUTES,
@@ -11,7 +11,7 @@ import { sendBookingRescheduledEmail } from "@/lib/email/payment-emails";
 import { logger } from "@/lib/logger";
 import { isUniqueConstraintError } from "@/lib/prisma-errors";
 import type { RescheduleInput } from "@/lib/validation/cohort";
-import { activeBookingWhere } from "@/server/services/booking-service";
+import { activeBookingWhere, lockTutorTime } from "@/server/services/booking-service";
 import { dhakaStart } from "@/server/services/cohort-service";
 
 /**
@@ -60,32 +60,30 @@ function newTimes(input: RescheduleInput, durationMinutes: number, now: Date) {
 }
 
 async function assertTutorFree(
-  client: DbClient,
+  client: Prisma.TransactionClient,
   tutorId: string,
   startAt: Date,
   endAt: Date,
   now: Date,
   exclude: { bookingId?: string; cohortId?: string },
 ) {
-  const [bookings, cohorts] = await Promise.all([
-    client.booking.findMany({
-      where: {
-        ...activeBookingWhere(tutorId, now),
-        cohortId: null,
-        ...(exclude.bookingId ? { id: { not: exclude.bookingId } } : {}),
-      },
-      select: { startAt: true, endAt: true },
-    }),
-    client.cohort.findMany({
-      where: {
-        tutorId,
-        status: "OPEN",
-        endAt: { gt: now },
-        ...(exclude.cohortId ? { id: { not: exclude.cohortId } } : {}),
-      },
-      select: { startAt: true, endAt: true },
-    }),
-  ]);
+  const bookings = await client.booking.findMany({
+    where: {
+      ...activeBookingWhere(tutorId, now),
+      cohortId: null,
+      ...(exclude.bookingId ? { id: { not: exclude.bookingId } } : {}),
+    },
+    select: { startAt: true, endAt: true },
+  });
+  const cohorts = await client.cohort.findMany({
+    where: {
+      tutorId,
+      status: "OPEN",
+      endAt: { gt: now },
+      ...(exclude.cohortId ? { id: { not: exclude.cohortId } } : {}),
+    },
+    select: { startAt: true, endAt: true },
+  });
   if (
     [...bookings, ...cohorts].some((r) =>
       rangesOverlap(startAt, endAt, r.startAt, r.endAt),
@@ -159,14 +157,15 @@ export async function rescheduleBooking(
   }
 
   const { startAt, endAt } = newTimes(input, booking.durationMinutes, now);
-  await assertTutorFree(client, booking.tutorId, startAt, endAt, now, {
-    bookingId: booking.id,
-  });
-
   let strikeId: string | null = null;
   try {
     await client.$transaction(
       async (tx) => {
+        await lockTutorTime(tx, booking.tutorId);
+        await assertTutorFree(tx, booking.tutorId, startAt, endAt, now, {
+          bookingId: booking.id,
+        });
+
         const moved = await tx.booking.updateMany({
           where: { id: booking.id, status: { in: [...MOVABLE] } },
           data: { ...resetCompletion, startAt, endAt },
@@ -287,13 +286,14 @@ export async function rescheduleCohort(
   }
 
   const { startAt, endAt } = newTimes(input, cohort.durationMinutes, now);
-  await assertTutorFree(client, cohort.tutorId, startAt, endAt, now, {
-    cohortId: cohort.id,
-  });
-
   let strikeId: string | null = null;
   const movedIds = await client.$transaction(
     async (tx) => {
+      await lockTutorTime(tx, cohort.tutorId);
+      await assertTutorFree(tx, cohort.tutorId, startAt, endAt, now, {
+        cohortId: cohort.id,
+      });
+
       // Hold the class row so no seat is claimed mid-move.
       await tx.$queryRaw`SELECT "id" FROM "Cohort" WHERE "id" = ${cohortId} FOR UPDATE`;
 

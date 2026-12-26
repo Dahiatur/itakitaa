@@ -59,3 +59,14 @@ export function generateBookingCode(): string {
   }
   return `ITK-${body.slice(0, 4)}-${body.slice(4)}`;
 }
+
+/** Why a tutor's account shouldn't be taking new classes, or null. */
+export function tutorRestriction(
+  tutor: { status: string; user: { isBanned: boolean; suspendedUntil: Date | null } },
+  now: Date,
+): string | null {
+  if (tutor.user.isBanned) return "This tutor's account is banned";
+  if (tutor.user.suspendedUntil && tutor.user.suspendedUntil > now) return "This tutor's account is suspended";
+  if (tutor.status === "SUSPENDED") return "This tutor's profile is paused";
+  return null;
+}

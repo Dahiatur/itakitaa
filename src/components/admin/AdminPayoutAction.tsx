@@ -8,11 +8,19 @@ import { postJson } from "@/lib/client-api";
  * Pay one payout now, outside the weekly batch (D081): for a one-off such as
  * a goodwill payment. Needs the TrxID and a written reason.
  */
-export function AdminPayoutAction(props: { payoutId: string; amount: number }) {
+export function AdminPayoutAction(props: {
+  payoutId: string;
+  amount: number;
+  toNumber: string | null;
+  holdLabel: string | null;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [trxId, setTrxId] = useState("");
   const [reason, setReason] = useState("");
+  // The label that was ticked: a new hold starts unticked.
+  const [tickedHold, setTickedHold] = useState<string | null>(null);
+  const overrideHold = tickedHold !== null && tickedHold === props.holdLabel;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,10 +30,15 @@ export function AdminPayoutAction(props: { payoutId: string; amount: number }) {
     const result = await postJson<{ message: string }>(`/api/admin/payouts/${props.payoutId}/pay`, {
       trxId,
       reason,
+      toNumber: props.toNumber,
+      overrideHold,
+      seenHold: tickedHold ?? undefined,
     });
     setBusy(false);
     if (!result.ok) {
       setError(result.error.message);
+      // Show the current number and any new hold.
+      router.refresh();
       return;
     }
     router.refresh();
@@ -69,11 +82,30 @@ export function AdminPayoutAction(props: { payoutId: string; amount: number }) {
         disabled={busy}
         autoComplete="off"
       />
+      {props.holdLabel ? (
+        <label className="flex items-start gap-3 text-small leading-6">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 shrink-0 accent-ballpoint"
+            checked={overrideHold}
+            onChange={(e) => setTickedHold(e.target.checked ? props.holdLabel : null)}
+            disabled={busy}
+          />
+          <span>
+            On hold: {props.holdLabel.toLowerCase()}. <strong>Pay anyway.</strong>
+          </span>
+        </label>
+      ) : null}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
           className="btn-primary sm:w-auto"
-          disabled={busy || trxId.trim().length < 4 || reason.trim().length < 5}
+          disabled={
+            busy ||
+            trxId.trim().length < 4 ||
+            reason.trim().length < 5 ||
+            (props.holdLabel !== null && !overrideHold)
+          }
           onClick={() => void markPaid()}
         >
           {busy ? "Saving…" : `Mark ৳${props.amount} paid`}

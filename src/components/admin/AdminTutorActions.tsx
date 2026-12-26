@@ -18,6 +18,7 @@ type DecisionResponse = {
  */
 export function AdminTutorActions(props: {
   tutorId: string;
+  version: string;
   canApprove: boolean;
   blockers: string[];
 }) {
@@ -42,7 +43,7 @@ export function AdminTutorActions(props: {
     setError(null);
     const result = await postJson<DecisionResponse>(
       `/api/admin/tutors/${props.tutorId}/approve`,
-      { checks: [...ticked] },
+      { checks: [...ticked], version: props.version },
     );
     setBusy(false);
     if (!result.ok) {
