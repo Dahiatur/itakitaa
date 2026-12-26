@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { NOTE_LIMITS } from "@/config/notes";
+import { containsPhoneOrEmail } from "@/lib/flags";
+
+const NO_CONTACT = "Please leave phone numbers and email addresses out of the note.";
+const noContact = (value: string) => !containsPhoneOrEmail(value);
 
 const optionalText = (max: number, label: string) =>
   z
     .string()
     .trim()
     .max(max, `Please keep ${label} under ${max} characters.`)
+    .refine(noContact, NO_CONTACT)
     .optional()
     .transform((value) => (value ? value : null));
 
@@ -14,7 +19,8 @@ export const sessionNoteSchema = z.object({
     .string()
     .trim()
     .min(NOTE_LIMITS.topics.min, "Write a line or two on what you covered.")
-    .max(NOTE_LIMITS.topics.max, `Please keep this under ${NOTE_LIMITS.topics.max} characters.`),
+    .max(NOTE_LIMITS.topics.max, `Please keep this under ${NOTE_LIMITS.topics.max} characters.`)
+    .refine(noContact, NO_CONTACT),
   progress: optionalText(NOTE_LIMITS.progress.max, "how it went"),
   homework: optionalText(NOTE_LIMITS.homework.max, "the homework"),
   nextSteps: optionalText(NOTE_LIMITS.nextSteps.max, "the next steps"),

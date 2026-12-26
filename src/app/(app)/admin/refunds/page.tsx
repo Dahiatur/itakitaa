@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminQueueSearch } from "@/components/admin/AdminQueueSearch";
 import { AdminRefundSend } from "@/components/admin/AdminRefundSend";
+import { CANCELLATION_TERMS_LABEL } from "@/config/payments";
 import { adminCan } from "@/lib/admin-permissions";
 import { getCurrentUser } from "@/lib/current-user";
 import { groupRefundsForSending } from "@/lib/refund-queue";
@@ -122,6 +123,11 @@ export default async function AdminRefundsPage(props: {
             {groups.map((group) => {
               const first = group.items[0];
               const booking = first.booking;
+              const unverified = group.items.some((refund) =>
+                refund.reason.startsWith(
+                  CANCELLATION_TERMS_LABEL.PAYMENT_REVIEW_EXPIRED,
+                ),
+              );
               return (
                 <li key={group.bookingId} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -145,6 +151,14 @@ export default async function AdminRefundsPage(props: {
                       </span>
                     </div>
                   </div>
+
+                  {unverified ? (
+                    <p className="mt-3 rounded-xl border border-danger/30 bg-danger-soft/60 px-3 py-2 text-sm">
+                      <strong>This payment was never verified.</strong> Check the
+                      bKash statement for the amount that arrived before sending
+                      anything.
+                    </p>
+                  ) : null}
 
                   {group.sendTo ? (
                     <p className="mt-3 rounded-xl border border-line bg-cream px-3 py-2 text-sm">
@@ -178,7 +192,8 @@ export default async function AdminRefundsPage(props: {
                   </ul>
                   <p className="mt-2 text-xs text-muted">
                     {booking.courseName} with {booking.tutor.user.name}
-                    {booking.cohortId ? " (group class)" : ""} · student paid ৳
+                    {booking.cohortId ? " (group class)" : ""} ·{" "}
+                    {unverified ? "amount due" : "student paid"} ৳
                     {first.payment.amountDue}
                     {first.payment.trxId ? ` (TrxID ${first.payment.trxId})` : ""}
                     {first.payment.refundedAmount > 0

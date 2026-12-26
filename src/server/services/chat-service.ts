@@ -227,6 +227,8 @@ export async function sendChatMessage(
     await escalateRepeatFlagger(input.senderId, { now }, client);
     await sendFlagAdminAlert({
       messageId: message.id,
+      senderId: input.senderId,
+      now,
       bookingId: booking.id,
       bookingCode: booking.code,
       senderName: message.sender.name,

@@ -217,10 +217,10 @@ export function paymentReviewExpiredAdminEmail(input: {
       <h1 style="${H1}">Payment review expired</h1>
       <p style="margin:0 0 8px;line-height:1.6;">The 12-hour review window closed before booking <strong>${code}</strong> was checked.</p>
       <p style="margin:0 0 8px;line-height:1.6;">${studentName} · ${tutorName} · ৳${input.amount}</p>
-      <p style="margin:0 0 8px;line-height:1.6;">The booking is now expired, the slot is free, and a full refund task has been created. Please send the refund today and check why the queue wasn't reached in time.</p>
+      <p style="margin:0 0 8px;line-height:1.6;">The booking is now expired, the slot is free, and a full refund task has been created. The payment was <strong>never verified</strong>: check the bKash statement for the amount before sending. Please handle it today and check why the queue wasn't reached in time.</p>
       ${button(input.url, "Open the refund queue")}
     `),
-    text: `Payment review expired\n\nBooking ${input.bookingCode} was not checked within 12 hours.\n${input.studentName} · ${input.tutorName} · ৳${input.amount}\n\nThe booking is expired, the slot is free, and a full refund task exists. Send the refund today.\n\n${input.url}\n`,
+    text: `Payment review expired\n\nBooking ${input.bookingCode} was not checked within 12 hours.\n${input.studentName} · ${input.tutorName} · ৳${input.amount}\n\nThe booking is expired, the slot is free, and a full refund task exists. The payment was never verified: check the bKash statement for the amount before sending. Handle it today.\n\n${input.url}\n`,
   };
 }
 

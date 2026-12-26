@@ -186,10 +186,18 @@ export async function resendVerificationEmail(
     return { sent: false, cooldown: false };
   }
 
-  if (
-    user.verificationSentAt &&
-    Date.now() - user.verificationSentAt.getTime() < RESEND_COOLDOWN_MS
-  ) {
+  // Claim the send in one statement, so parallel requests get one email.
+  const claimed = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      OR: [
+        { verificationSentAt: null },
+        { verificationSentAt: { lte: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
+      ],
+    },
+    data: { verificationSentAt: new Date() },
+  });
+  if (claimed.count === 0) {
     return { sent: false, cooldown: true };
   }
 
@@ -224,23 +232,26 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
   // One reset email a minute per account, whoever asks, so the form can't be
   // used to flood someone's inbox (D096).
-  const justSent = await prisma.passwordResetToken.count({
-    where: { userId: user.id, usedAt: null, createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
-  });
-  if (justSent > 0) return;
-
   const token = generateToken();
   const tokenHash = hashToken(token);
   const expiresAt = tokenExpiry(RESET_TOKEN_HOURS);
 
-  await prisma.$transaction([
-    prisma.passwordResetToken.deleteMany({
+  // One lock per account, so parallel requests can't both pass the cooldown.
+  const issued = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`password-reset:${user.id}`}))`;
+    const justSent = await tx.passwordResetToken.count({
+      where: { userId: user.id, usedAt: null, createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
+    });
+    if (justSent > 0) return false;
+    await tx.passwordResetToken.deleteMany({
       where: { userId: user.id, usedAt: null },
-    }),
-    prisma.passwordResetToken.create({
+    });
+    await tx.passwordResetToken.create({
       data: { userId: user.id, tokenHash, expiresAt },
-    }),
-  ]);
+    });
+    return true;
+  }, { maxWait: 5_000, timeout: 20_000 });
+  if (!issued) return;
 
   const url = `${getAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
 
@@ -290,6 +301,7 @@ export async function resetPasswordWithToken(
         sessionInvalidBefore: now,
         failedLoginCount: 0,
         lockedUntil: null,
+        totpPendingSecretEnc: null,
       },
     }),
     prisma.passwordResetToken.update({
@@ -298,6 +310,10 @@ export async function resetPasswordWithToken(
     }),
     prisma.passwordResetToken.deleteMany({
       where: { userId: record.userId, usedAt: null, id: { not: record.id } },
+    }),
+    // Recovery codes from a two-factor setup that was never confirmed.
+    prisma.adminRecoveryCode.deleteMany({
+      where: { userId: record.userId, usedAt: null, user: { totpEnabledAt: null } },
     }),
   ]);
 }
@@ -347,11 +363,15 @@ export async function changePassword(
         sessionInvalidBefore: now,
         failedLoginCount: 0,
         lockedUntil: null,
+        totpPendingSecretEnc: null,
       },
     }),
     // A reset link sent before the change must not undo it.
     prisma.passwordResetToken.deleteMany({
       where: { userId, usedAt: null },
+    }),
+    prisma.adminRecoveryCode.deleteMany({
+      where: { userId, usedAt: null, user: { totpEnabledAt: null } },
     }),
   ]);
 }

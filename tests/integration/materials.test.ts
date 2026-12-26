@@ -75,14 +75,14 @@ describeWithDatabase("class materials (D067)", () => {
     return booking;
   }
 
-  async function upload(bookingId: string, data: Uint8Array) {
+  async function upload(bookingId: string, data: Uint8Array, fileName = "Week 1 notes.docx") {
     const key = buildMaterialKey({ tutorUserId: tutor.id, id: randomUUID(), contentType: DOCX });
     await writeLocalMaterial(key, data);
     return confirmMaterialUpload({
       bookingId,
       userId: tutor.id,
       key,
-      fileName: "Week 1 notes.docx",
+      fileName,
       client: prisma,
     });
   }
@@ -157,6 +157,15 @@ describeWithDatabase("class materials (D067)", () => {
     await removeMaterial({ bookingId: booking.id, materialId: material.id, userId: tutor.id, client: prisma });
     expect((await listMaterials(booking.id, student, prisma)).rows).toEqual([]);
     expect((await listMaterials(booking.id, { id: "admin", role: "ADMIN" }, prisma)).rows).toHaveLength(1);
+  });
+
+  it("quietly holds a file with a phone number in its name", async () => {
+    const booking = await seedBooking("CONFIRMED");
+    const held = await upload(booking.id, docx("Limits"), "Call 01712-345678.docx");
+    expect(held.heldAt).not.toBeNull();
+    expect((await listMaterials(booking.id, student, prisma)).rows).toEqual([]);
+    const flags = await prisma.fraudFlag.findMany({ where: { materialId: held.id } });
+    expect(flags.map((flag) => flag.type)).toEqual(["PHONE_NUMBER"]);
   });
 
   it("quietly holds a file with a phone number and flags one with an outside link", async () => {

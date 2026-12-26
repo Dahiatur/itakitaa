@@ -31,13 +31,6 @@ export type ContactSpan = {
   text: string;
 };
 
-/**
- * The only links that stay visible: the session room and itakitaa itself.
- * Study files go through class materials on the booking page instead, so a
- * shared document can't carry contact details past the chat filter.
- */
-export const ALLOWED_LINK_HOSTS = ["itakitaa.com", "meet.google.com"] as const;
-
 // ---------------------------------------------------------------------------
 // Phone numbers
 // ---------------------------------------------------------------------------
@@ -185,22 +178,28 @@ const LINK_BARE =
   /\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|me|bd|co|info|xyz|app|link|ly|gg|tv|page|site|online|to)\b(?:\/[^\s<>"']*)?/gi;
 
 function trimLinkEnd(text: string): string {
-  return text.replace(/[.,!?;:)\]}'"]+$/, "");
+  return text.replace(/[.,!?;:)\]}'"*_।]+$/, "");
 }
 
-function linkHost(link: string): string {
-  return link
-    .replace(/^https?:\/\//i, "")
-    .replace(/^www\./i, "")
-    .split(/[/?#]/)[0]
-    .toLowerCase();
-}
+/** A Meet room (xxx-xxxx-xxx) or a lookup room. Other Meet paths don't count. */
+const MEET_ROOM_PATH = /^\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[a-z0-9_-]+)\/?$/i;
 
+/**
+ * The host is read the way a browser reads it. A link with a backslash or a
+ * user name in it is never treated as ours.
+ */
 export function isAllowedLink(link: string): boolean {
-  const host = linkHost(link);
-  return ALLOWED_LINK_HOSTS.some(
-    (allowed) => host === allowed || host.endsWith(`.${allowed}`),
-  );
+  if (link.includes("\\")) return false;
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+  } catch {
+    return false;
+  }
+  if (url.username || url.password) return false;
+  const host = url.hostname.replace(/^www\./, "");
+  if (host === "meet.google.com") return MEET_ROOM_PATH.test(url.pathname);
+  return host === "itakitaa.com" || host.endsWith(".itakitaa.com");
 }
 
 function regexSpans(
@@ -213,6 +212,8 @@ function regexSpans(
     const text = kind === "link" ? trimLinkEnd(match[0]) : match[0];
     if (!text) continue;
     if (kind === "link" && isAllowedLink(text)) continue;
+    // "Look at live examples" is prose: these two need ".com" after a plain "at".
+    if (kind === "email" && /\sat\s+(?:live|outlook)$/i.test(text)) continue;
     const start = match.index ?? 0;
     spans.push({ kind, start, end: start + text.length, text });
   }
@@ -338,6 +339,17 @@ export function shouldHoldMessage(content: string): boolean {
  */
 export function containsPhoneNumber(content: string): boolean {
   return findPhoneSpans(content).length > 0;
+}
+
+/**
+ * A phone number or email address, for text that is shown without review:
+ * class titles and descriptions, and session notes. Links are not covered.
+ */
+export function containsPhoneOrEmail(content: string): boolean {
+  return (
+    containsPhoneNumber(content) ||
+    findContactSpans(content).some((span) => span.kind === "email")
+  );
 }
 
 /**

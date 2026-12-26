@@ -521,6 +521,13 @@ export async function openBookingDispute(
     );
   }
 
+  if (booking.startAt > now) {
+    throw conflict(
+      "CLASS_NOT_STARTED",
+      "You can raise a concern once the class has started. If you can't make it, use the booking page to cancel or contact support.",
+    );
+  }
+
   const isStudent = booking.studentId === actorId;
   let outcome: OpenDisputeResult | null = null;
 
@@ -531,6 +538,7 @@ export async function openBookingDispute(
           id: booking.id,
           status: { in: ["CONFIRMED", "COMPLETION_PENDING"] },
           disputedAt: null,
+          startAt: { lte: now },
         },
         data: {
           status: "DISPUTED",

@@ -5,6 +5,7 @@ import {
   isAllowedLink,
   findContactSpans,
   containsPhoneNumber,
+  containsPhoneOrEmail,
   shouldHoldMessage,
 } from "@/lib/flags";
 
@@ -219,5 +220,43 @@ describe("containsPhoneNumber (D097)", () => {
       containsPhoneNumber("CSE 2019-2023, CGPA 3.85, EEE 101 and 201, ID 2019-1-60-123."),
     ).toBe(false);
     expect(containsPhoneNumber("Notes at example.com or me@example.com")).toBe(false);
+  });
+});
+
+describe("isAllowedLink parsing", () => {
+  it.each([
+    "itakitaa.com",
+    "www.itakitaa.com/tutors/x",
+    "HTTPS://ITAKITAA.COM",
+    "meet.google.com/abc-defg-hij?authuser=0",
+    "https://meet.google.com/lookup/abc123",
+  ])("allows %s", (link) => {
+    expect(isAllowedLink(link)).toBe(true);
+  });
+
+  it.each([
+    "https://evil.example\\.itakitaa.com",
+    "https://itakitaa.com@evil.example",
+    "https://user@itakitaa.com",
+    "https://evil.example?.itakitaa.com",
+    "https://meet.google.com/linkredirect?dest=https://evil.example",
+    "https://meet.google.com/abc-defg-hij/../linkredirect",
+    "https://meet.google.com",
+  ])("rejects %s", (link) => {
+    expect(isAllowedLink(link)).toBe(false);
+  });
+});
+
+describe("prose and punctuation around contacts and links", () => {
+  it("does not read ordinary 'at live' wording as an email address", () => {
+    expect(containsPhoneOrEmail("We look at live examples from past papers")).toBe(false);
+    expect(containsPhoneOrEmail("rafi at live dot com")).toBe(true);
+    expect(containsPhoneOrEmail("rafi at gmail")).toBe(true);
+  });
+
+  it("keeps a Meet room visible with trailing Bangla or markdown punctuation", () => {
+    for (const end of ["।", "**", "_"]) {
+      expect(findContactSpans(`https://meet.google.com/abc-defg-hij${end}`)).toHaveLength(0);
+    }
   });
 });

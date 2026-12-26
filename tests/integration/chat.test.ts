@@ -198,7 +198,9 @@ describeWithDatabase("booking chat, flags, and safety reports", () => {
     const alert = await prisma.emailLog.findFirst({
       where: { bookingId: booking.id, type: "FLAG_ALERT" },
     });
-    expect(alert?.dedupeKey).toBe(`message:${message.id}:flag_alert`);
+    expect(alert?.dedupeKey).toBe(
+      `booking:${booking.id}:sender:${student.id}:flag_alert:${message.createdAt.toISOString().slice(0, 13)}`,
+    );
 
     const adminChat = await getAdminChatData(booking.id, prisma);
     expect(adminChat.messages).toHaveLength(1);

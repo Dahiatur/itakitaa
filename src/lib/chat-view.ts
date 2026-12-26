@@ -127,7 +127,7 @@ export function splitMessageParts(content: string): MessagePart[] {
 
   for (const match of content.matchAll(LINK_PATTERN)) {
     const start = match.index ?? 0;
-    const token = match[0].replace(/[.,!?;:)\]}'"]+$/, "");
+    const token = match[0].replace(/[.,!?;:)\]}'"*_।]+$/, "");
     if (!isAllowedLink(token)) continue;
     if (start > cursor) parts.push({ kind: "text", text: content.slice(cursor, start) });
     parts.push({ kind: "link", href: token, text: shortLinkText(token) });

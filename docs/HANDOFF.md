@@ -1,6 +1,11 @@
 # Handoff
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
+
+## 2026-12-26 — D101 hardening round
+
+- No migration.
+- Invites made by someone who is no longer an Owner can't be accepted; a current Owner resends them.
 
 ## 2026-12-24 — D100 builds for Cloudflare Workers too
 

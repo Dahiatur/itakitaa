@@ -19,6 +19,7 @@ import {
 import { assertAccountActive } from "@/server/services/account-service";
 import {
   looksLikeMaterial,
+  materialHoldFlags,
   scanMaterial,
   scanSummary,
 } from "@/server/materials/scan";
@@ -272,7 +273,10 @@ export async function confirmMaterialUpload(input: {
 
   const scan = await scanMaterial(contentType, data);
   // D068: contact details hold the file from students. The tutor isn't told.
-  const held = scan.status === "scanned" && scan.hold.length > 0;
+  const fileName = cleanMaterialFileName(input.fileName, contentType);
+  const holdFlags = materialHoldFlags(scan, fileName);
+  const held = holdFlags.length > 0;
+  const found = [...holdFlags, ...(scan.status === "scanned" ? scan.flags : [])];
 
   const material = await client.classMaterial.create({
     data: {
@@ -281,15 +285,15 @@ export async function confirmMaterialUpload(input: {
       tutorId: booking.tutorId,
       uploadedById: input.userId,
       key: input.key,
-      fileName: cleanMaterialFileName(input.fileName, contentType),
+      fileName,
       contentType,
       sizeBytes: data.length,
-      scanSummary: scanSummary(scan),
+      scanSummary: scanSummary(scan, scan.status === "scanned" && scan.hold.length > 0 ? [] : holdFlags),
       heldAt: held ? now : null,
       flags:
-        scan.status === "scanned" && scan.hold.length + scan.flags.length > 0
+        found.length > 0
           ? {
-              create: [...scan.hold, ...scan.flags].map((flag) => ({
+              create: found.map((flag) => ({
                 bookingId: booking.id,
                 senderId: input.userId,
                 type: flag.type,

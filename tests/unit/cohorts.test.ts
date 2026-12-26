@@ -114,6 +114,15 @@ describe("create cohort validation", () => {
     expect(parsed.description).toBeUndefined();
   });
 
+  it("rejects a phone number or email in the title or description", () => {
+    for (const extra of [
+      { title: "Midterm help 01712345678" },
+      { description: "Write to rafi@gmail.com first" },
+    ]) {
+      expect(createCohortSchema.safeParse({ ...valid, ...extra }).success).toBe(false);
+    }
+  });
+
   it("rejects capacity, price, time and length outside the rules", () => {
     expect(createCohortSchema.safeParse({ ...valid, capacity: "2" }).success).toBe(false);
     expect(createCohortSchema.safeParse({ ...valid, capacity: "31" }).success).toBe(false);

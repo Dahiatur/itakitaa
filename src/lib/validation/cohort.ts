@@ -4,6 +4,10 @@ import {
   COHORT_RULES,
   COHORT_TITLE_MAX,
 } from "@/config/cohorts";
+import { containsPhoneOrEmail } from "@/lib/flags";
+
+const NO_CONTACT = "Please leave phone numbers and email addresses out of this.";
+const noContact = (value: string) => !containsPhoneOrEmail(value);
 
 export const createCohortSchema = z.object({
   courseId: z
@@ -15,7 +19,8 @@ export const createCohortSchema = z.object({
     .string()
     .trim()
     .min(6, "Give the class a short title, like “EEE 201 midterm rescue”.")
-    .max(COHORT_TITLE_MAX, `Keep the title under ${COHORT_TITLE_MAX} characters.`),
+    .max(COHORT_TITLE_MAX, `Keep the title under ${COHORT_TITLE_MAX} characters.`)
+    .refine(noContact, NO_CONTACT),
   description: z
     .string()
     .trim()
@@ -23,6 +28,7 @@ export const createCohortSchema = z.object({
       COHORT_DESCRIPTION_MAX,
       `Keep the description under ${COHORT_DESCRIPTION_MAX} characters.`,
     )
+    .refine(noContact, NO_CONTACT)
     .transform((value) => (value ? value : undefined))
     .optional(),
   date: z
