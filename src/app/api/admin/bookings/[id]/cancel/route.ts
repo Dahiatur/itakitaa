@@ -24,7 +24,7 @@ export async function POST(
       admin.id,
       id,
       input.cancelledBy,
-      { note: input.note },
+      { note: input.note, byAdmin: true },
     );
 
     return jsonOk({

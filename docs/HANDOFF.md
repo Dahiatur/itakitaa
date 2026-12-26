@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-26
 
+## 2026-12-26 — D103 admin cancel buttons
+
+- `cancelConfirmedBooking` takes `byAdmin`; `cancelledBy` still picks the rule. No migration.
+
 ## 2026-12-26 — D102 payout, confirmation and approval checks
 
 - No migration.

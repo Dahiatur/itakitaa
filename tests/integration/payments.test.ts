@@ -583,6 +583,46 @@ describeWithDatabase("manual payments, refunds, and payouts", () => {
   );
 
   it(
+    "lets the team cancel for the student or the tutor, under that side's rule",
+    async () => {
+      const forStudent = await confirmedBooking(220, new Date(baseNow.getTime() + 2 * 3_600_000));
+      const studentResult = await cancelConfirmedBooking(
+        admin.id,
+        forStudent.id,
+        "STUDENT",
+        { now: baseNow, byAdmin: true },
+        prisma,
+      );
+      expect(studentResult.amounts).toMatchObject({ refundAmount: 154, tutorCompensation: 22 });
+
+      const before = await prisma.tutorProfile.findUniqueOrThrow({ where: { id: tutorProfileId } });
+      const forTutor = await confirmedBooking(220);
+      const tutorResult = await cancelConfirmedBooking(
+        admin.id,
+        forTutor.id,
+        "TUTOR",
+        { now: baseNow, byAdmin: true },
+        prisma,
+      );
+      expect(tutorResult.amounts).toMatchObject({ refundAmount: 220, tutorCompensation: 0 });
+      const after = await prisma.tutorProfile.findUniqueOrThrow({ where: { id: tutorProfileId } });
+      expect(after.sessionsCancelled).toBe(before.sessionsCancelled + 1);
+
+      const notTeam = await confirmedBooking(220);
+      await expect(
+        cancelConfirmedBooking(
+          otherStudent.id,
+          notTeam.id,
+          "STUDENT",
+          { now: baseNow, byAdmin: true },
+          prisma,
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    },
+    90_000,
+  );
+
+  it(
     "applies a student no-show (0% refund, normal tutor payout) and releases the payment",
     async () => {
       const booking = await confirmedBooking(220);

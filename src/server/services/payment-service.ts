@@ -715,6 +715,11 @@ export async function cancelConfirmedBooking(
      * class that didn't reach its minimum (D049). Keeps search ranking fair.
      */
     countAgainstTutor?: boolean;
+    /**
+     * The team cancelling for the student or tutor who asked. `cancelledBy`
+     * still picks the refund rule; the actor must be an admin.
+     */
+    byAdmin?: boolean;
   } = {},
   client: DbClient = prisma,
 ): Promise<CancellationResult> {
@@ -730,6 +735,7 @@ export async function cancelConfirmedBooking(
       sessionFee: true,
       studentId: true,
       tutorId: true,
+      cohortId: true,
       student: { select: { id: true, name: true, email: true } },
       tutor: {
         select: {
@@ -749,7 +755,9 @@ export async function cancelConfirmedBooking(
     );
   }
 
-  if (cancelledBy === "STUDENT" && booking.studentId !== actorId) {
+  const byAdmin = options.byAdmin === true || cancelledBy === "ADMIN";
+
+  if (!byAdmin && cancelledBy === "STUDENT" && booking.studentId !== actorId) {
     throw new ApiError(
       "BOOKING_NOT_FOUND",
       "We couldn't find that booking. It may belong to another account.",
@@ -757,7 +765,7 @@ export async function cancelConfirmedBooking(
     );
   }
 
-  if (cancelledBy === "TUTOR" && booking.tutor.userId !== actorId) {
+  if (!byAdmin && cancelledBy === "TUTOR" && booking.tutor.userId !== actorId) {
     throw new ApiError(
       "BOOKING_NOT_FOUND",
       "We couldn't find that booking. It may belong to another account.",
@@ -765,8 +773,17 @@ export async function cancelConfirmedBooking(
     );
   }
 
-  if (cancelledBy === "ADMIN") {
+  if (byAdmin) {
     await requireAdminActor(actorId, client);
+  }
+
+  // A tutor who can't teach misses the whole class, not one seat.
+  if (options.byAdmin && cancelledBy === "TUTOR" && booking.cohortId) {
+    throw new ApiError(
+      "CANCEL_WHOLE_CLASS",
+      "This is one seat in a group class. If the tutor can't teach it, cancel the whole class from Group classes.",
+      409,
+    );
   }
 
   if (booking.status !== "CONFIRMED") {
@@ -898,6 +915,7 @@ export async function cancelConfirmedBooking(
           metadata: {
             bookingCode: booking.code,
             cancelledBy,
+            byAdmin,
             rule: terms.key,
             amountDue: amounts.amountDue,
             sessionFee: amounts.sessionFee,

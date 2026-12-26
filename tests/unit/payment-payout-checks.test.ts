@@ -64,6 +64,20 @@ describe("cancellation count", () => {
   });
 });
 
+describe("team cancelling one group-class seat", () => {
+  it("won't do it as the tutor, who misses the whole class", async () => {
+    const client = {
+      user: admin,
+      booking: {
+        findUnique: vi.fn().mockResolvedValue({ status: "CONFIRMED", startAt: later, cohortId: "c1" }),
+      },
+    };
+    await expect(
+      cancelConfirmedBooking("a1", "b1", "TUTOR", { now, byAdmin: true }, client as never),
+    ).rejects.toMatchObject({ code: "CANCEL_WHOLE_CLASS" });
+  });
+});
+
 describe("confirming a payment", () => {
   function setup({ status = "APPROVED", isBanned = false, raced = false } = {}) {
     const tx = {
