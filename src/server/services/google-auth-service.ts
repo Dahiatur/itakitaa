@@ -70,6 +70,10 @@ export async function resolveGoogleSignIn(
         data.sessionInvalidBefore = now;
         data.failedLoginCount = 0;
         data.lockedUntil = null;
+        data.totpPendingSecretEnc = null;
+        // Whoever registered proved the number, not this person. The number
+        // stays: login codes need one and there is no way to add it later.
+        data.phoneVerifiedAt = null;
       }
       const linked = await client.user.updateMany({
         where: { id: decision.userId, googleId: null },
@@ -77,6 +81,11 @@ export async function resolveGoogleSignIn(
       });
       if (linked.count === 0) {
         return { ok: false, reason: "GoogleMismatch" };
+      }
+      if (decision.claimUnverified) {
+        await client.adminRecoveryCode.deleteMany({
+          where: { userId: decision.userId, usedAt: null, user: { totpEnabledAt: null } },
+        });
       }
       return { ok: true, userId: decision.userId };
     }

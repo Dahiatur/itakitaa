@@ -213,7 +213,8 @@ export async function getFinanceSnapshot(client: DbClient = prisma): Promise<Fin
     // payment less any session refund already decided.
     client.payment.findMany({
       where: {
-        status: { in: ["HELD", "REFUND_PENDING"] },
+        // An unconfirmed payment awaiting refund is not held class money.
+        OR: [{ status: "HELD" }, { status: "REFUND_PENDING", confirmedAt: { not: null } }],
         booking: { OR: [{ payout: null }, { payout: { status: "CANCELLED" } }] },
       },
       select: {

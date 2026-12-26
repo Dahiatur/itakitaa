@@ -21,6 +21,10 @@ export function AdminPaymentActions(props: {
   const [mode, setMode] = useState<"idle" | "reject">("idle");
   const [reason, setReason] = useState("");
   const [moneyReceived, setMoneyReceived] = useState(false);
+  const [receivedAmount, setReceivedAmount] = useState(String(props.amount));
+  const received = Number(receivedAmount);
+  const receivedValid =
+    Number.isInteger(received) && received >= 1 && received <= props.amount;
   const [acknowledgeDuplicate, setAcknowledgeDuplicate] = useState(false);
   const duplicate = props.otherUses.length > 0;
   const [busy, setBusy] = useState<"confirm" | "reject" | null>(null);
@@ -54,7 +58,11 @@ export function AdminPaymentActions(props: {
     setError(null);
     const result = await postJson<DecisionResponse>(
       `/api/admin/payments/${props.paymentId}/reject`,
-      { reason, moneyReceived },
+      {
+        reason,
+        moneyReceived,
+        ...(moneyReceived ? { receivedAmount: received } : {}),
+      },
     );
     setBusy(null);
 
@@ -153,15 +161,42 @@ export function AdminPaymentActions(props: {
               onChange={(event) => setMoneyReceived(event.target.checked)}
             />
             <span>
-              Money <strong>did</strong> reach our bKash account. Create a full
+              Money <strong>did</strong> reach our bKash account. Create a
               refund task.
             </span>
           </label>
 
+          {moneyReceived ? (
+            <div className="mt-3">
+              <label htmlFor="received-amount" className="label">
+                Amount received (৳)
+              </label>
+              <input
+                id="received-amount"
+                type="number"
+                inputMode="numeric"
+                className="field"
+                min={1}
+                max={props.amount}
+                step={1}
+                value={receivedAmount}
+                onChange={(event) => setReceivedAmount(event.target.value)}
+              />
+              <p className="mt-1 text-xs leading-5 text-muted">
+                This is what gets refunded. Enter a whole number from 1 to{" "}
+                {props.amount}.
+              </p>
+            </div>
+          ) : null}
+
           <button
             type="button"
             className="btn-primary mt-3 w-full sm:w-auto"
-            disabled={busy !== null || reason.trim().length < 10}
+            disabled={
+              busy !== null ||
+              reason.trim().length < 10 ||
+              (moneyReceived && !receivedValid)
+            }
             onClick={() => void reject()}
           >
             {busy === "reject" ? "Rejecting…" : "Reject payment"}

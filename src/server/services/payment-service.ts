@@ -556,7 +556,15 @@ export async function rejectPayment(
     );
   }
 
-  const refundAmount = input.moneyReceived ? payment.amountDue : 0;
+  const received = input.receivedAmount ?? payment.amountDue;
+  if (input.moneyReceived && received > payment.amountDue) {
+    throw new ApiError(
+      "INVALID_RECEIVED_AMOUNT",
+      `The amount received can't be more than ৳${payment.amountDue}.`,
+      400,
+    );
+  }
+  const refundAmount = input.moneyReceived ? received : 0;
   let refundId: string | null = null;
 
   await client.$transaction(
@@ -1744,7 +1752,7 @@ export async function expirePaymentReviews(
               kind: "SESSION",
               amount: booking.payment!.amountDue,
               status: "PENDING",
-              reason: CANCELLATION_TERMS_LABEL.PAYMENT_REVIEW_EXPIRED,
+              reason: `${CANCELLATION_TERMS_LABEL.PAYMENT_REVIEW_EXPIRED}: the payment was never verified. Check the bKash statement for the amount before sending.`,
             },
             select: { id: true },
           });

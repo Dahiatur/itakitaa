@@ -75,6 +75,15 @@ function pendingWhere(now: Date): Prisma.AdminInviteWhereInput {
   return { acceptedAt: null, revokedAt: null, expiresAt: { gt: now } };
 }
 
+/** An invite is only as good as the Owner behind it. */
+async function revokeInvitesFrom(tx: Tx, inviterId: string, now: Date): Promise<number> {
+  const revoked = await tx.adminInvite.updateMany({
+    where: { invitedById: inviterId, acceptedAt: null, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  return revoked.count;
+}
+
 async function emailInvite(input: {
   to: string;
   inviterName: string;
@@ -202,7 +211,12 @@ export async function resendAdminInvite(
   await client.$transaction(async (tx) => {
     const updated = await tx.adminInvite.updateMany({
       where: { id: invite.id, acceptedAt: null, revokedAt: null },
-      data: { tokenHash: hashToken(token), expiresAt: inviteExpiry(now), lastSentAt: now },
+      data: {
+        tokenHash: hashToken(token),
+        expiresAt: inviteExpiry(now),
+        lastSentAt: now,
+        invitedById: owner.id,
+      },
     });
     if (updated.count === 0) {
       throw new ApiError("STATUS_CHANGED", "Someone else just changed this invite. Refresh the page.", 409);
@@ -300,13 +314,14 @@ export async function changeAdminRole(
       throw new ApiError("NO_CHANGE", `${target.name} is already ${ADMIN_ROLE_LABELS[input.role]}.`, 409);
     }
     await tx.user.update({ where: { id: target.id }, data: { adminRole: input.role } });
+    const revokedInvites = input.role === "OWNER" ? 0 : await revokeInvitesFrom(tx, target.id, new Date());
     await tx.auditLog.create({
       data: {
         actorId: ownerId,
         action: "ADMIN_ROLE_CHANGED",
         entityType: "User",
         entityId: target.id,
-        metadata: { from: target.adminRole, to: input.role, reason },
+        metadata: { from: target.adminRole, to: input.role, reason, revokedInvites },
       },
     });
     return target.name;
@@ -333,13 +348,14 @@ export async function removeAdmin(
       where: { id: target.id },
       data: { role: "STUDENT", adminRole: null, sessionInvalidBefore: now },
     });
+    const revokedInvites = await revokeInvitesFrom(tx, target.id, now);
     await tx.auditLog.create({
       data: {
         actorId: ownerId,
         action: "ADMIN_REMOVED",
         entityType: "User",
         entityId: target.id,
-        metadata: { role: target.adminRole, reason },
+        metadata: { role: target.adminRole, reason, revokedInvites },
       },
     });
     return target.name;
@@ -400,6 +416,16 @@ export async function acceptAdminInvite(
       }
       const state = inviteState(invite, now);
       if (state !== "PENDING") throw new ApiError("INVITE_INVALID", INVALID_INVITE[state], 400);
+
+      const inviter = invite.invitedById
+        ? await tx.user.findUnique({
+            where: { id: invite.invitedById },
+            select: { role: true, adminRole: true },
+          })
+        : null;
+      if (inviter?.role !== "ADMIN" || inviter.adminRole !== "OWNER") {
+        throw new ApiError("INVITE_INVALID", INVALID_INVITE.REVOKED, 400);
+      }
 
       const existing = await tx.user.findUnique({ where: { email: invite.email }, select: { id: true } });
       if (existing) throw emailInUse();

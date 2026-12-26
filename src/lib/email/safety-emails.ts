@@ -46,8 +46,11 @@ export async function sendReportAdminAlert(input: {
   });
 }
 
+/** At most one alert per booking and sender in each clock hour. */
 export async function sendFlagAdminAlert(input: {
   messageId: string;
+  senderId: string;
+  now: Date;
   bookingId: string;
   bookingCode: string;
   senderName: string;
@@ -70,7 +73,7 @@ export async function sendFlagAdminAlert(input: {
   });
 
   return sendTrackedEmail({
-    dedupeKey: `message:${input.messageId}:flag_alert`,
+    dedupeKey: `booking:${input.bookingId}:sender:${input.senderId}:flag_alert:${input.now.toISOString().slice(0, 13)}`,
     type: "FLAG_ALERT",
     to: adminEmail,
     bookingId: input.bookingId,

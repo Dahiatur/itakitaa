@@ -54,6 +54,15 @@ async function verifyAdminCode(token: JWT, update: { code?: unknown; recoveryCod
     return token;
   }
   try {
+    const user = await prisma.user.findUnique({
+      where: { id: token.uid },
+      select: { isBanned: true, sessionInvalidBefore: true },
+    });
+    const cutoff = user?.sessionInvalidBefore?.getTime();
+    if (!user || user.isBanned || (cutoff && (token.authAt ?? 0) < cutoff)) {
+      token.updateError = "ADMIN_SESSION_ENDED";
+      return token;
+    }
     const result = await checkAdminLoginCode(token.uid, recoveryCode ? { recoveryCode } : { code });
     token.adminVerifiedAt = Date.now();
     token.adminUsedRecoveryCode = result.method === "recovery";

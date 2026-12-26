@@ -10,6 +10,7 @@ import {
 import {
   judgeMaterialText,
   looksLikeMaterial,
+  materialHoldFlags,
   officeText,
   pdfText,
   scanMaterial,
@@ -54,6 +55,21 @@ function pdf(text: string): Uint8Array {
   out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return strToU8(out);
 }
+
+describe("contact details in file names", () => {
+  const image = { status: "unreadable", reason: "image" } as const;
+
+  it("holds an image named with a phone number or email", () => {
+    expect(materialHoldFlags(image, "call 01712345678.jpg").map((f) => f.type)).toEqual(["PHONE_NUMBER"]);
+    expect(materialHoldFlags(image, "rafi@gmail.com.png").map((f) => f.type)).toEqual(["EMAIL"]);
+    expect(materialHoldFlags(image, "Week 3 limits.png")).toEqual([]);
+  });
+
+  it("keeps one flag per type across contents and name", () => {
+    const scan = judgeMaterialText("Call 01812345678");
+    expect(materialHoldFlags(scan, "01712345678.pdf")).toHaveLength(1);
+  });
+});
 
 describe("material rules", () => {
   it("accepts PDF, Office and images, using the extension when the type is missing", () => {

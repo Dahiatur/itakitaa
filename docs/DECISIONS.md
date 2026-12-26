@@ -752,3 +752,14 @@ The tutor admin page has "Ask for changes" at the top, for live profiles and fir
 - **No page cache on Cloudflare.** Every page renders on request, so the only cached value is the platform settings, now read each time there.
 - **Found while testing:** Pusher's HTTP client and Sentry's browser tunnel fail on Workers; the `pg` driver saves wrong times unless the database is in UTC, and reports unique violations in another shape; `x-forwarded-for` can be faked on Cloudflare; Hyperdrive caches reads by default and must have that off.
 **Impact:** no migration. One new variable, `NEXT_PUBLIC_DEPLOY_ENV`, used only on Cloudflare.
+
+## D101 — Hardening round
+
+**Decision (2026-12-26, Farhan: "fix the security issues"):**
+- Links that stay visible in chat are read the way a browser reads them; on Google Meet only meeting-room links are allowed.
+- The D097 and D068 contact rules also cover group class titles and descriptions, session notes and class file names.
+- Flag alerts to admins are limited to one per booking and sender each hour (changes D068).
+- Pending admin invites end when the inviter stops being an Owner. A password reset or change discards an unfinished two-factor setup.
+- A payment rejected after money arrived can refund the amount actually received. A refund queued because review ran out says the payment was never checked. The D008 behaviour is unchanged.
+- A concern can be opened only once the class has started.
+**Impact:** no migration.

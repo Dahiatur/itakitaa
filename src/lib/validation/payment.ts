@@ -56,6 +56,12 @@ export const rejectPaymentSchema = z.object({
   moneyReceived: z.boolean({
     error: "Tell us whether the money reached our bKash account.",
   }),
+  /** What actually arrived, when less than the amount due. */
+  receivedAmount: z
+    .number()
+    .int("Enter the amount received in whole taka.")
+    .min(1, "The amount received must be at least ৳1.")
+    .optional(),
 });
 
 export type RejectPaymentInput = z.infer<typeof rejectPaymentSchema>;

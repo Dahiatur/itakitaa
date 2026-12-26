@@ -134,8 +134,23 @@ export async function scanMaterial(
   }
 }
 
+/**
+ * Phone numbers and emails in the file's contents or its name, one flag per
+ * type. Any of them holds the file, images included (D068).
+ */
+export function materialHoldFlags(scan: MaterialScan, fileName: string): DetectedFlag[] {
+  // Without the extension, so "Lecture @ BUET.pdf" doesn't read as an address.
+  const named = judgeMaterialText(fileName.replace(/\.[^.]+$/, ""));
+  const all = [scan, named].flatMap((s) => (s.status === "scanned" ? s.hold : []));
+  return all.filter((flag, i) => all.findIndex((other) => other.type === flag.type) === i);
+}
+
 /** One line for the team: what the scan found. */
-export function scanSummary(scan: MaterialScan): string {
+export function scanSummary(scan: MaterialScan, nameFlags: DetectedFlag[] = []): string {
+  if (nameFlags.length > 0) {
+    const names = nameFlags.map((flag) => `${flag.type.toLowerCase().replace("_", " ")} "${flag.matchedText.slice(0, 60)}"`);
+    return `${scanSummary(scan)}. Held for: ${names.join(", ")}`;
+  }
   if (scan.status === "unreadable") {
     return scan.reason === "image"
       ? "Image: not scanned, check it by eye"

@@ -9,11 +9,24 @@ import {
   referralHoldReasons,
 } from "@/lib/referrals";
 import { noteWindow } from "@/lib/session-notes";
+import { sessionNoteSchema } from "@/lib/validation/notes";
 import { createParentLinkToken, readParentLinkToken } from "@/lib/signed-link";
 import { sessionNotesEmail } from "@/lib/email/notes-referral-templates";
 
 const now = new Date("2026-12-14T10:00:00Z");
 const secret = "unit-test-secret-unit-test-secret-0000";
+
+describe("session note validation", () => {
+  it("rejects a phone number or email in any field", () => {
+    const note = { topics: "Limits, exercises 1.2 and 1.3" };
+    expect(sessionNoteSchema.safeParse(note).success).toBe(true);
+    for (const field of ["topics", "progress", "homework", "nextSteps"]) {
+      for (const value of ["call 01712345678", "rafi@gmail.com"]) {
+        expect(sessionNoteSchema.safeParse({ ...note, [field]: value }).success).toBe(false);
+      }
+    }
+  });
+});
 
 describe("referral codes", () => {
   it("builds a readable code from the first name", () => {
